@@ -501,8 +501,9 @@ body{background:var(--bg-color);color:var(--text-color)}
 button,a,input{-webkit-tap-highlight-color:transparent}
 button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
 .rail-link:active,.header-tool:active,.chat-input-box button:active{transform:scale(.94)}
-.chat-gift-card{display:flex;align-items:center;gap:13px;min-width:220px;padding:12px;border:1px solid color-mix(in srgb,var(--gift-accent) 48%,transparent);border-radius:17px;background:linear-gradient(135deg,color-mix(in srgb,var(--gift-accent) 17%,transparent),rgba(255,255,255,.035))}
-.chat-gift-card strong,.chat-gift-card small,.gift-kicker{display:block}
+.chat-gift-card{display:flex;align-items:center;gap:13px;min-width:220px;padding:12px;border:1px solid color-mix(in srgb,var(--gift-accent) 48%,transparent);border-radius:17px;background:var(--gift-background,linear-gradient(135deg,color-mix(in srgb,var(--gift-accent) 17%,transparent),rgba(255,255,255,.035)));overflow:hidden;position:relative}
+.chat-gift-card strong,.chat-gift-card small,.gift-kicker,.gift-issue{display:block}
+.gift-issue{font-size:9px;font-weight:800;opacity:.68;margin-top:5px;letter-spacing:.05em}
 .chat-gift-card strong{font-size:13px}.chat-gift-card small{font-size:10px;opacity:.65;margin-top:4px}
 .gift-kicker{font-size:8px;letter-spacing:.18em;opacity:.55;margin-bottom:4px;font-weight:900}
 .gift-art{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;border-radius:16px;color:white;font-size:28px;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.7),transparent 28%),linear-gradient(145deg,var(--gift-accent),#222b55);box-shadow:0 8px 22px color-mix(in srgb,var(--gift-accent) 32%,transparent);animation:giftFloat 3s ease-in-out infinite}
@@ -684,9 +685,9 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                     {% endif %}
                                 {% endif %}
                                 {% if msg.file_type == 'gift' %}
-                                    <div class="chat-gift-card" style="--gift-accent: {{ msg.gift_accent or '#8174ff' }}">
+                                    <div class="chat-gift-card" style="--gift-accent: {{ msg.gift_accent or '#8174ff' }};{% if msg.gift_background %}--gift-background:{{ msg.gift_background }};{% endif %}">
                                         <div class="gift-art">✧</div>
-                                        <div><span class="gift-kicker">ПЕРЕСЛАНО</span><strong>{{ msg.gift_title or 'Коллекционный подарок' }}</strong><small>{{ msg.gift_rarity or 'Редкий' }}</small></div>
+                                        <div><span class="gift-kicker">ПЕРЕСЛАНО</span><strong>{{ msg.gift_title or 'Коллекционный подарок' }}</strong><small>{{ msg.gift_rarity or 'Редкий' }}</small>{% if msg.gift_issue_number %}<span class="gift-issue">Выпуск №{{ '%04d'|format(msg.gift_issue_number) }}</span>{% endif %}</div>
                                     </div>
                                 {% elif msg.content %}
                                     <div>{{ msg.content }}</div>
@@ -985,12 +986,13 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                 msgDiv.innerHTML = '<span style="color: gray; font-style: italic;">Сообщение удалено</span>';
                             } else {
                                 if (msg.file_type === 'gift') {
-                                    const card=document.createElement('div'); card.className='chat-gift-card'; card.style.setProperty('--gift-accent',msg.gift_accent || '#8174ff');
+                                    const card=document.createElement('div'); card.className='chat-gift-card'; card.style.setProperty('--gift-accent',msg.gift_accent || '#8174ff'); if(msg.gift_background)card.style.setProperty('--gift-background',msg.gift_background);
                                     const art=document.createElement('div'); art.className='gift-art'; art.textContent='✧';
                                     const copy=document.createElement('div'); const kicker=document.createElement('span'); kicker.className='gift-kicker'; kicker.textContent='ПЕРЕСЛАНО';
                                     const title=document.createElement('strong'); title.textContent=msg.gift_title || 'Коллекционный подарок';
                                     const rarity=document.createElement('small'); rarity.textContent=msg.gift_rarity || 'Редкий';
-                                    copy.append(kicker,title,rarity); card.append(art,copy); msgDiv.appendChild(card);
+                                    copy.append(kicker,title,rarity);
+                                    if(msg.gift_issue_number){const issue=document.createElement('span');issue.className='gift-issue';issue.textContent='Выпуск №'+String(msg.gift_issue_number).padStart(4,'0');copy.appendChild(issue)} card.append(art,copy); msgDiv.appendChild(card);
                                 } else {
                                     if (msg.file_url) {
                                         if (msg.file_type === 'image') {
