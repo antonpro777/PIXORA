@@ -71,7 +71,7 @@ function makeCard(item,owned){
  const rarity=document.createElement('span');rarity.className='rarity';rarity.textContent=item.rarity;card.appendChild(rarity);
  const title=document.createElement('div');title.className='gift-name';title.textContent=item.title;card.appendChild(title);
  const price=document.createElement('div');price.className='gift-price';price.textContent=Number(item.price).toLocaleString('ru-RU')+' GUN';card.appendChild(price);
- if(owned && item.issue_number){const number=document.createElement('span');number.className='issue-number';number.textContent='Выпуск №'+String(item.issue_number).padStart(4,'0');card.appendChild(number)}
+ if(item.issue_number){const number=document.createElement('span');number.className='issue-number';number.textContent='Выпуск №'+String(item.issue_number).padStart(4,'0');card.appendChild(number)}
  else if(!owned && item.rarity!=='Обычный' && Number(item.available_count)>0){const stock=document.createElement('span');stock.className='stock-note';stock.textContent='В наличии: '+item.available_count;card.appendChild(stock)}
  const button=document.createElement('button');button.className='action';
  if(owned){button.textContent='Подарить';button.onclick=()=>sendGift(item.id,button)}
