@@ -793,6 +793,9 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
         window.addEventListener('message', event => {
             if (event.origin === window.location.origin && event.data === 'mengboost:close-window') closeAppWindow();
         });
+        window.addEventListener('storage', event => {
+            if (event.key === 'theme') document.body.setAttribute('data-theme', event.newValue || 'light');
+        });
         document.addEventListener('keydown', event => { if (event.key === 'Escape') closeAppWindow(); });
 
         document.addEventListener("DOMContentLoaded", () => {
