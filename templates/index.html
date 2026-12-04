@@ -276,22 +276,22 @@
         }
 
         .modal {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6);
-            justify-content: center;
-            align-items: center;
-            z-index: 100;
+            display:flex;
+            position:fixed;inset:0;width:100%;height:100%;
+            background:rgba(0,0,0,.0);
+            justify-content:center;align-items:center;
+            z-index:100;
+            opacity:0;visibility:hidden;pointer-events:none;
+            transition:opacity .22s ease,background .22s ease,visibility .22s;
         }
+        .modal.open{opacity:1;visibility:visible;pointer-events:auto;background:rgba(0,0,0,.62)}
         .modal-content {
-            background: var(--sidebar-bg);
-            padding: 20px;
-            border-radius: 12px;
-            text-align: center;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-            border: 1px solid var(--sidebar-border);
+            background:var(--sidebar-bg);padding:20px;border-radius:20px;text-align:center;
+            box-shadow:0 24px 80px rgba(0,0,0,.34);border:1px solid var(--sidebar-border);
+            opacity:0;transform:translateY(16px) scale(.97);
+            transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease;
         }
+        .modal.open .modal-content{opacity:1;transform:translateY(0) scale(1)}
         canvas {
             background: #111;
             display: block;
@@ -527,6 +527,7 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
 .app-window iframe{flex:1;width:100%;height:100%;border:0;background:var(--bg-color)}
 /* Profile gets its own portrait-sized window: only the small X remains */
 .app-window.profile-window{width:min(460px,94vw);height:min(790px,92vh);border-radius:20px}
+.app-window.settings-window{width:min(540px,94vw);height:min(760px,92vh);border-radius:22px}
 .app-window.profile-window .app-window-bar{position:absolute;top:0;right:0;z-index:2;width:100%;height:38px;justify-content:flex-end;padding:5px 7px;background:transparent;border:0;pointer-events:none}
 .app-window.profile-window .app-window-title{display:none}
 .app-window.profile-window .app-window-close{pointer-events:auto;width:27px;height:27px;background:rgba(30,36,58,.10);backdrop-filter:blur(8px)}
@@ -549,6 +550,13 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
 
 .message-pending{opacity:.68}.message-failed{border:1px solid #e66!important;opacity:.8}.message-confirmed{opacity:1}
     
+/* App-wide motion: immediate response, smooth easing, no artificial delays */
+html{scroll-behavior:smooth}
+body{animation:pageEnter .22s ease both}
+@keyframes pageEnter{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.rail-link,.user-item,.action-link,.header-tool,.chat-input-box button,.emoji-btn,.theme-btn,.wallpaper-choice,.people-result,.settings-option,.modal-content,.app-window,.gift-card{transition-duration:.18s;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
+.messenger-container button,.messenger-container a,.app-window button,.app-window a{ -webkit-tap-highlight-color:transparent }
+.messenger-container button:active,.messenger-container a:active,.app-window button:active{transform:scale(.97)}
 /* Instant, smooth interaction defaults: no queued animation delays */
 .messenger-container *, .app-window-backdrop *, .gift-card, .user-item, .rail-link, button, a{
  animation-delay:0s!important;
@@ -569,7 +577,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             <span id="userBalance" hidden>{{ current_user.balance }}</span>
             <a class="rail-logo" href="{{ url_for('index') }}" title="mengboost" aria-label="mengboost">M</a>
             <a class="rail-link" href="{{ url_for('view_profile', user_id=current_user.id) }}" data-modal-url="{{ url_for('view_profile', user_id=current_user.id) }}" title="Мой профиль" aria-label="Мой профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6.3 8-6.3s7.2 2.1 8 6.3"/></svg></a>
-            <a class="rail-link" href="{{ url_for('settings') }}" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.8 3.1-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3.6l-.2-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.8-3.1 1.1-.9a7.4 7.4 0 0 1 0-2l-1.1-.9 1.8-3.1 1.4.5a7.8 7.8 0 0 1 1.7-1l.2-1.5h3.6l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.8 3.1-1.1.9a7.4 7.4 0 0 1 0 2Z"/></svg></a>
+            <a class="rail-link" href="{{ url_for('settings') }}" data-modal-url="{{ url_for('settings') }}" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.8 3.1-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3.6l-.2-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.8-3.1 1.1-.9a7.4 7.4 0 0 1 0-2l-1.1-.9 1.8-3.1 1.4.5a7.8 7.8 0 0 1 1.7-1l.2-1.5h3.6l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.8 3.1-1.1.9a7.4 7.4 0 0 1 0 2Z"/></svg></a>
             <a class="rail-link" href="{{ url_for('shop') }}" data-modal-url="{{ url_for('shop') }}" title="Подарки" aria-label="Подарки"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg></a>
             <button class="rail-link" type="button" onclick="openSnakeGame()" title="Игра" aria-label="Игра"><svg viewBox="0 0 24 24"><path d="M7 9h10a4 4 0 0 1 3.8 5l-.8 3a2 2 0 0 1-3.2 1l-2.3-2H9.5l-2.3 2a2 2 0 0 1-3.2-1l-.8-3A4 4 0 0 1 7 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></button>
             <span class="rail-spacer"></span>
@@ -740,7 +748,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
     </div>
 
     <!-- Модальное окно игры "Змейка" -->
-    <div class="modal" id="snakeModal">
+    <div class="modal" id="snakeModal" aria-hidden="true">
         <div class="modal-content">
             <h3 style="margin-bottom: 5px;">Игра «Змейка»</h3>
             <p style="font-size: 13px; color: gray; margin-bottom: 10px;">Каждые 10 очков = 1 GUN 🪙</p>
@@ -795,8 +803,11 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             const panel = document.getElementById('appWindowPanel');
             const frame = document.getElementById('appWindowFrame');
             if (!modal || !frame || !panel) return;
-            const isProfile = new URL(url, window.location.href).pathname.startsWith('/profile/');
+            const path = new URL(url, window.location.href).pathname;
+            const isProfile = path.startsWith('/profile/');
+            const isSettings = path === '/settings';
             panel.classList.toggle('profile-window', isProfile);
+            panel.classList.toggle('settings-window', isSettings);
             document.getElementById('appWindowTitle').textContent = title || 'mengboost';
             modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
             if (frame.src !== new URL(url, window.location.href).href) frame.src = url;
@@ -1086,13 +1097,19 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         }
 
         function openSnakeGame() {
-            document.getElementById('snakeModal').style.display = 'flex';
+            const modal=document.getElementById('snakeModal');
+            if(modal.classList.contains('open'))return;
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden','false');
             resetGame();
+            cancelAnimationFrame(snakeInterval);
             snakeInterval = requestAnimationFrame(gameLoop);
         }
 
         function closeSnakeGame() {
-            document.getElementById('snakeModal').style.display = 'none';
+            const modal=document.getElementById('snakeModal');
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden','true');
             cancelAnimationFrame(snakeInterval);
             if (score > 0) {
                 saveScore(score);
@@ -1175,7 +1192,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         }
 
         document.addEventListener('keydown', function(e) {
-            if (document.getElementById('snakeModal').style.display !== 'flex') return;
+            if (!document.getElementById('snakeModal').classList.contains('open')) return;
 
             if (e.key === 'ArrowLeft' && snake.dx === 0) {
                 snake.dx = -grid; snake.dy = 0;
