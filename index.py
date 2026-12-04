@@ -433,6 +433,7 @@ def api_gifts():
             gs.rarity,
             gs.price,
             gs.accent,
+            gs.background,
             COUNT(gi.id) FILTER (WHERE gi.owner_id IS NULL)::integer AS available_count,
             (ARRAY_AGG(gi.id::text ORDER BY gi.minted_at ASC)
                 FILTER (WHERE gi.owner_id IS NULL))[1] AS id
@@ -444,7 +445,7 @@ def api_gifts():
     """)
     available = cur.fetchall()
     cur.execute("""
-        SELECT gi.id::text AS id, gi.series_slug, gs.title, gs.rarity, gs.price, gs.accent
+        SELECT gi.id::text AS id, gi.series_slug, gi.issue_number, gs.title, gs.rarity, gs.price, gs.accent, gs.background
         FROM gift_instances gi
         JOIN gift_series gs ON gs.slug = gi.series_slug
         WHERE gi.owner_id = %s
@@ -464,22 +465,58 @@ def buy_rare_gift():
         return jsonify({"success": False, "error": "Войди в аккаунт"}), 401
     data = request.get_json(silent=True) or {}
     instance_id = data.get('instance_id')
-    if not instance_id:
-        return jsonify({"success": False, "error": "Подарок не выбран"}), 400
+    series_slug = data.get('series_slug')
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        cur.execute("""
-            SELECT gi.id, gs.price, gs.title
-            FROM gift_instances gi
-            JOIN gift_series gs ON gs.slug = gi.series_slug
-            WHERE gi.id = %s AND gi.owner_id IS NULL
-            FOR UPDATE OF gi
-        """, (instance_id,))
-        gift = cur.fetchone()
-        if not gift:
-            conn.rollback()
-            return jsonify({"success": False, "error": "Этот экземпляр уже забрали"}), 409
+        if series_slug:
+            cur.execute("""
+                SELECT slug, title, rarity, price, accent, background, supply_limit, minted_count
+                FROM gift_series WHERE slug = %s AND enabled = true
+                FOR UPDATE
+            """, (series_slug,))
+            series = cur.fetchone()
+            if not series:
+                conn.rollback()
+                return jsonify({"success": False, "error": "Подарок не найден"}), 404
+            if series['rarity'] == 'Обычный':
+                issue_number = int(series['minted_count']) + 1
+                cur.execute("""
+                    UPDATE gift_series SET minted_count = minted_count + 1
+                    WHERE slug = %s RETURNING minted_count
+                """, (series_slug,))
+                cur.execute("""
+                    INSERT INTO gift_instances(series_slug, serial_number, issue_number, owner_id, acquired_at)
+                    VALUES (%s, %s, %s, %s, now()) RETURNING id
+                """, (series_slug, issue_number, issue_number, current_user['id']))
+                created = cur.fetchone()
+                gift = {"id": created['id'], "price": series['price'], "title": series['title']}
+            else:
+                conn.rollback()
+                return jsonify({"success": False, "error": "Для этого подарка выбери конкретный экземпляр"}), 400
+        else:
+            if not instance_id:
+                conn.rollback()
+                return jsonify({"success": False, "error": "Подарок не выбран"}), 400
+            cur.execute("""
+                SELECT gi.id, gi.series_slug, gs.price, gs.title, gs.rarity
+                FROM gift_instances gi
+                JOIN gift_series gs ON gs.slug = gi.series_slug
+                WHERE gi.id = %s AND gi.owner_id IS NULL
+                FOR UPDATE OF gi
+            """, (instance_id,))
+            gift = cur.fetchone()
+            if not gift:
+                conn.rollback()
+                return jsonify({"success": False, "error": "Этот экземпляр уже забрали"}), 409
+            cur.execute("""
+                UPDATE gift_instances SET owner_id = %s, acquired_at = now()
+                WHERE id = %s AND owner_id IS NULL
+            """, (current_user['id'], instance_id))
+            if cur.rowcount != 1:
+                conn.rollback()
+                return jsonify({"success": False, "error": "Экземпляр уже купили"}), 409
+
         cur.execute("""
             UPDATE users SET balance = balance - %s
             WHERE id = %s AND balance >= %s
@@ -489,13 +526,6 @@ def buy_rare_gift():
         if not user_row:
             conn.rollback()
             return jsonify({"success": False, "error": "Не хватает GUN"}), 400
-        cur.execute("""
-            UPDATE gift_instances SET owner_id = %s, acquired_at = now()
-            WHERE id = %s AND owner_id IS NULL
-        """, (current_user['id'], instance_id))
-        if cur.rowcount != 1:
-            conn.rollback()
-            return jsonify({"success": False, "error": "Экземпляр уже купили"}), 409
         conn.commit()
         session['user']['balance'] = user_row['balance']
         return jsonify({"success": True, "new_balance": user_row['balance'], "title": gift['title']})
@@ -535,7 +565,7 @@ def send_rare_gift():
             conn.rollback()
             return jsonify({"success": False, "error": "Нельзя отправить подарок этому пользователю"}), 403
         cur.execute("""
-            SELECT gi.id, gs.title, gs.rarity, gs.accent
+            SELECT gi.id, gi.issue_number, gs.title, gs.rarity, gs.accent, gs.background
             FROM gift_instances gi
             JOIN gift_series gs ON gs.slug = gi.series_slug
             WHERE gi.id = %s AND gi.owner_id = %s
@@ -552,11 +582,11 @@ def send_rare_gift():
         cur.execute("""
             INSERT INTO messages
               (sender_id, recipient_id, content, file_url, file_type,
-               gift_instance_id, gift_title, gift_rarity, gift_accent)
-            VALUES (%s, %s, %s, '', 'gift', %s, %s, %s, %s)
+               gift_instance_id, gift_title, gift_rarity, gift_accent, gift_issue_number)
+            VALUES (%s, %s, %s, '', 'gift', %s, %s, %s, %s, %s)
             RETURNING id
         """, (current_user['id'], recipient_id, 'Подарок: ' + gift['title'],
-              instance_id, gift['title'], gift['rarity'], gift['accent']))
+              instance_id, gift['title'], gift['rarity'], gift['accent'], gift['issue_number']))
         message = cur.fetchone()
         conn.commit()
         return jsonify({"success": True, "message_id": message['id'], "recipient": username})
