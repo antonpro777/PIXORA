@@ -1,148 +1,85 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <title>Вход — Messenger</title>
-    <style>
-        :root {
-            --bg-color: #0f172a;
-            --panel-color: #1e293b;
-            --text-color: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent-color: #3b82f6;
-            --accent-hover: #2563eb;
-            --danger-color: #ef4444;
-            --border-color: #334155;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            margin: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-        }
-
-        .auth-container {
-            background-color: var(--panel-color);
-            padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-            width: 100%;
-            max-width: 400px;
-            box-sizing: border-box;
-            border: 1px solid var(--border-color);
-        }
-
-        h2 {
-            margin-top: 0;
-            margin-bottom: 24px;
-            text-align: center;
-            font-weight: 600;
-        }
-
-        .form-group {
-            margin-bottom: 16px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 6px;
-            color: var(--text-muted);
-            font-size: 14px;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            background-color: var(--bg-color);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            color: var(--text-color);
-            font-size: 16px;
-            box-sizing: border-box;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        input:focus {
-            border-color: var(--accent-color);
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            background-color: var(--accent-color);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.2s;
-            margin-top: 8px;
-        }
-
-        button:hover {
-            background-color: var(--accent-hover);
-        }
-
-        .error-message {
-            background-color: rgba(239, 68, 68, 0.1);
-            color: var(--danger-color);
-            padding: 10px;
-            border-radius: 6px;
-            margin-bottom: 16px;
-            font-size: 14px;
-            text-align: center;
-            border: 1px solid rgba(239, 68, 68, 0.2);
-        }
-
-        .auth-footer {
-            margin-top: 20px;
-            text-align: center;
-            font-size: 14px;
-            color: var(--text-muted);
-        }
-
-        .auth-footer a {
-            color: var(--accent-color);
-            text-decoration: none;
-        }
-
-        .auth-footer a:hover {
-            text-decoration: underline;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11152b">
+  <title>Вход — PIXORA</title>
+  <style>
+    :root{color-scheme:dark;--ink:#f7f8ff;--muted:#aab1ce;--line:rgba(191,199,255,.15);--violet:#8274ff;--cyan:#4dd7e8}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#0d1124;display:grid;place-items:center;padding:28px;overflow-x:hidden}
+    body:before,body:after{content:"";position:fixed;pointer-events:none;filter:blur(2px);border-radius:50%;z-index:0}
+    body:before{width:580px;height:580px;left:-180px;top:-210px;background:radial-gradient(circle,rgba(108,91,255,.34),transparent 68%)}
+    body:after{width:620px;height:620px;right:-240px;bottom:-270px;background:radial-gradient(circle,rgba(35,190,213,.22),transparent 68%)}
+    .shell{position:relative;z-index:1;width:min(1050px,100%);min-height:650px;display:grid;grid-template-columns:1.05fr .95fr;border:1px solid var(--line);border-radius:30px;overflow:hidden;background:rgba(20,25,49,.82);box-shadow:0 35px 100px rgba(0,0,0,.42);backdrop-filter:blur(24px)}
+    .showcase{position:relative;padding:46px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:linear-gradient(145deg,rgba(110,95,255,.23),rgba(36,184,216,.08) 55%,rgba(16,21,43,.18))}
+    .showcase:before{content:"";position:absolute;width:430px;height:430px;right:-150px;top:120px;border-radius:50%;border:1px solid rgba(183,190,255,.16);box-shadow:0 0 0 35px rgba(173,180,255,.035),0 0 0 75px rgba(173,180,255,.025),inset 0 0 80px rgba(121,108,255,.16)}
+    .brand{display:flex;align-items:center;gap:13px;position:relative;z-index:1}
+    .brand-mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;font-weight:900;background:linear-gradient(135deg,#8174ff,#38c6dc);box-shadow:0 10px 28px rgba(112,101,255,.35)}
+    .brand-name{font-size:20px;font-weight:900;letter-spacing:.16em}
+    .brand-sub{font-size:9px;letter-spacing:.22em;color:#aeb6dc;margin-top:4px}
+    .hero{position:relative;z-index:1;max-width:440px;margin:55px 0}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(179,188,255,.2);background:rgba(255,255,255,.055);border-radius:999px;padding:8px 12px;color:#c7cbff;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:#5ee3c0;box-shadow:0 0 12px #5ee3c0}
+    h1{font-size:clamp(38px,5vw,58px);line-height:1.02;letter-spacing:-.055em;margin:22px 0 17px}
+    h1 span{background:linear-gradient(100deg,#a89dff,#5ce0e7);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .hero p{font-size:15px;line-height:1.8;color:#b2bad6;max-width:390px;margin:0}
+    .feature-row{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+    .feature{border:1px solid rgba(190,199,255,.14);background:rgba(255,255,255,.045);border-radius:14px;padding:12px 14px;color:#c6cce5;font-size:11px}
+    .feature b{color:#fff;font-size:15px;display:block;margin-bottom:3px}
+    .form-side{display:flex;align-items:center;justify-content:center;padding:44px}
+    .form-card{width:100%;max-width:370px}
+    .form-top{margin-bottom:30px}
+    .form-kicker{color:#8d8aff;font-size:11px;font-weight:800;letter-spacing:.17em;text-transform:uppercase}
+    h2{font-size:32px;letter-spacing:-.04em;margin:10px 0 8px}
+    .sub{color:var(--muted);font-size:13px;line-height:1.6}
+    .error-message{padding:12px 14px;margin:0 0 18px;border:1px solid rgba(255,107,127,.28);border-radius:13px;background:rgba(255,91,117,.1);color:#ff9dab;font-size:13px;line-height:1.5}
+    .form-group{margin:0 0 17px}
+    label{display:block;margin-bottom:8px;color:#d8dcf2;font-size:12px;font-weight:700}
+    .input-wrap{position:relative}
+    input{width:100%;height:52px;border:1px solid rgba(180,190,235,.18);border-radius:14px;padding:0 15px;background:rgba(8,13,30,.48);color:#fff;font-size:14px;outline:none;transition:.2s}
+    input::placeholder{color:#747e9f}
+    input:focus{border-color:#8274ff;box-shadow:0 0 0 4px rgba(130,116,255,.13);background:rgba(8,13,30,.72)}
+    .password-toggle{position:absolute;right:8px;top:8px;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:#9ca5c8;cursor:pointer}
+    .password-toggle:hover{background:rgba(255,255,255,.08);color:#fff}
+    .submit{width:100%;height:52px;border:0;border-radius:14px;margin-top:9px;color:white;font-size:14px;font-weight:800;letter-spacing:.02em;cursor:pointer;background:linear-gradient(105deg,#7668f5,#4c9fe2 72%,#36bdce);box-shadow:0 12px 28px rgba(91,106,238,.28);transition:transform .2s,filter .2s}
+    .submit:hover{transform:translateY(-2px);filter:brightness(1.08)}
+    .submit:active{transform:translateY(0)}
+    .auth-footer{text-align:center;color:#aab1ce;font-size:13px;margin-top:24px}
+    a{color:#a99fff;text-decoration:none;font-weight:750}
+    a:hover{color:#70dce8}
+    .secure-note{display:flex;justify-content:center;gap:8px;align-items:center;color:#7782a5;font-size:11px;margin-top:34px}
+    .secure-note:before{content:"◆";font-size:8px;color:#5ed7bb}
+    @media(max-width:800px){body{padding:14px}.shell{grid-template-columns:1fr;max-width:520px;min-height:0;border-radius:24px}.showcase{padding:25px 26px 22px;min-height:235px}.hero{margin:35px 0 20px}.hero h1{font-size:39px}.hero p{font-size:13px}.feature-row{display:none}.form-side{padding:30px 26px 34px}.form-top{margin-bottom:23px}.secure-note{margin-top:24px}}
+    @media(max-width:380px){body{padding:8px}.showcase{padding:22px}.form-side{padding:25px 20px}.hero h1{font-size:34px}}
+  </style>
 </head>
 <body>
-    <div class="auth-container">
-        <h2>Вход в аккаунт</h2>
-        
-        {% if error %}
-            <div class="error-message">{{ error }}</div>
-        {% endif %}
-
+  <main class="shell">
+    <section class="showcase">
+      <div class="brand"><div class="brand-mark">P</div><div><div class="brand-name">PIXORA</div><div class="brand-sub">MESSAGES · CONNECT · SHARE</div></div></div>
+      <div class="hero">
+        <div class="eyebrow">Твоё пространство общения</div>
+        <h1>Общайся.<br><span>Делись.</span><br>Будь на связи.</h1>
+        <p>Все важные разговоры в одном месте. Удобные чаты, быстрые сообщения и оформление, которое можно настроить под себя.</p>
+      </div>
+      <div class="feature-row"><div class="feature"><b>01</b>Личные чаты</div><div class="feature"><b>02</b>Мгновенные сообщения</div><div class="feature"><b>03</b>Твой стиль</div></div>
+    </section>
+    <section class="form-side">
+      <div class="form-card">
+        <div class="form-top"><div class="form-kicker">С возвращением</div><h2>Войти в PIXORA</h2><div class="sub">Введи данные своего аккаунта, чтобы продолжить общение.</div></div>
+        {% if error %}<div class="error-message">{{ error }}</div>{% endif %}
         <form method="POST">
-            <div class="form-group">
-                <label for="username">Имя пользователя</label>
-                <input type="text" id="username" name="username" required autocomplete="off">
-            </div>
-            
-            <div class="form-group">
-                <label for="password">Пароль</label>
-                <input type="password" id="password" name="password" required>
-            </div>
-
-            <button type="submit">Войти</button>
+          <div class="form-group"><label for="username">Имя пользователя</label><input type="text" id="username" name="username" placeholder="Например, anton_01" required autocomplete="username"></div>
+          <div class="form-group"><label for="password">Пароль</label><div class="input-wrap"><input type="password" id="password" name="password" placeholder="Твой пароль" required autocomplete="current-password"><button class="password-toggle" type="button" onclick="togglePassword()" aria-label="Показать пароль">◉</button></div></div>
+          <button class="submit" type="submit">Войти в аккаунт <span aria-hidden="true">→</span></button>
         </form>
-
-        <div class="auth-footer">
-            Нет аккаунта? <a href="{{ url_for('register') }}">Зарегистрироваться</a>
-        </div>
-    </div>
+        <div class="auth-footer">Впервые здесь? <a href="{{ url_for('register') }}">Создать аккаунт</a></div>
+        <div class="secure-note">Защищённое подключение PIXORA</div>
+      </div>
+    </section>
+  </main>
+  <script>function togglePassword(){const input=document.getElementById('password');input.type=input.type==='password'?'text':'password';}</script>
 </body>
 </html>
