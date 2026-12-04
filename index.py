@@ -427,12 +427,20 @@ def api_gifts():
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute("""
-        SELECT gi.id::text AS id, gi.series_slug, gs.title, gs.rarity, gs.price, gs.accent
-        FROM gift_instances gi
-        JOIN gift_series gs ON gs.slug = gi.series_slug
-        WHERE gi.owner_id IS NULL
-        ORDER BY gs.price ASC, gi.minted_at ASC
-        LIMIT 100
+        SELECT
+            gs.slug AS series_slug,
+            gs.title,
+            gs.rarity,
+            gs.price,
+            gs.accent,
+            COUNT(gi.id) FILTER (WHERE gi.owner_id IS NULL)::integer AS available_count,
+            (ARRAY_AGG(gi.id::text ORDER BY gi.minted_at ASC)
+                FILTER (WHERE gi.owner_id IS NULL))[1] AS id
+        FROM gift_series gs
+        LEFT JOIN gift_instances gi ON gi.series_slug = gs.slug
+        WHERE gs.enabled = true
+        GROUP BY gs.slug, gs.title, gs.rarity, gs.price, gs.accent
+        ORDER BY gs.price ASC
     """)
     available = cur.fetchall()
     cur.execute("""
