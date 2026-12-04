@@ -332,6 +332,41 @@ def go_offline():
     conn.close()
     return "OK", 200
 
+@app.route('/api/search')
+def api_search_users():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({"users": []}), 401
+    query = request.args.get('q', '').strip()
+    if not query:
+        return jsonify({"users": []})
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT u.id, u.username, u.name, u.status, u.avatar_url,
+          EXISTS (
+            SELECT 1 FROM messages m
+            WHERE (m.sender_id = %s AND m.recipient_id = u.id)
+               OR (m.sender_id = u.id AND m.recipient_id = %s)
+          ) AS has_chat
+        FROM users u
+        WHERE u.id != %s
+          AND (u.username ILIKE %s OR u.name ILIKE %s)
+          AND NOT EXISTS (
+            SELECT 1 FROM blocks b
+            WHERE (b.blocker_id = %s AND b.blocked_id = u.id)
+               OR (b.blocker_id = u.id AND b.blocked_id = %s)
+          )
+        ORDER BY has_chat DESC, u.username ASC
+        LIMIT 30
+    """, (current_user['id'], current_user['id'], current_user['id'],
+          f"%{query}%", f"%{query}%", current_user['id'], current_user['id']))
+    users = cur.fetchall()
+    cur.close()
+    conn.close()
+    return jsonify({"users": users})
+
+
 @app.route('/search')
 def search_users():
     current_user = session.get('user')
@@ -370,6 +405,172 @@ SHOP_ITEMS = [
 
 @app.route('/shop')
 def shop():
+    current_user = session.get('user')
+    if not current_user:
+        return redirect(url_for('login'))
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute("SELECT balance FROM users WHERE id = %s", (current_user['id'],))
+    row = cur.fetchone()
+    if row:
+        current_user['balance'] = row['balance']
+    cur.execute("""
+        SELECT DISTINCT u.id, u.username, u.name
+        FROM users u
+        JOIN messages m ON (u.id = m.sender_id OR u.id = m.recipient_id)
+        WHERE (m.sender_id = %s OR m.recipient_id = %s) AND u.id != %s
+          AND u.id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = %s)
+          AND %s NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = u.id)
+        ORDER BY u.username
+    """, (current_user['id'], current_user['id'], current_user['id'], current_user['id'], current_user['id']))
+    chat_users = cur.fetchall()
+    cur.close()
+    conn.close()
+    return render_template('shop.html', current_user=current_user, chat_users=chat_users)
+
+
+@app.route('/api/gifts')
+def api_gifts():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({"success": False, "error": "Войди в аккаунт"}), 401
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT gi.id, gi.series_slug, gs.title, gs.rarity, gs.price, gs.accent
+        FROM gift_instances gi
+        JOIN gift_series gs ON gs.slug = gi.series_slug
+        WHERE gi.owner_id IS NULL
+        ORDER BY gs.price ASC, gi.minted_at ASC
+        LIMIT 100
+    """)
+    available = cur.fetchall()
+    cur.execute("""
+        SELECT gi.id, gi.series_slug, gs.title, gs.rarity, gs.price, gs.accent
+        FROM gift_instances gi
+        JOIN gift_series gs ON gs.slug = gi.series_slug
+        WHERE gi.owner_id = %s
+        ORDER BY gi.acquired_at DESC
+        LIMIT 100
+    """, (current_user['id'],))
+    owned = cur.fetchall()
+    cur.close()
+    conn.close()
+    return jsonify({"success": True, "available": available, "owned": owned})
+
+
+@app.route('/api/gifts/buy', methods=['POST'])
+def buy_rare_gift():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({"success": False, "error": "Войди в аккаунт"}), 401
+    data = request.get_json(silent=True) or {}
+    instance_id = data.get('instance_id')
+    if not instance_id:
+        return jsonify({"success": False, "error": "Подарок не выбран"}), 400
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            SELECT gi.id, gs.price, gs.title
+            FROM gift_instances gi
+            JOIN gift_series gs ON gs.slug = gi.series_slug
+            WHERE gi.id = %s AND gi.owner_id IS NULL
+            FOR UPDATE OF gi
+        """, (instance_id,))
+        gift = cur.fetchone()
+        if not gift:
+            conn.rollback()
+            return jsonify({"success": False, "error": "Этот экземпляр уже забрали"}), 409
+        cur.execute("""
+            UPDATE users SET balance = balance - %s
+            WHERE id = %s AND balance >= %s
+            RETURNING balance
+        """, (gift['price'], current_user['id'], gift['price']))
+        user_row = cur.fetchone()
+        if not user_row:
+            conn.rollback()
+            return jsonify({"success": False, "error": "Не хватает GUN"}), 400
+        cur.execute("""
+            UPDATE gift_instances SET owner_id = %s, acquired_at = now()
+            WHERE id = %s AND owner_id IS NULL
+        """, (current_user['id'], instance_id))
+        if cur.rowcount != 1:
+            conn.rollback()
+            return jsonify({"success": False, "error": "Экземпляр уже купили"}), 409
+        conn.commit()
+        session['user']['balance'] = user_row['balance']
+        return jsonify({"success": True, "new_balance": user_row['balance'], "title": gift['title']})
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.route('/api/gifts/send', methods=['POST'])
+def send_rare_gift():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({"success": False, "error": "Войди в аккаунт"}), 401
+    data = request.get_json(silent=True) or {}
+    instance_id = data.get('instance_id')
+    username = (data.get('username') or '').strip().lstrip('@')
+    if not instance_id or not username:
+        return jsonify({"success": False, "error": "Выбери подарок и укажи username"}), 400
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("SELECT id FROM users WHERE lower(username) = lower(%s)", (username,))
+        recipient = cur.fetchone()
+        if not recipient:
+            conn.rollback()
+            return jsonify({"success": False, "error": "Пользователь не найден"}), 404
+        recipient_id = recipient['id']
+        cur.execute("""
+            SELECT * FROM blocks
+            WHERE (blocker_id = %s AND blocked_id = %s)
+               OR (blocker_id = %s AND blocked_id = %s)
+        """, (current_user['id'], recipient_id, recipient_id, current_user['id']))
+        if cur.fetchone():
+            conn.rollback()
+            return jsonify({"success": False, "error": "Нельзя отправить подарок этому пользователю"}), 403
+        cur.execute("""
+            SELECT gi.id, gs.title, gs.rarity, gs.accent
+            FROM gift_instances gi
+            JOIN gift_series gs ON gs.slug = gi.series_slug
+            WHERE gi.id = %s AND gi.owner_id = %s
+            FOR UPDATE OF gi
+        """, (instance_id, current_user['id']))
+        gift = cur.fetchone()
+        if not gift:
+            conn.rollback()
+            return jsonify({"success": False, "error": "Подарок не найден в твоей коллекции"}), 404
+        cur.execute("""
+            UPDATE gift_instances SET owner_id = %s, acquired_at = now()
+            WHERE id = %s AND owner_id = %s
+        """, (recipient_id, instance_id, current_user['id']))
+        cur.execute("""
+            INSERT INTO messages
+              (sender_id, recipient_id, content, file_url, file_type,
+               gift_instance_id, gift_title, gift_rarity, gift_accent)
+            VALUES (%s, %s, %s, '', 'gift', %s, %s, %s, %s)
+            RETURNING id
+        """, (current_user['id'], recipient_id, 'Подарок: ' + gift['title'],
+              instance_id, gift['title'], gift['rarity'], gift['accent']))
+        message = cur.fetchone()
+        conn.commit()
+        return jsonify({"success": True, "message_id": message['id'], "recipient": username})
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cur.close()
+        conn.close()
+
+
+
     current_user = session.get('user')
     if not current_user:
         return redirect(url_for('login'))
@@ -435,7 +636,7 @@ def buy_item():
     session['user']['balance'] = new_balance
     return jsonify({"success": True, "new_balance": new_balance})
 
-@app.route('/profile/<int:user_id>')
+@app.route('/profile/<int:user_id>', methods=['GET', 'POST'])
 def view_profile(user_id):
     current_user = session.get('user')
     if not current_user:
@@ -443,6 +644,53 @@ def view_profile(user_id):
 
     conn = get_db_connection()
     cur = conn.cursor()
+    conn = get_db_connection()
+    cur = conn.cursor()
+    if request.method == 'POST':
+        if user_id != current_user['id']:
+            cur.close()
+            conn.close()
+            return "Forbidden", 403
+        new_name = (request.form.get('name') or '').strip()[:60]
+        new_bio = (request.form.get('bio') or '').strip()[:500]
+        if not new_name:
+            cur.close()
+            conn.close()
+            return "Имя не может быть пустым", 400
+        avatar_file = request.files.get('avatar')
+        avatar_url = current_user.get('avatar_url', '')
+        if avatar_file and avatar_file.filename:
+            filename = secure_filename(avatar_file.filename)
+            file_ext = filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
+            if file_ext not in {'png', 'jpg', 'jpeg', 'webp', 'gif'} or not avatar_file.content_type.startswith('image/'):
+                cur.close()
+                conn.close()
+                return "Поддерживаются только изображения", 400
+            if not supabase:
+                cur.close()
+                conn.close()
+                return "Хранилище изображений не настроено", 503
+            unique_filename = f"profile_{current_user['id']}_{uuid.uuid4()}.{file_ext}"
+            try:
+                supabase.storage.from_('uploads').upload(
+                    path=unique_filename,
+                    file=avatar_file.read(),
+                    file_options={"content-type": avatar_file.content_type}
+                )
+                avatar_url = supabase.storage.from_('uploads').get_public_url(unique_filename)
+            except Exception:
+                cur.close()
+                conn.close()
+                return "Не удалось загрузить аватар", 502
+        cur.execute("""
+            UPDATE users SET name = %s, bio = %s, avatar_url = %s
+            WHERE id = %s
+        """, (new_name, new_bio, avatar_url, current_user['id']))
+        conn.commit()
+        session['user']['name'] = new_name
+        session['user']['bio'] = new_bio
+        session['user']['avatar_url'] = avatar_url
+
     cur.execute("SELECT id, username, name, status, bio, is_admin, avatar_url FROM users WHERE id = %s", (user_id,))
     profile_user = cur.fetchone()
 
@@ -466,39 +714,7 @@ def settings():
     conn = get_db_connection()
     cur = conn.cursor()
 
-    if request.method == 'POST':
-        new_name = request.form.get('name')
-        new_bio = request.form.get('bio')
-        avatar_file = request.files.get('avatar')
-
-        avatar_url = current_user.get('avatar_url', '')
-
-        if avatar_file and avatar_file.filename != '':
-            filename = secure_filename(avatar_file.filename)
-            file_ext = filename.rsplit('.', 1)[1].lower() if '.' in filename else 'png'
-            unique_filename = f"avatar_{current_user['id']}_{uuid.uuid4()}.{file_ext}"
-            
-            file_bytes = avatar_file.read()
-            try:
-                supabase.storage.from_('uploads').upload(
-                    path=unique_filename,
-                    file=file_bytes,
-                    file_options={"content-type": avatar_file.content_type}
-                )
-                avatar_url = supabase.storage.from_('uploads').get_public_url(unique_filename)
-            except Exception as e:
-                print(f"Ошибка загрузки аватарки в Supabase: {e}")
-
-            cur.execute("UPDATE users SET name = %s, bio = %s, avatar_url = %s WHERE id = %s", 
-                        (new_name, new_bio, avatar_url, current_user['id']))
-            session['user']['avatar_url'] = avatar_url
-        else:
-            cur.execute("UPDATE users SET name = %s, bio = %s WHERE id = %s", 
-                        (new_name, new_bio, current_user['id']))
-            
-        conn.commit()
-        session['user']['name'] = new_name
-        current_user['bio'] = new_bio
+    # Profile editing lives on the profile page; settings only controls appearance.
 
     cur.execute("SELECT name, username, bio, balance, is_admin, avatar_url FROM users WHERE id = %s", (current_user['id'],))
     user_data = cur.fetchone()
