@@ -71,12 +71,22 @@ body{min-height:100vh!important;height:auto!important;display:block!important;ma
 .profile-search{display:inline-block;margin-top:20px;font-size:13px}
 @media(max-width:600px){body{padding:16px 12px!important}.profile-main{padding:0 18px 24px}.profile-cover{height:115px}.profile-avatar{width:96px;height:96px;margin-top:-48px;border-radius:27px}.profile-main h1{font-size:25px}.profile-edit{padding:18px}}
 
-    </style>
+    
+/* Profile is rendered as a compact portrait panel inside the parent window */
+body{min-height:100%!important;height:100%!important;padding:0!important;margin:0!important;overflow-y:auto!important}
+.profile-page{width:100%;max-width:100%;margin:0;padding:0}
+.profile-card{border:0;border-radius:0;box-shadow:none;min-height:100vh}
+.profile-cover{height:112px}
+.profile-main{padding:0 24px 28px}
+.profile-avatar{width:96px;height:96px;margin-top:-48px}
+.profile-main h1{font-size:25px}
+.profile-edit{max-width:100%;margin-top:22px;padding:18px}
+@media(max-width:520px){.profile-main{padding:0 16px 22px}.profile-cover{height:92px}.profile-avatar{width:84px;height:84px;margin-top:-42px}.profile-edit{padding:15px}}
+</style>
 </head>
 <body data-theme="light">
     <main class="profile-page">
-        <a class="profile-back" href="{{ url_for('index') }}" aria-label="Назад к сообщениям" onclick="if(window.parent!==window){event.preventDefault();window.parent.postMessage('mengboost:close-window',window.location.origin)}">←</a>
-        <section class="profile-card">
+<section class="profile-card">
             <div class="profile-cover"></div>
             <div class="profile-main">
                 {% if profile_user.avatar_url %}
