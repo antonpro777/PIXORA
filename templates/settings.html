@@ -66,7 +66,19 @@ a:hover{color:#70dce8!important}
 body{height:auto!important;min-height:100vh;margin:0;padding:28px 16px!important;display:block!important;background:radial-gradient(circle at 12% 0%,rgba(108,99,255,.16),transparent 35%),var(--bg-color)!important;color:var(--ink)!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
 .settings-page{max-width:620px;margin:0 auto}
 .settings-back{display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:22px;margin-bottom:16px}
-.settings-card{padding:36px;background:var(--panel);border:1px solid var(--line);border-radius:26px;box-shadow:0 24px 70px rgba(20,28,70,.12)}
+.settings-card{padding:36px;background:var(--panel);border:1px solid var(--line);border-radius:26px;box-shadow:0 24px 70px rgba(20,28,70,.12);animation:settingsEnter .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes settingsEnter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.settings-back{transition:transform .16s ease,background .16s ease}
+.settings-back:hover{transform:translateX(-3px);background:var(--bg-color)}
+.setting-group{animation:settingsEnter .32s ease both}
+.theme-option{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.theme-option:hover{transform:translateY(-3px);border-color:#9c91ff}
+button:active{transform:scale(.97)}
+body.in-modal{padding:54px 14px 14px!important;min-height:100%!important;height:100%!important;overflow-y:auto!important}
+body.in-modal .settings-page{max-width:100%;margin:0 auto}
+body.in-modal .settings-card{padding:25px;border-radius:20px;box-shadow:none}
+body.in-modal .settings-back{display:none}
+body.in-modal .settings-mark{width:42px;height:42px}
 .settings-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(135deg,#7668f5,#36bdce);color:white;font-weight:900;font-size:23px}
 .eyebrow{margin:22px 0 5px;font-size:10px;letter-spacing:.2em;font-weight:900;color:var(--muted)}
 .settings-card h1{margin:0;font-size:32px;letter-spacing:-.05em;color:var(--ink)}
@@ -108,6 +120,7 @@ body{height:auto!important;min-height:100vh;margin:0;padding:28px 16px!important
         </section>
     </main>
     <script>
+      if(window.parent!==window)document.body.classList.add('in-modal');
       function setTheme(theme){
         document.body.setAttribute('data-theme',theme);
         localStorage.setItem('theme',theme);
