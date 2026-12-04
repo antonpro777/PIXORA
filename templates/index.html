@@ -538,6 +538,7 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+.message-pending{opacity:.68}.message-failed{border:1px solid #e66!important;opacity:.8}.message-confirmed{opacity:1}
     </style>
 </head>
 <body data-theme="light">
@@ -731,6 +732,69 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
     </div>
 
     <script>
+
+        let peopleSearchTimer = null;
+        function searchPeople(value) {
+            const q = (value || '').trim().toLowerCase();
+            document.querySelectorAll('.user-item[data-search]').forEach(item => {
+                item.style.display = !q || item.dataset.search.includes(q) ? 'flex' : 'none';
+            });
+            const panel = document.getElementById('peopleSearchResults');
+            if (!panel) return;
+            clearTimeout(peopleSearchTimer);
+            if (q.length < 2) { panel.classList.remove('open'); panel.innerHTML = ''; return; }
+            peopleSearchTimer = setTimeout(async () => {
+                try {
+                    const response = await fetch('/api/search?q=' + encodeURIComponent(q), {headers:{'Accept':'application/json'}});
+                    const data = await response.json();
+                    panel.innerHTML = '';
+                    (data.users || []).forEach(user => {
+                        const link = document.createElement('a');
+                        link.className = 'people-result';
+                        link.href = '/?to=' + encodeURIComponent(user.id);
+                        const avatar = user.avatar_url ? document.createElement('img') : document.createElement('span');
+                        if (user.avatar_url) avatar.src = user.avatar_url;
+                        else { avatar.className = 'result-avatar'; avatar.textContent = (user.name || user.username || '?').slice(0,1).toUpperCase(); }
+                        const copy = document.createElement('span'); copy.className = 'people-result-copy';
+                        const name = document.createElement('strong'); name.textContent = user.name || user.username;
+                        const handle = document.createElement('small'); handle.textContent = '@' + user.username;
+                        copy.append(name, handle);
+                        const tag = document.createElement('span'); tag.className = 'people-result-tag'; tag.textContent = user.has_chat ? 'Чат' : 'Найти';
+                        link.append(avatar, copy, tag); panel.appendChild(link);
+                    });
+                    if (!(data.users || []).length) {
+                        const empty = document.createElement('div'); empty.className='people-result-tag'; empty.style.padding='12px'; empty.textContent='Никого не найдено'; panel.appendChild(empty);
+                    }
+                    panel.classList.add('open');
+                } catch (_) { panel.classList.remove('open'); }
+            }, 160);
+        }
+
+        function openAppWindow(url, title) {
+            const modal = document.getElementById('appWindow');
+            const frame = document.getElementById('appWindowFrame');
+            if (!modal || !frame) return;
+            document.getElementById('appWindowTitle').textContent = title || 'mengboost';
+            modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
+            frame.src = url;
+        }
+        function closeAppWindow() {
+            const modal = document.getElementById('appWindow');
+            const frame = document.getElementById('appWindowFrame');
+            if (!modal) return;
+            modal.classList.remove('open'); modal.setAttribute('aria-hidden','true');
+            window.setTimeout(() => { if (!modal.classList.contains('open') && frame) frame.src='about:blank'; }, 220);
+        }
+        document.addEventListener('click', event => {
+            const link = event.target.closest('a[data-modal-url]');
+            if (link) { event.preventDefault(); openAppWindow(link.dataset.modalUrl, link.getAttribute('aria-label') || link.title || 'mengboost'); }
+            if (!event.target.closest('.sidebar-search')) document.getElementById('peopleSearchResults')?.classList.remove('open');
+        });
+        window.addEventListener('message', event => {
+            if (event.origin === window.location.origin && event.data === 'mengboost:close-window') closeAppWindow();
+        });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') closeAppWindow(); });
+
         document.addEventListener("DOMContentLoaded", () => {
             const savedTheme = localStorage.getItem('theme') || 'light';
             document.body.setAttribute('data-theme', savedTheme);
@@ -911,7 +975,7 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
                     }
                 })
                 .catch(err => console.log('Ошибка получения сообщений:', err));
-        }, 3000);
+        }, 1800);
 
         function handleFileSelect(input) {
             if (input.files && input.files[0]) {
@@ -926,26 +990,37 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
             const fileInput = document.getElementById('fileInput');
             const content = input.value.trim();
             const file = fileInput.files[0];
-
             if (!content && !file) return;
-
-            let formData = new FormData();
+            const messagesBox = document.getElementById('messagesBox');
+            const optimistic = document.createElement('div');
+            optimistic.className = 'message outgoing message-pending';
+            const text = document.createElement('div'); text.textContent = content;
+            optimistic.appendChild(text);
+            if (file) { const fileLabel=document.createElement('small'); fileLabel.textContent='Прикреплённый файл: '+file.name; optimistic.appendChild(fileLabel); }
+            messagesBox.appendChild(optimistic);
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+            const formData = new FormData();
             formData.append('recipient_id', recipientId);
             formData.append('content', content);
-            if (file) {
-                formData.append('file', file);
-            }
-
-            fetch('/send', {
-                method: 'POST',
-                body: formData
-            }).then(response => {
-                if (response.ok) {
-                    input.value = '';
-                    fileInput.value = '';
-                    input.placeholder = "Написать сообщение...";
-                }
-            });
+            if (file) formData.append('file', file);
+            input.value = ''; fileInput.value = ''; input.placeholder = 'Написать сообщение...';
+            const submit = document.querySelector('#messageForm button[type="submit"]');
+            if (submit) submit.disabled = true;
+            fetch('/send', {method:'POST', body:formData})
+              .then(async response => {
+                if (!response.ok) throw new Error('Не удалось отправить сообщение');
+                const data = await response.json();
+                optimistic.id = 'msg-' + data.id;
+                optimistic.classList.remove('message-pending');
+                optimistic.classList.add('message-confirmed');
+                if (typeof lastMsgId === 'number') lastMsgId = Math.max(lastMsgId, data.id);
+              })
+              .catch(() => {
+                optimistic.classList.add('message-failed');
+                optimistic.title = 'Не отправлено';
+                input.value = content;
+              })
+              .finally(() => { if (submit) submit.disabled = false; });
         }
 
         function adminDeleteUser(userId) {
