@@ -15,7 +15,7 @@
         .user-card:hover { background: #f9f9f9; }
         .no-results { text-align: center; color: gray; margin-top: 40px; }
     
-/* PIXORA shared visual system */
+/* mengboost shared visual system */
 :root{color-scheme:dark;--px-bg:#0d1124;--px-panel:rgba(24,30,57,.88);--px-line:rgba(190,199,255,.15);--px-text:#f7f8ff;--px-muted:#aab1ce;--px-violet:#8174ff;--px-cyan:#4dd7e8}
 *{box-sizing:border-box}
 body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;background:radial-gradient(circle at 10% 0%,rgba(108,91,255,.24),transparent 35%),radial-gradient(circle at 100% 100%,rgba(35,190,213,.16),transparent 36%),var(--px-bg)!important;color:var(--px-text)!important;min-height:100vh!important}
@@ -45,7 +45,7 @@ a:hover{color:#70dce8!important}
 </head>
 <body>
     <div class="container">
-        <div class="header"><strong style="letter-spacing:.15em;color:#a99fff">PIXORA</strong>
+        <div class="header"><strong style="letter-spacing:.15em;color:#a99fff">mengboost</strong>
             <form action="{{ url_for('search_users') }}" method="GET" style="display:flex; flex:1; gap:10px;">
                 <input type="text" name="q" value="{{ query }}" placeholder="Поиск по имени или юзернейму..." autocomplete="off" autofocus>
                 <button type="submit" style="display:none;"></button>
