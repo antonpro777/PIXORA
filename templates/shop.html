@@ -34,7 +34,7 @@
 .rarity{display:inline-flex;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint);font-size:9px;font-weight:900;letter-spacing:.08em}
 .gift-name{margin:9px 0 4px;font-size:14px;font-weight:850}.gift-price{color:var(--muted);font-size:11px;margin-bottom:13px}
 .action{width:100%;min-height:39px;border:0;border-radius:12px;background:linear-gradient(105deg,#7668f5,#4c9fe2 72%,#36bdce);color:#fff;font-weight:850;font-size:11px;cursor:pointer;transition:filter .16s,transform .16s}
-.action:hover{filter:brightness(1.08);transform:translateY(-1px)}.action:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.action:hover{filter:brightness(1.08);transform:translateY(-1px)}.action:disabled{opacity:.58;cursor:not-allowed;transform:none}.action.out-of-stock{background:var(--line);color:var(--muted);border:1px solid var(--line);opacity:1}
 .send-tools{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:13px}
 select,input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--text);font:inherit;font-size:11px;min-width:0}
 .empty{grid-column:1/-1;padding:24px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted);font-size:12px}
@@ -62,7 +62,7 @@ select,input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);
 </main>
 <div class="toast" id="toast"></div>
 <script>
-const shapes={'prism-core':'prism','void-orbit':'orbit','solar-fragment':'shard','neon-relic':'cube','singularity':'prism'};
+const shapes={'normal-core':'cube','soft-cube':'prism','glass-drop':'shard','prism-core':'prism','void-orbit':'orbit','solar-fragment':'shard','neon-relic':'cube','singularity':'prism'};
 function closeStore(){if(window.parent!==window){window.parent.postMessage('mengboost:close-window',window.location.origin)}else{location.href='/'}}
 function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
 function art(item){const wrap=document.createElement('div');wrap.className='art-stage';wrap.style.setProperty('--tint',item.accent||'#8174ff');const shape=document.createElement('div');shape.className='artifact '+(shapes[item.series_slug]||'prism');wrap.appendChild(shape);return wrap}
@@ -74,7 +74,8 @@ function makeCard(item,owned){
  const price=document.createElement('div');price.className='gift-price';price.textContent=Number(item.price).toLocaleString('ru-RU')+' GUN';card.appendChild(price);
  const button=document.createElement('button');button.className='action';
  if(owned){button.textContent='Подарить';button.onclick=()=>sendGift(item.id,button)}
- else{button.textContent='Забрать в коллекцию';button.onclick=()=>buyGift(item.id,button)}
+ else if(Number(item.available_count)>0 && item.id){button.textContent='Забрать в коллекцию';button.onclick=()=>buyGift(item.id,button)}
+ else{button.textContent='Нет в наличии';button.disabled=true;button.classList.add('out-of-stock')}
  card.appendChild(button);return card;
 }
 async function loadGifts(){
@@ -83,7 +84,7 @@ async function loadGifts(){
  const data=await response.json();
  const available=document.getElementById('availableGrid'),owned=document.getElementById('ownedGrid');
  available.innerHTML='';owned.innerHTML='';
- if(!data.available.length){const e=document.createElement('div');e.className='empty';e.textContent='Сейчас все экземпляры разобрали. Новые появятся автоматически.';available.appendChild(e)}
+ if(!data.available.length){const e=document.createElement('div');e.className='empty';e.textContent='Каталог пока пуст.';available.appendChild(e)}
  else data.available.forEach(item=>available.appendChild(makeCard(item,false)));
  if(!data.owned.length){const e=document.createElement('div');e.className='empty';e.textContent='Пока коллекция пустая. Купленные подарки появятся здесь.';owned.appendChild(e)}
  else data.owned.forEach(item=>owned.appendChild(makeCard(item,true)));
