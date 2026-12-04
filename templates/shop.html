@@ -74,7 +74,7 @@ function makeCard(item,owned){
  const title=document.createElement('div');title.className='gift-name';title.textContent=item.title;card.appendChild(title);
  const price=document.createElement('div');price.className='gift-price';price.textContent=Number(item.price).toLocaleString('ru-RU')+' GUN';card.appendChild(price);
  if(item.issue_number){const number=document.createElement('span');number.className='issue-number';number.textContent=(item.rarity==='REDK'?'Номер REDK #':'Выпуск №')+String(item.issue_number).padStart(6,'0');card.appendChild(number)}
- if(!owned && item.rarity==='REDK'){const stock=document.createElement('span');stock.className='stock-note';stock.textContent='В наличии: '+Number(item.available_count||0);card.appendChild(stock)}
+
  const button=document.createElement('button');button.className='action';
  if(owned){button.textContent='Подарить';button.onclick=()=>sendGift(item.id,button)}
  else if(item.rarity==='Обычный'){button.textContent='Купить';button.onclick=()=>buyGift(null,button,item.series_slug)}
