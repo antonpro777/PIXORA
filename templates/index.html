@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PIXORA — Мессенджер</title>
+    <title>mengboost — Мессенджер</title>
     <style>
         :root {
             --bg-color: #ffffff;
@@ -341,7 +341,7 @@
             }
         }
     
-/* PIXORA visual refresh */
+/* mengboost visual refresh */
 :root{--accent:#6c63ff;--accent2:#24b8d8;--accent-soft:rgba(108,99,255,.13);--wallpaper-bg:radial-gradient(circle at 15% 20%,rgba(108,99,255,.13),transparent 36%),radial-gradient(circle at 85% 80%,rgba(36,184,216,.13),transparent 34%)}
 [data-theme=dark]{--bg-color:#101426;--text-color:#eef1ff;--sidebar-bg:#171d33;--sidebar-border:rgba(164,178,221,.12);--chat-bg:#10172b;--header-bg:#171d33;--msg-in:#252e49;--msg-out:#5149b9;--hover-bg:rgba(129,139,255,.12)}
 [data-theme=light]{--bg-color:#f3f5ff;--text-color:#202844;--sidebar-bg:#fff;--sidebar-border:#e6e9f5;--chat-bg:#eef1fb;--header-bg:rgba(255,255,255,.96);--msg-in:#fff;--msg-out:#e7e4ff;--hover-bg:#f1f0ff}
@@ -417,7 +417,7 @@ body,html{background:var(--bg-color);color:var(--text-color)}
 @media(max-width:768px){.sidebar{max-width:none;width:100%}.sidebar-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.action-link{font-size:10px;padding:8px 3px}.chat-header{padding:10px 12px;min-height:68px}.chat-header-actions{gap:5px}.header-tool{padding:8px;font-size:10px}.message{max-width:88%}.messages-box{padding:16px 12px}.chat-input-box{padding:10px;gap:5px}.chat-input-box button[type=submit]{padding:0 12px}.brand-bar{padding-top:14px}}
 
     
-/* Final PIXORA application-wide polish */
+/* Final mengboost application-wide polish */
 body{background:var(--bg-color);color:var(--text-color)}
 .sidebar{backdrop-filter:blur(18px)}
 .sidebar-header{border-bottom:1px solid var(--sidebar-border);background:linear-gradient(135deg,var(--sidebar-bg),var(--chat-bg))}
@@ -440,7 +440,7 @@ body{background:var(--bg-color);color:var(--text-color)}
 .chat-input-box>label[for=fileInput]:hover{background:var(--accent-soft);border-color:var(--accent)}
 .chat-input-box button[type=submit]{color:white;font-weight:800}
 .no-chat-selected{position:relative;isolation:isolate;overflow:hidden}
-.no-chat-selected:after{content:"PIXORA · YOUR SPACE";font-size:10px;letter-spacing:.24em;font-weight:900;opacity:.5}
+.no-chat-selected:after{content:"mengboost · YOUR SPACE";font-size:10px;letter-spacing:.24em;font-weight:900;opacity:.5}
 @media(max-width:768px){
  .sidebar{max-width:none;width:100%;border-right:0}
  .sidebar-header{padding:12px 15px}
@@ -464,7 +464,7 @@ body{background:var(--bg-color);color:var(--text-color)}
     <div class="messenger-container">
         <!-- Сайдбар -->
         <div class="sidebar">
-            <div class="brand-bar"><span class="brand-symbol">P</span><span>PIXORA<span class="brand-caption">MESSAGES · CONNECT · SHARE</span></span></div>
+            <div class="brand-bar"><span class="brand-symbol">M</span><span>mengboost<span class="brand-caption">MESSAGES · CONNECT · SHARE</span></span></div>
             <div class="sidebar-header">
                 <div style="display: flex; align-items: center; gap: 10px;">
                     {% if current_user.avatar_url %}
@@ -492,7 +492,7 @@ body{background:var(--bg-color);color:var(--text-color)}
             </div>      
 
             <div class="sidebar-search"><div class="sidebar-search-wrap"><input type="search" id="chatSearch" placeholder="Поиск по чатам..." oninput="filterChats()"></div></div>
-            <div class="list-heading"><span>Сообщения</span><span>PIXORA</span></div>
+            <div class="list-heading"><span>Сообщения</span><span>mengboost</span></div>
             <div class="user-list" id="userList">
                 {% for user in users %}
                     <a href="{{ url_for('index', to=user.id) }}" class="user-item" data-search="{{ (user.name ~ ' ' ~ user.username)|lower }}">
@@ -724,9 +724,9 @@ body{background:var(--bg-color);color:var(--text-color)}
                 .then(res => res.json())
                 .then(data => {
                     if (data.count > 0) {
-                        document.title = `(${data.count}) PIXORA`;
+                        document.title = `(${data.count}) mengboost`;
                     } else {
-                        document.title = "PIXORA";
+                        document.title = "mengboost";
                     }
                 });
         }
