@@ -136,7 +136,7 @@ def get_new_messages():
     cur = conn.cursor()
     cur.execute("""
         SELECT id, sender_id, recipient_id, content, is_deleted, is_read, file_url, file_type,
-               gift_instance_id::text AS gift_instance_id, gift_title, gift_rarity, gift_accent
+               gift_instance_id::text AS gift_instance_id, gift_title, gift_rarity, gift_accent, gift_issue_number
         FROM messages 
         WHERE id > %s AND ((sender_id = %s AND recipient_id = %s) OR (sender_id = %s AND recipient_id = %s))
         ORDER BY id ASC
@@ -159,7 +159,8 @@ def get_new_messages():
             'gift_instance_id': msg.get('gift_instance_id'),
             'gift_title': msg.get('gift_title'),
             'gift_rarity': msg.get('gift_rarity'),
-            'gift_accent': msg.get('gift_accent')
+            'gift_accent': msg.get('gift_accent'),
+            'gift_issue_number': msg.get('gift_issue_number')
         })
         
     return jsonify({'messages': messages_data})
