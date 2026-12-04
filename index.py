@@ -136,7 +136,8 @@ def get_new_messages():
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, sender_id, recipient_id, content, is_deleted, is_read, file_url, file_type 
+        SELECT id, sender_id, recipient_id, content, is_deleted, is_read, file_url, file_type,
+               gift_instance_id::text AS gift_instance_id, gift_title, gift_rarity, gift_accent
         FROM messages 
         WHERE id > %s AND ((sender_id = %s AND recipient_id = %s) OR (sender_id = %s AND recipient_id = %s))
         ORDER BY id ASC
@@ -155,7 +156,11 @@ def get_new_messages():
             'is_deleted': msg['is_deleted'],
             'is_read': msg['is_read'],
             'file_url': msg['file_url'],
-            'file_type': msg['file_type']
+            'file_type': msg['file_type'],
+            'gift_instance_id': msg.get('gift_instance_id'),
+            'gift_title': msg.get('gift_title'),
+            'gift_rarity': msg.get('gift_rarity'),
+            'gift_accent': msg.get('gift_accent')
         })
         
     return jsonify({'messages': messages_data})
@@ -432,7 +437,7 @@ def api_gifts():
     """)
     available = cur.fetchall()
     cur.execute("""
-        SELECT gi.id, gi.series_slug, gs.title, gs.rarity, gs.price, gs.accent
+        SELECT gi.id::text AS id, gi.series_slug, gs.title, gs.rarity, gs.price, gs.accent
         FROM gift_instances gi
         JOIN gift_series gs ON gs.slug = gi.series_slug
         WHERE gi.owner_id = %s
