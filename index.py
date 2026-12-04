@@ -44,7 +44,6 @@ def index():
         current_user['avatar_url'] = db_user.get('avatar_url', '')
 
     cur.execute("UPDATE users SET status = 'В сети', last_active = CURRENT_TIMESTAMP WHERE id = %s", (current_user['id'],))
-    conn.commit()
 
     cur.execute("""
         UPDATE users 
