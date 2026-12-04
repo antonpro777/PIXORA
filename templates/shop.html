@@ -21,7 +21,7 @@
 .gift-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:19px;background:var(--panel);transition:transform .18s,border-color .18s,box-shadow .18s;animation:cardIn .28s ease both}
 .gift-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--tint) 55%,var(--line));box-shadow:0 14px 30px rgba(0,0,0,.12)}
 @keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.art-stage{height:130px;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:14px;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--tint) 22%,transparent),transparent 60%),rgba(255,255,255,.025);margin-bottom:14px}
+.art-stage{height:130px;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:14px;background:var(--gift-bg,radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--tint) 22%,transparent),transparent 60%),rgba(255,255,255,.025));margin-bottom:14px;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 #ffffff55}
 .artifact{width:76px;height:76px;position:relative;display:grid;place-items:center;filter:drop-shadow(0 12px 18px color-mix(in srgb,var(--tint) 36%,transparent));animation:artifactFloat 4s ease-in-out infinite}
 .artifact:before{content:"";position:absolute;inset:8px;background:linear-gradient(145deg,#fff9,var(--tint) 35%,#19213d 100%);clip-path:polygon(50% 0,92% 24%,84% 78%,50% 100%,16% 78%,8% 24%);border:1px solid #ffffff55}
 .artifact:after{content:"";position:absolute;width:34px;height:34px;border:2px solid #ffffffb8;transform:rotate(45deg);box-shadow:0 0 20px var(--tint)}
@@ -31,7 +31,7 @@
 .artifact.cube:before{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .artifact.cube:after{width:26px;height:26px;border-radius:5px;transform:rotate(45deg)}
 @keyframes artifactFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(4deg)}}
-.rarity{display:inline-flex;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint);font-size:9px;font-weight:900;letter-spacing:.08em}
+.rarity{display:inline-flex;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint);font-size:9px;font-weight:900;letter-spacing:.08em}.issue-number{display:inline-flex;margin-top:8px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.04em}.gift-card .stock-note{display:block;margin:-5px 0 10px;color:var(--muted);font-size:10px}
 .gift-name{margin:9px 0 4px;font-size:14px;font-weight:850}.gift-price{color:var(--muted);font-size:11px;margin-bottom:13px}
 .action{width:100%;min-height:39px;border:0;border-radius:12px;background:linear-gradient(105deg,#7668f5,#4c9fe2 72%,#36bdce);color:#fff;font-weight:850;font-size:11px;cursor:pointer;transition:filter .16s,transform .16s}
 .action:hover{filter:brightness(1.08);transform:translateY(-1px)}.action:disabled{opacity:.58;cursor:not-allowed;transform:none}.action.out-of-stock{background:var(--line);color:var(--muted);border:1px solid var(--line);opacity:1}
@@ -65,16 +65,19 @@ select,input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);
 const shapes={'normal-core':'cube','soft-cube':'prism','glass-drop':'shard','prism-core':'prism','void-orbit':'orbit','solar-fragment':'shard','neon-relic':'cube','singularity':'prism'};
 function closeStore(){if(window.parent!==window){window.parent.postMessage('mengboost:close-window',window.location.origin)}else{location.href='/'}}
 function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
-function art(item){const wrap=document.createElement('div');wrap.className='art-stage';wrap.style.setProperty('--tint',item.accent||'#8174ff');const shape=document.createElement('div');shape.className='artifact '+(shapes[item.series_slug]||'prism');wrap.appendChild(shape);return wrap}
+function art(item){const wrap=document.createElement('div');wrap.className='art-stage';wrap.style.setProperty('--tint',item.accent||'#8174ff');if(item.background)wrap.style.setProperty('--gift-bg',item.background);const shape=document.createElement('div');shape.className='artifact '+(shapes[item.series_slug]||'prism');wrap.appendChild(shape);return wrap}
 function makeCard(item,owned){
  const card=document.createElement('article');card.className='gift-card';card.style.setProperty('--tint',item.accent||'#8174ff');
  card.appendChild(art(item));
  const rarity=document.createElement('span');rarity.className='rarity';rarity.textContent=item.rarity;card.appendChild(rarity);
  const title=document.createElement('div');title.className='gift-name';title.textContent=item.title;card.appendChild(title);
  const price=document.createElement('div');price.className='gift-price';price.textContent=Number(item.price).toLocaleString('ru-RU')+' GUN';card.appendChild(price);
+ if(owned && item.issue_number){const number=document.createElement('span');number.className='issue-number';number.textContent='Выпуск №'+String(item.issue_number).padStart(4,'0');card.appendChild(number)}
+ else if(!owned && item.rarity!=='Обычный' && Number(item.available_count)>0){const stock=document.createElement('span');stock.className='stock-note';stock.textContent='В наличии: '+item.available_count;card.appendChild(stock)}
  const button=document.createElement('button');button.className='action';
  if(owned){button.textContent='Подарить';button.onclick=()=>sendGift(item.id,button)}
- else if(Number(item.available_count)>0 && item.id){button.textContent='Забрать в коллекцию';button.onclick=()=>buyGift(item.id,button)}
+ else if(item.rarity==='Обычный'){button.textContent='Купить';button.onclick=()=>buyGift(null,button,item.series_slug)}
+ else if(Number(item.available_count)>0 && item.id){button.textContent='Купить';button.onclick=()=>buyGift(item.id,button)}
  else{button.textContent='Нет в наличии';button.disabled=true;button.classList.add('out-of-stock')}
  card.appendChild(button);return card;
 }
@@ -89,16 +92,16 @@ async function loadGifts(){
  if(!data.owned.length){const e=document.createElement('div');e.className='empty';e.textContent='Пока коллекция пустая. Купленные подарки появятся здесь.';owned.appendChild(e)}
  else data.owned.forEach(item=>owned.appendChild(makeCard(item,true)));
 }
-async function buyGift(id,button){
+async function buyGift(id,button,seriesSlug){
  button.disabled=true;button.textContent='Покупаем…';
  try{
-  const response=await fetch('/api/gifts/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instance_id:id})});
+  const response=await fetch('/api/gifts/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(seriesSlug?{series_slug:seriesSlug}:{instance_id:id})});
   const data=await response.json();
   if(!response.ok||!data.success)throw new Error(data.error||'Не удалось купить');
   document.getElementById('giftBalance').textContent=data.new_balance;
   toast('Добавлено в твою коллекцию');
   await loadGifts();
- }catch(error){toast(error.message);button.disabled=false;button.textContent='Забрать в коллекцию'}
+ }catch(error){toast(error.message);button.disabled=false;button.textContent=seriesSlug?'Купить':'Купить'}
 }
 async function sendGift(id,button){
  const manual=document.getElementById('usernameRecipient').value.trim();
