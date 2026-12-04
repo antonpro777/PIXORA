@@ -426,11 +426,12 @@ def api_gifts():
     current_user = session.get('user')
     if not current_user:
         return jsonify({"success": False, "error": "Войди в аккаунт"}), 401
+
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        # Return every enabled series even when it has zero free instances.
-        # Separate lateral lookups prevent stock joins from hiding catalog rows.
+        # One row per free REDK instance. The catalog displays each numbered
+        # instance as its own card; ordinary gifts remain one row per series.
         cur.execute("""
             SELECT
                 gs.slug AS series_slug,
@@ -439,43 +440,54 @@ def api_gifts():
                 gs.price,
                 gs.accent,
                 gs.background,
-                CASE
-                    WHEN gs.rarity = 'Обычный' THEN 1
-                    ELSE COALESCE(stock.available_count, 0)
-                END AS available_count,
+                COUNT(*) OVER (PARTITION BY gs.slug)::integer AS available_count,
                 gi.id::text AS id,
-                CASE
-                    WHEN gs.rarity = 'Обычный' THEN gs.minted_count + 1
-                    ELSE gi.issue_number
-                END AS issue_number
-            FROM gift_series gs
-            LEFT JOIN LATERAL (
-                SELECT COUNT(*)::integer AS available_count
-                FROM gift_instances stock_gi
-                WHERE stock_gi.series_slug = gs.slug AND stock_gi.owner_id IS NULL
-            ) stock ON TRUE
-            LEFT JOIN gift_instances gi
-                ON gi.series_slug = gs.slug
-               AND gi.owner_id IS NULL
-               AND gs.rarity <> 'Обычный'
+                gi.issue_number
+            FROM gift_instances gi
+            JOIN gift_series gs ON gs.slug = gi.series_slug
             WHERE gs.enabled = TRUE
-              AND (gs.rarity = 'Обычный' OR gi.id IS NOT NULL)
-            ORDER BY gs.price ASC, gs.slug ASC, gi.issue_number ASC NULLS FIRST
+              AND gs.rarity = 'REDK'
+              AND gi.owner_id IS NULL
+
+            UNION ALL
+
+            SELECT
+                gs.slug AS series_slug,
+                gs.title,
+                gs.rarity,
+                gs.price,
+                gs.accent,
+                gs.background,
+                1::integer AS available_count,
+                NULL::text AS id,
+                gs.minted_count + 1 AS issue_number
+            FROM gift_series gs
+            WHERE gs.enabled = TRUE
+              AND gs.rarity = 'Обычный'
+
+            ORDER BY price ASC, series_slug ASC, issue_number ASC
         """)
         available = cur.fetchall()
+
         cur.execute("""
             SELECT gi.id::text AS id, gi.series_slug, gi.issue_number,
                    gs.title, gs.rarity, gs.price, gs.accent, gs.background
             FROM gift_instances gi
             JOIN gift_series gs ON gs.slug = gi.series_slug
             WHERE gi.owner_id = %s
-            ORDER BY gi.acquired_at DESC
+            ORDER BY gi.acquired_at DESC NULLS LAST, gi.minted_at DESC
             LIMIT 100
         """, (current_user['id'],))
         owned = cur.fetchall()
+
+        print(f"[gift-catalog] user={current_user['id']} available={len(available)} owned={len(owned)}")
         return jsonify({"success": True, "available": available, "owned": owned}), 200, {
             "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"
         }
+    except Exception as error:
+        conn.rollback()
+        app.logger.exception("Gift catalog query failed")
+        return jsonify({"success": False, "error": "Ошибка базы каталога: " + str(error)}), 500
     finally:
         cur.close()
         conn.close()
