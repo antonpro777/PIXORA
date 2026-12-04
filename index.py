@@ -443,26 +443,24 @@ def api_gifts():
                     WHEN gs.rarity = 'Обычный' THEN 1
                     ELSE COALESCE(stock.available_count, 0)
                 END AS available_count,
-                next_gift.id::text AS id,
+                gi.id::text AS id,
                 CASE
                     WHEN gs.rarity = 'Обычный' THEN gs.minted_count + 1
-                    ELSE next_gift.issue_number
+                    ELSE gi.issue_number
                 END AS issue_number
             FROM gift_series gs
             LEFT JOIN LATERAL (
                 SELECT COUNT(*)::integer AS available_count
-                FROM gift_instances gi
-                WHERE gi.series_slug = gs.slug AND gi.owner_id IS NULL
+                FROM gift_instances stock_gi
+                WHERE stock_gi.series_slug = gs.slug AND stock_gi.owner_id IS NULL
             ) stock ON TRUE
-            LEFT JOIN LATERAL (
-                SELECT gi.id, gi.issue_number
-                FROM gift_instances gi
-                WHERE gi.series_slug = gs.slug AND gi.owner_id IS NULL
-                ORDER BY gi.minted_at ASC, gi.id ASC
-                LIMIT 1
-            ) next_gift ON TRUE
+            LEFT JOIN gift_instances gi
+                ON gi.series_slug = gs.slug
+               AND gi.owner_id IS NULL
+               AND gs.rarity <> 'Обычный'
             WHERE gs.enabled = TRUE
-            ORDER BY gs.price ASC, gs.slug ASC
+              AND (gs.rarity = 'Обычный' OR gi.id IS NOT NULL)
+            ORDER BY gs.price ASC, gs.slug ASC, gi.issue_number ASC NULLS FIRST
         """)
         available = cur.fetchall()
         cur.execute("""
