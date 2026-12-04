@@ -496,6 +496,48 @@ body{background:var(--bg-color);color:var(--text-color)}
  .chat-area{min-width:0}
 }
 
+
+/* Fast, responsive desktop-like interactions */
+button,a,input{-webkit-tap-highlight-color:transparent}
+button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
+.rail-link:active,.header-tool:active,.chat-input-box button:active{transform:scale(.94)}
+.chat-gift-card{display:flex;align-items:center;gap:13px;min-width:220px;padding:12px;border:1px solid color-mix(in srgb,var(--gift-accent) 48%,transparent);border-radius:17px;background:linear-gradient(135deg,color-mix(in srgb,var(--gift-accent) 17%,transparent),rgba(255,255,255,.035))}
+.chat-gift-card strong,.chat-gift-card small,.gift-kicker{display:block}
+.chat-gift-card strong{font-size:13px}.chat-gift-card small{font-size:10px;opacity:.65;margin-top:4px}
+.gift-kicker{font-size:8px;letter-spacing:.18em;opacity:.55;margin-bottom:4px;font-weight:900}
+.gift-art{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;border-radius:16px;color:white;font-size:28px;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.7),transparent 28%),linear-gradient(145deg,var(--gift-accent),#222b55);box-shadow:0 8px 22px color-mix(in srgb,var(--gift-accent) 32%,transparent);animation:giftFloat 3s ease-in-out infinite}
+@keyframes giftFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+.sidebar-search-wrap{position:relative}
+.people-search-results{display:none;position:absolute;left:0;right:0;top:calc(100% - 7px);z-index:30;padding:6px;border:1px solid var(--sidebar-border);border-radius:15px;background:var(--header-bg);box-shadow:0 18px 42px rgba(10,15,40,.18);max-height:310px;overflow:auto}
+.people-search-results.open{display:block;animation:searchDrop .15s ease both}
+@keyframes searchDrop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.people-result{display:flex;align-items:center;gap:10px;padding:10px;border-radius:11px;color:var(--text-color)!important}
+.people-result:hover{background:var(--hover-bg)}
+.people-result img,.people-result .result-avatar{width:36px;height:36px;border-radius:12px;object-fit:cover;background:linear-gradient(135deg,#7668f5,#36bdce);display:grid;place-items:center;color:white;font-weight:800}
+.people-result-copy{min-width:0;flex:1}.people-result-copy strong,.people-result-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.people-result-copy small{font-size:10px;opacity:.58;margin-top:3px}
+.people-result-tag{font-size:9px;opacity:.5}
+.app-window-backdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(6,10,24,.48);backdrop-filter:blur(9px);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s}
+.app-window-backdrop.open{opacity:1;visibility:visible}
+.app-window{width:min(900px,96vw);height:min(820px,92vh);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--sidebar-border);border-radius:24px;background:var(--sidebar-bg);box-shadow:0 30px 100px rgba(0,0,0,.35);transform:translateY(12px) scale(.985);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.app-window-backdrop.open .app-window{transform:translateY(0) scale(1)}
+.app-window-bar{height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 18px;border-bottom:1px solid var(--sidebar-border);background:var(--header-bg)}
+.app-window-title{font-size:12px;font-weight:850;letter-spacing:.04em}
+.app-window-close{width:30px;height:30px;border:0;border-radius:10px;background:var(--hover-bg);color:var(--text-color);font-size:22px;line-height:1;cursor:pointer}
+.app-window iframe{flex:1;width:100%;height:100%;border:0;background:var(--bg-color)}
+@media(max-width:768px){
+ .messenger-container{padding-bottom:82px}
+ .app-rail{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:calc(100% - 24px);max-width:440px;height:66px;padding:7px 9px;flex-direction:row;justify-content:space-around;gap:4px;border:1px solid var(--sidebar-border);border-radius:23px;box-shadow:0 12px 38px rgba(8,14,35,.22);background:color-mix(in srgb,var(--sidebar-bg) 88%,transparent);backdrop-filter:blur(22px)}
+ .rail-logo{width:42px;height:42px;margin:0;border-radius:14px;font-size:19px;flex:0 0 42px}
+ .rail-link{width:42px;height:42px;flex:0 0 42px;border-radius:14px}
+ .rail-spacer,.rail-logout{display:none}
+ .sidebar{width:100%;max-width:none;flex:1 1 auto;height:100%;position:absolute;top:0;left:0;z-index:{% if active_recipient %}1{% else %}2{% endif %};display:{% if active_recipient %}none{% else %}flex{% endif %};border-right:0}
+ .chat-area{width:100%;height:100%;position:absolute;top:0;left:0;z-index:{% if active_recipient %}2{% else %}1{% endif %};display:{% if active_recipient %}flex{% else %}none{% endif %}}
+ .app-window-backdrop{padding:0;align-items:flex-end}
+ .app-window{width:100%;height:92dvh;max-height:92dvh;border-radius:24px 24px 0 0;border-bottom:0;transform:translateY(24px)}
+ .app-window-backdrop.open .app-window{transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
     </style>
 </head>
 <body data-theme="light">
@@ -505,10 +547,9 @@ body{background:var(--bg-color);color:var(--text-color)}
         <nav class="app-rail" aria-label="Навигация">
             <span id="userBalance" hidden>{{ current_user.balance }}</span>
             <a class="rail-logo" href="{{ url_for('index') }}" title="mengboost" aria-label="mengboost">M</a>
-            <a class="rail-link" href="{{ url_for('search_users') }}" title="Поиск людей" aria-label="Поиск людей"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
-            <a class="rail-link" href="{{ url_for('view_profile', user_id=current_user.id) }}" title="Мой профиль" aria-label="Мой профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6.3 8-6.3s7.2 2.1 8 6.3"/></svg></a>
+            <a class="rail-link" href="{{ url_for('view_profile', user_id=current_user.id) }}" data-modal-url="{{ url_for('view_profile', user_id=current_user.id) }}" title="Мой профиль" aria-label="Мой профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6.3 8-6.3s7.2 2.1 8 6.3"/></svg></a>
             <a class="rail-link" href="{{ url_for('settings') }}" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.8 3.1-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3.6l-.2-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.8-3.1 1.1-.9a7.4 7.4 0 0 1 0-2l-1.1-.9 1.8-3.1 1.4.5a7.8 7.8 0 0 1 1.7-1l.2-1.5h3.6l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.8 3.1-1.1.9a7.4 7.4 0 0 1 0 2Z"/></svg></a>
-            <a class="rail-link" href="{{ url_for('shop') }}" title="Магазин" aria-label="Магазин"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg></a>
+            <a class="rail-link" href="{{ url_for('shop') }}" data-modal-url="{{ url_for('shop') }}" title="Подарки" aria-label="Магазин"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg></a>
             <button class="rail-link" type="button" onclick="openSnakeGame()" title="Игра" aria-label="Игра"><svg viewBox="0 0 24 24"><path d="M7 9h10a4 4 0 0 1 3.8 5l-.8 3a2 2 0 0 1-3.2 1l-2.3-2H9.5l-2.3 2a2 2 0 0 1-3.2-1l-.8-3A4 4 0 0 1 7 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></button>
             <span class="rail-spacer"></span>
             <a class="rail-link rail-logout" href="{{ url_for('logout') }}" title="Выйти" aria-label="Выйти"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></a>
@@ -518,7 +559,7 @@ body{background:var(--bg-color);color:var(--text-color)}
         <div class="sidebar">
             <div class="chat-panel-heading"><div><strong>Сообщения</strong><span>Ваши диалоги</span></div><span class="online-indicator"></span></div>
 
-            <div class="sidebar-search"><form class="sidebar-search-wrap" action="{{ url_for('search_users') }}" method="GET"><input type="search" name="q" placeholder="Поиск людей..." autocomplete="off" aria-label="Поиск людей"></form></div>
+            <div class="sidebar-search"><div class="sidebar-search-wrap"><input id="peopleSearch" type="search" placeholder="Люди и чаты..." autocomplete="off" aria-label="Поиск людей и чатов" oninput="searchPeople(this.value)"></div><div class="people-search-results" id="peopleSearchResults"></div></div>
             <div class="list-heading"><span>ЧАТЫ</span><span>mengboost</span></div>
             <div class="user-list" id="userList">
                 {% for user in users %}
@@ -568,7 +609,7 @@ body{background:var(--bg-color);color:var(--text-color)}
                                 <div class="user-avatar-small">👤</div>
                             {% endif %}
                             <div>
-                                <a href="{{ url_for('view_profile', user_id=active_recipient.id) }}" style="text-decoration: none; color: var(--text-color); display: flex; align-items: center; gap: 5px;">
+                                <a href="{{ url_for('view_profile', user_id=active_recipient.id) }}" data-modal-url="{{ url_for('view_profile', user_id=active_recipient.id) }}" style="text-decoration: none; color: var(--text-color); display: flex; align-items: center; gap: 5px;">
                                     <h3 style="font-size: 15px; margin: 0; font-weight: 600;">{{ active_recipient.name }}</h3>
                                     {% if active_recipient.is_admin %}
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="#0088cc" title="Администратор">
@@ -613,7 +654,12 @@ body{background:var(--bg-color);color:var(--text-color)}
                                         <a href="{{ msg.file_url }}" target="_blank" style="display: block; color: var(--text-color); text-decoration: underline; margin-bottom: 5px;">📄 Скачать файл</a>
                                     {% endif %}
                                 {% endif %}
-                                {% if msg.content %}
+                                {% if msg.file_type == 'gift' %}
+                                    <div class="chat-gift-card" style="--gift-accent: {{ msg.gift_accent or '#8174ff' }}">
+                                        <div class="gift-art">✧</div>
+                                        <div><span class="gift-kicker">ПОДАРОК</span><strong>{{ msg.gift_title or 'Коллекционный подарок' }}</strong><small>{{ msg.gift_rarity or 'Редкий' }}</small></div>
+                                    </div>
+                                {% elif msg.content %}
                                     <div>{{ msg.content }}</div>
                                 {% endif %}
                                 <div style="font-size: 10px; text-align: right; margin-top: 2px; color: {% if msg.is_read %}#0088cc{% else %}gray{% endif %};">
@@ -663,6 +709,13 @@ body{background:var(--bg-color);color:var(--text-color)}
                 </div>
             {% endif %}
         </div>
+    </div>
+
+    <div class="app-window-backdrop" id="appWindow" aria-hidden="true" onclick="if(event.target===this)closeAppWindow()">
+        <section class="app-window" role="dialog" aria-modal="true" aria-label="Окно mengboost">
+            <header class="app-window-bar"><span class="app-window-title" id="appWindowTitle">mengboost</span><button type="button" class="app-window-close" onclick="closeAppWindow()" aria-label="Закрыть">×</button></header>
+            <iframe id="appWindowFrame" title="Окно приложения" loading="eager"></iframe>
+        </section>
     </div>
 
     <!-- Модальное окно игры "Змейка" -->
