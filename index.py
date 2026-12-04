@@ -856,14 +856,15 @@ def send_message():
         return "Blocked", 403
 
     cur.execute(
-        "INSERT INTO messages (sender_id, recipient_id, content, file_url, file_type) VALUES (%s, %s, %s, %s, %s)",
+        "INSERT INTO messages (sender_id, recipient_id, content, file_url, file_type) VALUES (%s, %s, %s, %s, %s) RETURNING id",
         (current_user['id'], recipient_id, content, file_url, file_type)
     )
+    message_row = cur.fetchone()
     conn.commit()
     cur.close()
     conn.close()
 
-    return "OK", 200
+    return jsonify({"success": True, "id": message_row['id']}), 200
 
 @app.route('/earn_gon', methods=['POST'])
 def earn_gon():
