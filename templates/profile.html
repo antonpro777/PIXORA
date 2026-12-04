@@ -92,7 +92,9 @@ body{min-height:100vh!important;height:auto!important;display:block!important;ma
                     <form class="profile-edit" method="POST" action="{{ url_for('view_profile', user_id=profile_user.id) }}" enctype="multipart/form-data">
                         <h2>Редактировать профиль</h2>
                         <label for="profileName">Имя</label>
-                        <input id="profileName" type="text" name="name" value="{{ profile_user.name }}" required>
+                        <input id="profileName" type="text" name="name" value="{{ profile_user.name }}" maxlength="60" required>
+                        <label for="profileUsername">Username</label>
+                        <input id="profileUsername" type="text" name="username" value="{{ profile_user.username }}" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]{3,30}" required>
                         <label for="profileBio">О себе</label>
                         <textarea id="profileBio" name="bio" rows="3" placeholder="Расскажите о себе...">{{ profile_user.bio or '' }}</textarea>
                         <label for="profileAvatar">Аватар</label>
