@@ -81,15 +81,28 @@ function makeCard(item,owned){
  card.appendChild(button);return card;
 }
 async function loadGifts(){
- const response=await fetch('/api/gifts',{headers:{'Accept':'application/json'}});
- if(!response.ok){toast('Не удалось загрузить подарки');return}
- const data=await response.json();
  const available=document.getElementById('availableGrid'),owned=document.getElementById('ownedGrid');
- available.innerHTML='';owned.innerHTML='';
- if(!data.available.length){const e=document.createElement('div');e.className='empty';e.textContent='Каталог пока пуст.';available.appendChild(e)}
- else data.available.forEach(item=>available.appendChild(makeCard(item,false)));
- if(!data.owned.length){const e=document.createElement('div');e.className='empty';e.textContent='Пока коллекция пустая. Купленные подарки появятся здесь.';owned.appendChild(e)}
- else data.owned.forEach(item=>owned.appendChild(makeCard(item,true)));
+ try{
+  const response=await fetch('/api/gifts',{headers:{'Accept':'application/json'},cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok||!data.success)throw new Error(data.error||'Не удалось загрузить каталог');
+  if(!Array.isArray(data.available)||!Array.isArray(data.owned))throw new Error('Сервер вернул каталог в неверном формате');
+  available.innerHTML='';owned.innerHTML='';
+  if(data.available.length===0){
+   const e=document.createElement('div');e.className='empty';e.textContent='В базе пока нет включённых подарков.';available.appendChild(e);
+  }else{
+   data.available.forEach(item=>available.appendChild(makeCard(item,false)));
+  }
+  if(data.owned.length===0){
+   const e=document.createElement('div');e.className='empty';e.textContent='Пока коллекция пустая. Купленные подарки появятся здесь.';owned.appendChild(e);
+  }else{
+   data.owned.forEach(item=>owned.appendChild(makeCard(item,true)));
+  }
+ }catch(error){
+  available.innerHTML='';owned.innerHTML='';
+  const e=document.createElement('div');e.className='empty';e.textContent='Ошибка загрузки каталога: '+error.message;available.appendChild(e);
+  toast(error.message);
+ }
 }
 async function buyGift(id,button,seriesSlug){
  button.disabled=true;button.textContent='Покупаем…';
