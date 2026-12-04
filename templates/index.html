@@ -292,6 +292,9 @@
             transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease;
         }
         .modal.open .modal-content{opacity:1;transform:translateY(0) scale(1)}
+#snakeModal .modal-content{will-change:transform,opacity}
+#snakeCanvas{box-shadow:0 10px 28px rgba(0,0,0,.22);transition:box-shadow .2s ease}
+#snakeModal.open #snakeCanvas{box-shadow:0 14px 38px rgba(65,115,255,.2)}
         canvas {
             background: #111;
             display: block;
@@ -552,6 +555,7 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
 .message-pending{opacity:.68}.message-failed{border:1px solid #e66!important;opacity:.8}.message-confirmed{opacity:1}
     
 /* App-wide motion: immediate response, smooth easing, no artificial delays */
+*,*::before,*::after{animation-delay:0s!important;transition-delay:0s!important}
 html{scroll-behavior:smooth}
 body{animation:pageEnter .22s ease both}
 @keyframes pageEnter{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
