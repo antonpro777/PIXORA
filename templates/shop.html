@@ -50,8 +50,10 @@ select,input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);
  <div class="top-right"><div class="balance"><span id="giftBalance">{{ current_user.balance }}</span> GUN</div><button class="close-store" onclick="closeStore()" aria-label="Закрыть">×</button></div>
 </header>
 <section class="hero"><div class="eyebrow">LIMITED COLLECTION</div><h1>Коллекционные подарки</h1><p>Особенные цифровые объекты. Новые экземпляры появляются автоматически.</p></section>
-<div class="section-head"><h2>Доступные подарки</h2><span>Можно приобрести для своей коллекции</span></div>
-<div class="gift-grid" id="availableGrid"><div class="empty">Загружаем коллекцию…</div></div>
+<div class="section-head"><h2>REDK</h2><span>NFT-подарки · новые экземпляры каждую минуту</span></div>
+<div class="gift-grid" id="redkGrid"><div class="empty">Загружаем REDK…</div></div>
+<div class="section-head"><h2>Обычные подарки</h2><span>Всегда доступны для покупки</span></div>
+<div class="gift-grid" id="ordinaryGrid"><div class="empty">Загружаем подарки…</div></div>
 <div class="section-head"><h2>Моя коллекция</h2><span>Твои подарки</span></div>
 <div class="send-tools">
  <select id="chatRecipient"><option value="">Выбрать собеседника из чатов</option>{% for u in chat_users %}<option value="{{ u.username }}">@{{ u.username }} · {{ u.name }}</option>{% endfor %}</select>
@@ -61,7 +63,7 @@ select,input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);
 </main>
 <div class="toast" id="toast"></div>
 <script>
-const shapes={'normal-core':'cube','soft-cube':'prism','glass-drop':'shard','prism-core':'prism','void-orbit':'orbit','solar-fragment':'shard','neon-relic':'cube','singularity':'prism'};
+const shapes={'normal-core':'cube','soft-cube':'prism','glass-drop':'shard','prism-core':'prism','void-orbit':'orbit','solar-fragment':'shard','neon-relic':'cube','singularity':'prism','redk-rose':'rose','redk-heart':'heart','redk-star':'star','redk-crown':'crown','redk-teddy':'teddy','redk-cake':'cake','redk-diamond':'diamond','redk-rocket':'rocket','redk-fireworks':'fireworks','redk-trophy':'trophy','redk-moon':'moon','redk-dragon':'dragon','redk-phoenix':'phoenix','redk-aurora':'aurora','redk-cosmos':'cosmos'};
 function closeStore(){if(window.parent!==window){window.parent.postMessage('mengboost:close-window',window.location.origin)}else{location.href='/'}}
 function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
 function art(item){const wrap=document.createElement('div');wrap.className='art-stage';wrap.style.setProperty('--tint',item.accent||'#8174ff');if(item.background)wrap.style.setProperty('--gift-bg',item.background);const shape=document.createElement('div');shape.className='artifact '+(shapes[item.series_slug]||'prism');wrap.appendChild(shape);return wrap}
@@ -71,8 +73,8 @@ function makeCard(item,owned){
  const rarity=document.createElement('span');rarity.className='rarity';rarity.textContent=item.rarity;card.appendChild(rarity);
  const title=document.createElement('div');title.className='gift-name';title.textContent=item.title;card.appendChild(title);
  const price=document.createElement('div');price.className='gift-price';price.textContent=Number(item.price).toLocaleString('ru-RU')+' GUN';card.appendChild(price);
- if(item.issue_number){const number=document.createElement('span');number.className='issue-number';number.textContent='Выпуск №'+String(item.issue_number).padStart(4,'0');card.appendChild(number)}
- else if(!owned && item.rarity!=='Обычный' && Number(item.available_count)>0){const stock=document.createElement('span');stock.className='stock-note';stock.textContent='В наличии: '+item.available_count;card.appendChild(stock)}
+ if(item.issue_number){const number=document.createElement('span');number.className='issue-number';number.textContent=(item.rarity==='REDK'?'Номер REDK #':'Выпуск №')+String(item.issue_number).padStart(6,'0');card.appendChild(number)}
+ if(!owned && item.rarity==='REDK'){const stock=document.createElement('span');stock.className='stock-note';stock.textContent='В наличии: '+Number(item.available_count||0);card.appendChild(stock)}
  const button=document.createElement('button');button.className='action';
  if(owned){button.textContent='Подарить';button.onclick=()=>sendGift(item.id,button)}
  else if(item.rarity==='Обычный'){button.textContent='Купить';button.onclick=()=>buyGift(null,button,item.series_slug)}
@@ -81,26 +83,24 @@ function makeCard(item,owned){
  card.appendChild(button);return card;
 }
 async function loadGifts(){
- const available=document.getElementById('availableGrid'),owned=document.getElementById('ownedGrid');
+ const redk=document.getElementById('redkGrid'),ordinary=document.getElementById('ordinaryGrid'),owned=document.getElementById('ownedGrid');
  try{
   const response=await fetch('/api/gifts',{headers:{'Accept':'application/json'},cache:'no-store'});
   const data=await response.json();
   if(!response.ok||!data.success)throw new Error(data.error||'Не удалось загрузить каталог');
   if(!Array.isArray(data.available)||!Array.isArray(data.owned))throw new Error('Сервер вернул каталог в неверном формате');
-  available.innerHTML='';owned.innerHTML='';
-  if(data.available.length===0){
-   const e=document.createElement('div');e.className='empty';e.textContent='В базе пока нет включённых подарков.';available.appendChild(e);
-  }else{
-   data.available.forEach(item=>available.appendChild(makeCard(item,false)));
-  }
-  if(data.owned.length===0){
-   const e=document.createElement('div');e.className='empty';e.textContent='Пока коллекция пустая. Купленные подарки появятся здесь.';owned.appendChild(e);
-  }else{
-   data.owned.forEach(item=>owned.appendChild(makeCard(item,true)));
-  }
+  redk.innerHTML='';ordinary.innerHTML='';owned.innerHTML='';
+  const redkItems=data.available.filter(item=>item.rarity==='REDK');
+  const ordinaryItems=data.available.filter(item=>item.rarity==='Обычный');
+  if(redkItems.length===0){const e=document.createElement('div');e.className='empty';e.textContent='REDK пока не добавлены в базу.';redk.appendChild(e)}
+  else redkItems.forEach(item=>redk.appendChild(makeCard(item,false)));
+  if(ordinaryItems.length===0){const e=document.createElement('div');e.className='empty';e.textContent='Обычные подарки не найдены.';ordinary.appendChild(e)}
+  else ordinaryItems.forEach(item=>ordinary.appendChild(makeCard(item,false)));
+  if(data.owned.length===0){const e=document.createElement('div');e.className='empty';e.textContent='Пока коллекция пустая. Купленные подарки появятся здесь.';owned.appendChild(e)}
+  else data.owned.forEach(item=>owned.appendChild(makeCard(item,true)));
  }catch(error){
-  available.innerHTML='';owned.innerHTML='';
-  const e=document.createElement('div');e.className='empty';e.textContent='Ошибка загрузки каталога: '+error.message;available.appendChild(e);
+  redk.innerHTML='';ordinary.innerHTML='';
+  const e=document.createElement('div');e.className='empty';e.textContent='Ошибка загрузки каталога: '+error.message;redk.appendChild(e);
   toast(error.message);
  }
 }
