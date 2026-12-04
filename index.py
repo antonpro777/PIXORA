@@ -428,38 +428,59 @@ def api_gifts():
         return jsonify({"success": False, "error": "Войди в аккаунт"}), 401
     conn = get_db_connection()
     cur = conn.cursor()
-    cur.execute("""
-        SELECT
-            gs.slug AS series_slug,
-            gs.title,
-            gs.rarity,
-            gs.price,
-            gs.accent,
-            gs.background,
-            CASE WHEN gs.rarity = 'Обычный' THEN 1 ELSE COUNT(gi.id) FILTER (WHERE gi.owner_id IS NULL)::integer END AS available_count,
-            (ARRAY_AGG(gi.id::text ORDER BY gi.minted_at ASC)
-                FILTER (WHERE gi.owner_id IS NULL))[1] AS id,
-            CASE WHEN gs.rarity = 'Обычный' THEN gs.minted_count + 1 ELSE (ARRAY_AGG(gi.issue_number ORDER BY gi.minted_at ASC)
-                FILTER (WHERE gi.owner_id IS NULL))[1] END AS issue_number
-        FROM gift_series gs
-        LEFT JOIN gift_instances gi ON gi.series_slug = gs.slug
-        WHERE gs.enabled = true
-        GROUP BY gs.slug, gs.title, gs.rarity, gs.price, gs.accent
-        ORDER BY gs.price ASC
-    """)
-    available = cur.fetchall()
-    cur.execute("""
-        SELECT gi.id::text AS id, gi.series_slug, gi.issue_number, gs.title, gs.rarity, gs.price, gs.accent, gs.background
-        FROM gift_instances gi
-        JOIN gift_series gs ON gs.slug = gi.series_slug
-        WHERE gi.owner_id = %s
-        ORDER BY gi.acquired_at DESC
-        LIMIT 100
-    """, (current_user['id'],))
-    owned = cur.fetchall()
-    cur.close()
-    conn.close()
-    return jsonify({"success": True, "available": available, "owned": owned})
+    try:
+        # Return every enabled series even when it has zero free instances.
+        # Separate lateral lookups prevent stock joins from hiding catalog rows.
+        cur.execute("""
+            SELECT
+                gs.slug AS series_slug,
+                gs.title,
+                gs.rarity,
+                gs.price,
+                gs.accent,
+                gs.background,
+                CASE
+                    WHEN gs.rarity = 'Обычный' THEN 1
+                    ELSE COALESCE(stock.available_count, 0)
+                END AS available_count,
+                next_gift.id::text AS id,
+                CASE
+                    WHEN gs.rarity = 'Обычный' THEN gs.minted_count + 1
+                    ELSE next_gift.issue_number
+                END AS issue_number
+            FROM gift_series gs
+            LEFT JOIN LATERAL (
+                SELECT COUNT(*)::integer AS available_count
+                FROM gift_instances gi
+                WHERE gi.series_slug = gs.slug AND gi.owner_id IS NULL
+            ) stock ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT gi.id, gi.issue_number
+                FROM gift_instances gi
+                WHERE gi.series_slug = gs.slug AND gi.owner_id IS NULL
+                ORDER BY gi.minted_at ASC, gi.id ASC
+                LIMIT 1
+            ) next_gift ON TRUE
+            WHERE gs.enabled = TRUE
+            ORDER BY gs.price ASC, gs.slug ASC
+        """)
+        available = cur.fetchall()
+        cur.execute("""
+            SELECT gi.id::text AS id, gi.series_slug, gi.issue_number,
+                   gs.title, gs.rarity, gs.price, gs.accent, gs.background
+            FROM gift_instances gi
+            JOIN gift_series gs ON gs.slug = gi.series_slug
+            WHERE gi.owner_id = %s
+            ORDER BY gi.acquired_at DESC
+            LIMIT 100
+        """, (current_user['id'],))
+        owned = cur.fetchall()
+        return jsonify({"success": True, "available": available, "owned": owned}), 200, {
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+    finally:
+        cur.close()
+        conn.close()
 
 
 @app.route('/api/gifts/buy', methods=['POST'])
