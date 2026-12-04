@@ -1,104 +1,79 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Регистрация — AMAGON</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: #eef2f5;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-        }
-        .card {
-            background: #fff;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            width: 100%;
-            max-width: 380px;
-        }
-        h2 { margin-bottom: 20px; font-size: 22px; text-align: center; }
-        input[type="text"], input[type="password"] {
-            width: 100%;
-            padding: 10px 14px;
-            margin-bottom: 15px;
-            border: 1px solid #dbdbdb;
-            border-radius: 8px;
-            font-size: 14px;
-            box-sizing: border-box;
-            outline: none;
-        }
-        input:focus { border-color: #0088cc; }
-        button {
-            width: 100%;
-            padding: 11px;
-            background: #0088cc;
-            color: #fff;
-            border: none;
-            border-radius: 8px;
-            font-size: 15px;
-            font-weight: 500;
-            cursor: pointer;
-        }
-        button:hover { background: #0077b3; }
-        .hint { font-size: 11px; color: #666; margin-top: -10px; margin-bottom: 15px; }
-        
-        .terms-container {
-            font-size: 12px;
-            color: #444;
-            margin-bottom: 15px;
-            display: flex;
-            align-items: flex-start;
-            gap: 8px;
-            line-height: 1.4;
-        }
-        .terms-container input[type="checkbox"] {
-            margin-top: 2px;
-            cursor: pointer;
-        }
-        .terms-container a {
-            color: #0088cc;
-            text-decoration: none;
-        }
-        .terms-container a:hover {
-            text-decoration: underline;
-        }
-
-        .link { text-align: center; margin-top: 15px; font-size: 14px; }
-        .link a { color: #0088cc; text-decoration: none; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11152b">
+  <title>Регистрация — PIXORA</title>
+  <style>
+    :root{color-scheme:dark;--ink:#f7f8ff;--muted:#aab1ce;--line:rgba(191,199,255,.15);--violet:#8274ff;--cyan:#4dd7e8}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#0d1124;display:grid;place-items:center;padding:24px;overflow-x:hidden}
+    body:before,body:after{content:"";position:fixed;pointer-events:none;border-radius:50%;z-index:0}
+    body:before{width:580px;height:580px;left:-180px;top:-210px;background:radial-gradient(circle,rgba(108,91,255,.34),transparent 68%)}
+    body:after{width:620px;height:620px;right:-240px;bottom:-270px;background:radial-gradient(circle,rgba(35,190,213,.22),transparent 68%)}
+    .shell{position:relative;z-index:1;width:min(1080px,100%);min-height:700px;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:30px;overflow:hidden;background:rgba(20,25,49,.84);box-shadow:0 35px 100px rgba(0,0,0,.42);backdrop-filter:blur(24px)}
+    .showcase{position:relative;padding:46px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:linear-gradient(145deg,rgba(110,95,255,.23),rgba(36,184,216,.08) 55%,rgba(16,21,43,.18))}
+    .showcase:before{content:"";position:absolute;width:430px;height:430px;right:-150px;top:130px;border-radius:50%;border:1px solid rgba(183,190,255,.16);box-shadow:0 0 0 35px rgba(173,180,255,.035),0 0 0 75px rgba(173,180,255,.025),inset 0 0 80px rgba(121,108,255,.16)}
+    .brand{display:flex;align-items:center;gap:13px;position:relative;z-index:1}
+    .brand-mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;font-weight:900;background:linear-gradient(135deg,#8174ff,#38c6dc);box-shadow:0 10px 28px rgba(112,101,255,.35)}
+    .brand-name{font-size:20px;font-weight:900;letter-spacing:.16em}.brand-sub{font-size:9px;letter-spacing:.22em;color:#aeb6dc;margin-top:4px}
+    .hero{position:relative;z-index:1;max-width:440px;margin:50px 0}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(179,188,255,.2);background:rgba(255,255,255,.055);border-radius:999px;padding:8px 12px;color:#c7cbff;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:#5ee3c0;box-shadow:0 0 12px #5ee3c0}
+    h1{font-size:clamp(38px,5vw,58px);line-height:1.02;letter-spacing:-.055em;margin:22px 0 17px}
+    h1 span{background:linear-gradient(100deg,#a89dff,#5ce0e7);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .hero p{font-size:15px;line-height:1.8;color:#b2bad6;max-width:390px;margin:0}
+    .feature-row{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+    .feature{border:1px solid rgba(190,199,255,.14);background:rgba(255,255,255,.045);border-radius:14px;padding:12px 14px;color:#c6cce5;font-size:11px}.feature b{color:#fff;font-size:15px;display:block;margin-bottom:3px}
+    .form-side{display:flex;align-items:center;justify-content:center;padding:36px 44px;overflow-y:auto}
+    .form-card{width:100%;max-width:390px;padding:12px 0}
+    .form-top{margin-bottom:24px}.form-kicker{color:#8d8aff;font-size:11px;font-weight:800;letter-spacing:.17em;text-transform:uppercase}
+    h2{font-size:31px;letter-spacing:-.04em;margin:10px 0 8px}.sub{color:var(--muted);font-size:13px;line-height:1.6}
+    .form-group{margin:0 0 15px}label.field-label{display:block;margin-bottom:8px;color:#d8dcf2;font-size:12px;font-weight:700}
+    .input-wrap{position:relative}
+    input[type=text],input[type=password]{width:100%;height:49px;border:1px solid rgba(180,190,235,.18);border-radius:13px;padding:0 14px;background:rgba(8,13,30,.48);color:#fff;font-size:14px;outline:none;transition:.2s}
+    input::placeholder{color:#747e9f}
+    input:focus{border-color:#8274ff;box-shadow:0 0 0 4px rgba(130,116,255,.13);background:rgba(8,13,30,.72)}
+    .hint{font-size:11px;color:#8791b2;margin-top:7px}
+    .password-toggle{position:absolute;right:7px;top:6px;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:#9ca5c8;cursor:pointer}
+    .terms-container{display:flex;align-items:flex-start;gap:10px;margin:19px 0 17px;color:#aab1ce;font-size:11px;line-height:1.55}
+    .terms-container input{accent-color:#8174ff;width:16px;height:16px;flex:0 0 16px;margin:1px 0 0}
+    a{color:#a99fff;text-decoration:none;font-weight:750}a:hover{color:#70dce8}
+    .submit{width:100%;height:51px;border:0;border-radius:14px;color:white;font-size:14px;font-weight:800;letter-spacing:.02em;cursor:pointer;background:linear-gradient(105deg,#7668f5,#4c9fe2 72%,#36bdce);box-shadow:0 12px 28px rgba(91,106,238,.28);transition:transform .2s,filter .2s}
+    .submit:hover{transform:translateY(-2px);filter:brightness(1.08)}
+    .link{text-align:center;color:#aab1ce;font-size:13px;margin-top:21px}
+    .secure-note{display:flex;justify-content:center;gap:8px;align-items:center;color:#7782a5;font-size:11px;margin-top:24px}.secure-note:before{content:"◆";font-size:8px;color:#5ed7bb}
+    @media(max-width:850px){body{padding:14px}.shell{grid-template-columns:1fr;max-width:560px;min-height:0}.showcase{padding:25px 26px 20px;min-height:220px}.hero{margin:30px 0 10px}.hero h1{font-size:38px}.hero p{font-size:13px}.feature-row{display:none}.form-side{padding:24px 28px 30px}.form-card{padding:0}}
+    @media(max-width:390px){body{padding:8px}.showcase{padding:20px}.form-side{padding:22px 18px}.hero h1{font-size:33px}}
+  </style>
 </head>
 <body>
-    <div class="card">
-        <h2>Регистрация в AMAGON</h2>
+  <main class="shell">
+    <section class="showcase">
+      <div class="brand"><div class="brand-mark">P</div><div><div class="brand-name">PIXORA</div><div class="brand-sub">MESSAGES · CONNECT · SHARE</div></div></div>
+      <div class="hero">
+        <div class="eyebrow">Новый уровень общения</div>
+        <h1>Твоя сеть.<br><span>Твои люди.</span><br>Твои правила.</h1>
+        <p>Создай аккаунт PIXORA и собери свои разговоры, друзей и моменты в одном красивом пространстве.</p>
+      </div>
+      <div class="feature-row"><div class="feature"><b>01</b>Общение без границ</div><div class="feature"><b>02</b>Личные настройки</div><div class="feature"><b>03</b>Свои люди</div></div>
+    </section>
+    <section class="form-side">
+      <div class="form-card">
+        <div class="form-top"><div class="form-kicker">Присоединяйся</div><h2>Создать аккаунт</h2><div class="sub">Заполни несколько полей — и можно начинать общение.</div></div>
         <form method="POST">
-            <!-- Поле для Имени -->
-            <input type="text" name="name" placeholder="Ваше Имя" required autocomplete="off">
-            
-            <!-- Поле для Юзернейма (только латиница) -->
-            <input type="text" name="username" placeholder="Юзернейм (@tag)" pattern="[A-Za-z0-9_]+" title="Только латинские буквы, цифры и символ подчеркивания" required autocomplete="off">
-            <div class="hint">Только латиница, цифры и знак `_`</div>
-            
-            <input type="password" name="password" placeholder="Пароль" required>
-            
-            <!-- Чек-поинт с раздельными ссылками -->
-            <div class="terms-container">
-                <input type="checkbox" id="terms" name="terms_agree" required>
-                <label for="terms">
-                    Я согласен(-на) с <a href="{{ url_for('privacy_policy') }}" target="_blank">Политикой конфиденциальности</a> и <a href="{{ url_for('terms') }}" target="_blank">Условиями использования</a>. Понимаю, что при сносе аккаунта валюта <b>GON</b> и имущество не возмещаются.
-                </label>
-            </div>
-            
-            <button type="submit">Зарегистрироваться</button>
+          <div class="form-group"><label class="field-label" for="name">Как тебя зовут?</label><input type="text" id="name" name="name" placeholder="Твоё имя" required autocomplete="name"></div>
+          <div class="form-group"><label class="field-label" for="username">Имя пользователя</label><input type="text" id="username" name="username" placeholder="Например, anton_01" pattern="[A-Za-z0-9_]+" title="Только латинские буквы, цифры и символ подчеркивания" required autocomplete="username"><div class="hint">Латинские буквы, цифры и символ подчёркивания.</div></div>
+          <div class="form-group"><label class="field-label" for="password">Придумай пароль</label><div class="input-wrap"><input type="password" id="password" name="password" placeholder="Надёжный пароль" required autocomplete="new-password"><button class="password-toggle" type="button" onclick="togglePassword()" aria-label="Показать пароль">◉</button></div></div>
+          <div class="terms-container"><input type="checkbox" id="terms" name="terms_agree" required><label for="terms">Я согласен(-на) с <a href="{{ url_for('privacy_policy') }}" target="_blank">Политикой конфиденциальности</a> и <a href="{{ url_for('terms') }}" target="_blank">Условиями использования</a>. Понимаю, что при удалении аккаунта валюта GON и имущество не возмещаются.</label></div>
+          <button class="submit" type="submit">Создать аккаунт <span aria-hidden="true">→</span></button>
         </form>
-        <div class="link">
-            Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a>
-        </div>
-    </div>
+        <div class="link">Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></div>
+        <div class="secure-note">Защищённое подключение PIXORA</div>
+      </div>
+    </section>
+  </main>
+  <script>function togglePassword(){const input=document.getElementById('password');input.type=input.type==='password'?'text':'password';}</script>
 </body>
 </html>
