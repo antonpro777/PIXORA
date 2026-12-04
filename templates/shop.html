@@ -22,15 +22,14 @@
 .gift-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--tint) 55%,var(--line));box-shadow:0 14px 30px rgba(0,0,0,.12)}
 @keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .art-stage{height:130px;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:14px;background:var(--gift-bg,radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--tint) 22%,transparent),transparent 60%),rgba(255,255,255,.025));margin-bottom:14px;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 #ffffff55}
-.artifact{width:76px;height:76px;position:relative;display:grid;place-items:center;filter:drop-shadow(0 12px 18px color-mix(in srgb,var(--tint) 36%,transparent));animation:artifactFloat 4s ease-in-out infinite}
-.artifact:before{content:"";position:absolute;inset:8px;background:linear-gradient(145deg,#fff9,var(--tint) 35%,#19213d 100%);clip-path:polygon(50% 0,92% 24%,84% 78%,50% 100%,16% 78%,8% 24%);border:1px solid #ffffff55}
-.artifact:after{content:"";position:absolute;width:34px;height:34px;border:2px solid #ffffffb8;transform:rotate(45deg);box-shadow:0 0 20px var(--tint)}
-.artifact.orbit:after{width:88px;height:32px;border-radius:50%;transform:rotate(-34deg);border-width:2px}
-.artifact.orbit:before{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-.artifact.shard:before{clip-path:polygon(50% 0,100% 35%,70% 100%,15% 78%,0 25%)}
-.artifact.cube:before{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
-.artifact.cube:after{width:26px;height:26px;border-radius:5px;transform:rotate(45deg)}
-@keyframes artifactFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(4deg)}}
+.artifact{width:78px;height:76px;position:relative;display:grid;place-items:center;filter:drop-shadow(0 12px 18px rgba(20,25,55,.25));animation:artifactFloat 3.2s ease-in-out infinite}
+.artifact:before{content:"";position:absolute;left:10px;right:10px;bottom:5px;height:43px;border-radius:7px;background:linear-gradient(145deg,#fff 0%,var(--tint) 35%,color-mix(in srgb,var(--tint) 55%,#1d2342) 100%);box-shadow:inset 0 1px 0 #ffffffaa,0 5px 10px #17203a44}
+.artifact:after{content:"";position:absolute;left:6px;right:6px;top:17px;height:13px;border-radius:5px;background:linear-gradient(90deg,#ffffffd9,var(--tint) 45%,#ffffffaa);box-shadow:0 2px 6px #18203b44}
+.artifact .gift-ribbon{position:absolute;z-index:2;top:17px;bottom:5px;left:33px;width:12px;background:linear-gradient(90deg,#fff9,var(--tint),#fff8);border-radius:2px}
+.artifact .gift-ribbon:before,.artifact .gift-ribbon:after{content:"";position:absolute;top:-13px;width:18px;height:13px;border:4px solid #fff;border-radius:14px 14px 3px 14px;opacity:.9}
+.artifact .gift-ribbon:before{left:-13px;transform:rotate(24deg)}
+.artifact .gift-ribbon:after{right:-13px;transform:scaleX(-1) rotate(24deg)}
+@keyframes artifactFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
 .rarity{display:inline-flex;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint);font-size:9px;font-weight:900;letter-spacing:.08em}.issue-number{display:inline-flex;margin-top:8px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.04em}.gift-card .stock-note{display:block;margin:-5px 0 10px;color:var(--muted);font-size:10px}
 .gift-name{margin:9px 0 4px;font-size:14px;font-weight:850}.gift-price{color:var(--muted);font-size:11px;margin-bottom:13px}
 .action{width:100%;min-height:39px;border:0;border-radius:12px;background:linear-gradient(105deg,#7668f5,#4c9fe2 72%,#36bdce);color:#fff;font-weight:850;font-size:11px;cursor:pointer;transition:filter .16s,transform .16s}
