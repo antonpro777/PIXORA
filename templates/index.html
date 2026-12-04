@@ -946,25 +946,28 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
                             if (msg.is_deleted) {
                                 msgDiv.innerHTML = '<span style="color: gray; font-style: italic;">Сообщение удалено</span>';
                             } else {
-                                let inner = '';
-                                if (msg.file_url) {
-                                    if (msg.file_type === 'image') {
-                                        inner += `<img src="${msg.file_url}" style="max-width: 100%; border-radius: 8px; margin-bottom: 5px; display: block;">`;
-                                    } else {
-                                        inner += `<a href="${msg.file_url}" target="_blank" style="display: block; color: var(--text-color); text-decoration: underline; margin-bottom: 5px;">📄 Скачать файл</a>`;
+                                if (msg.file_type === 'gift') {
+                                    const card=document.createElement('div'); card.className='chat-gift-card'; card.style.setProperty('--gift-accent',msg.gift_accent || '#8174ff');
+                                    const art=document.createElement('div'); art.className='gift-art'; art.textContent='✧';
+                                    const copy=document.createElement('div'); const kicker=document.createElement('span'); kicker.className='gift-kicker'; kicker.textContent='ПОДАРОК';
+                                    const title=document.createElement('strong'); title.textContent=msg.gift_title || 'Коллекционный подарок';
+                                    const rarity=document.createElement('small'); rarity.textContent=msg.gift_rarity || 'Редкий';
+                                    copy.append(kicker,title,rarity); card.append(art,copy); msgDiv.appendChild(card);
+                                } else {
+                                    if (msg.file_url) {
+                                        if (msg.file_type === 'image') {
+                                            const img=document.createElement('img'); img.src=msg.file_url; img.style.maxWidth='100%'; img.style.borderRadius='8px'; img.style.display='block'; msgDiv.appendChild(img);
+                                        } else {
+                                            const a=document.createElement('a'); a.href=msg.file_url; a.target='_blank'; a.rel='noopener'; a.textContent='Скачать файл'; msgDiv.appendChild(a);
+                                        }
                                     }
+                                    if (msg.content) { const text=document.createElement('div'); text.textContent=msg.content; msgDiv.appendChild(text); }
                                 }
-                                if (msg.content) {
-                                    inner += `<div>${msg.content}</div>`;
-                                }
-                                
                                 if (msg.sender_id != recipientId) {
-                                    inner += `<div style="font-size: 10px; text-align: right; margin-top: 2px; color: gray;">
-                                        <span onclick="deleteMessage(${msg.id})" style="cursor: pointer; margin-right: 5px;" title="Удалить">🗑️</span>
-                                        <span>✓</span>
-                                    </div>`;
+                                    const meta=document.createElement('div'); meta.style.cssText='font-size:10px;text-align:right;margin-top:2px;color:gray';
+                                    const del=document.createElement('span'); del.textContent='Удалить'; del.title='Удалить'; del.style.cursor='pointer'; del.onclick=()=>deleteMessage(msg.id);
+                                    meta.append(del,document.createTextNode(' ✓')); msgDiv.appendChild(meta);
                                 }
-                                msgDiv.innerHTML = inner;
                             }
 
                             messagesBox.appendChild(msgDiv);
