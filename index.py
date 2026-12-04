@@ -571,26 +571,6 @@ def send_rare_gift():
 
 
 
-    current_user = session.get('user')
-    if not current_user:
-        return redirect(url_for('login'))
-
-    conn = get_db_connection()
-    cur = conn.cursor()
-
-    cur.execute("SELECT balance FROM users WHERE id = %s", (current_user['id'],))
-    db_user = cur.fetchone()
-    if db_user:
-        current_user['balance'] = db_user['balance']
-
-    cur.execute("SELECT item_emoji FROM inventory WHERE user_id = %s", (current_user['id'],))
-    owned_items = [row['item_emoji'] for row in cur.fetchall()]
-
-    cur.close()
-    conn.close()
-
-    return render_template('shop.html', current_user=current_user, items=SHOP_ITEMS, owned_items=owned_items)
-
 @app.route('/buy_item', methods=['POST'])
 def buy_item():
     current_user = session.get('user')
