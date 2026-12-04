@@ -436,11 +436,11 @@ def api_gifts():
             gs.price,
             gs.accent,
             gs.background,
-            COUNT(gi.id) FILTER (WHERE gi.owner_id IS NULL)::integer AS available_count,
+            CASE WHEN gs.rarity = 'Обычный' THEN 1 ELSE COUNT(gi.id) FILTER (WHERE gi.owner_id IS NULL)::integer END AS available_count,
             (ARRAY_AGG(gi.id::text ORDER BY gi.minted_at ASC)
                 FILTER (WHERE gi.owner_id IS NULL))[1] AS id,
-            (ARRAY_AGG(gi.issue_number ORDER BY gi.minted_at ASC)
-                FILTER (WHERE gi.owner_id IS NULL))[1] AS issue_number
+            CASE WHEN gs.rarity = 'Обычный' THEN gs.minted_count + 1 ELSE (ARRAY_AGG(gi.issue_number ORDER BY gi.minted_at ASC)
+                FILTER (WHERE gi.owner_id IS NULL))[1] END AS issue_number
         FROM gift_series gs
         LEFT JOIN gift_instances gi ON gi.series_slug = gs.slug
         WHERE gs.enabled = true
