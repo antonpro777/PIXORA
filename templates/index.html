@@ -416,6 +416,47 @@ body,html{background:var(--bg-color);color:var(--text-color)}
 ::-webkit-scrollbar-thumb{background:rgba(120,130,170,.28);border-radius:99px}
 @media(max-width:768px){.sidebar{max-width:none;width:100%}.sidebar-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.action-link{font-size:10px;padding:8px 3px}.chat-header{padding:10px 12px;min-height:68px}.chat-header-actions{gap:5px}.header-tool{padding:8px;font-size:10px}.message{max-width:88%}.messages-box{padding:16px 12px}.chat-input-box{padding:10px;gap:5px}.chat-input-box button[type=submit]{padding:0 12px}.brand-bar{padding-top:14px}}
 
+    
+/* Final PIXORA application-wide polish */
+body{background:var(--bg-color);color:var(--text-color)}
+.sidebar{backdrop-filter:blur(18px)}
+.sidebar-header{border-bottom:1px solid var(--sidebar-border);background:linear-gradient(135deg,var(--sidebar-bg),var(--chat-bg))}
+.sidebar-header .user-info-block strong{font-size:14px;letter-spacing:-.01em}
+.sidebar-header .user-info-block>div:nth-child(2){opacity:.62}
+.sidebar-actions{background:var(--sidebar-bg)}
+.action-link{min-width:0;white-space:nowrap}
+.action-link:focus-visible,.header-tool:focus-visible,.theme-btn:focus-visible,.emoji-btn:focus-visible{outline:3px solid rgba(108,99,255,.38);outline-offset:2px}
+.sidebar-search input{color:var(--text-color)}
+.user-list{scrollbar-gutter:stable}
+.user-item{display:flex;align-items:center}
+.user-item.active,.user-item[aria-current=page]{background:var(--accent-soft)}
+.chat-header>div:first-child{min-width:0;gap:10px}
+.chat-header>div:first-child>div:nth-child(2){min-width:0}
+.chat-header h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.back-btn{border-radius:11px;padding:8px 10px;background:var(--accent-soft);color:var(--accent)!important}
+.chat-input-box{position:relative}
+.chat-input-box .emoji-btn{border:1px solid var(--sidebar-border);color:var(--text-color);flex:0 0 38px}
+.chat-input-box>label[for=fileInput]{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--sidebar-border);border-radius:12px;background:var(--chat-bg);color:var(--text-color);transition:.18s}
+.chat-input-box>label[for=fileInput]:hover{background:var(--accent-soft);border-color:var(--accent)}
+.chat-input-box button[type=submit]{color:white;font-weight:800}
+.no-chat-selected{position:relative;isolation:isolate;overflow:hidden}
+.no-chat-selected:after{content:"PIXORA · YOUR SPACE";font-size:10px;letter-spacing:.24em;font-weight:900;opacity:.5}
+@media(max-width:768px){
+ .sidebar{max-width:none;width:100%;border-right:0}
+ .sidebar-header{padding:12px 15px}
+ .sidebar-actions{grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 12px}
+ .action-link{font-size:10px;padding:8px 2px}
+ .chat-header{gap:6px}
+ .chat-header>div:first-child{gap:5px}
+ .back-btn{font-size:0!important;margin-right:4px!important;padding:8px}
+ .back-btn svg{width:19px;height:19px}
+ .chat-header-actions .header-tool{font-size:0;padding:9px}
+ .chat-header-actions .header-tool:first-child:before{content:"🎨";font-size:15px}
+ .chat-header-actions .header-tool:nth-child(2):before{content:"◐";font-size:15px}
+ .chat-header-actions .header-tool:nth-child(3){font-size:10px}
+ .message{max-width:88%}
+}
+
     </style>
 </head>
 <body data-theme="light">
@@ -683,9 +724,9 @@ body,html{background:var(--bg-color);color:var(--text-color)}
                 .then(res => res.json())
                 .then(data => {
                     if (data.count > 0) {
-                        document.title = `(${data.count}) Мессенджер`;
+                        document.title = `(${data.count}) PIXORA`;
                     } else {
-                        document.title = "Мессенджер";
+                        document.title = "PIXORA";
                     }
                 });
         }
