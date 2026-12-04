@@ -503,6 +503,7 @@ body{background:var(--bg-color);color:var(--text-color)}
     <div class="messenger-container">
         <!-- Постоянная компактная навигация -->
         <nav class="app-rail" aria-label="Навигация">
+            <span id="userBalance" hidden>{{ current_user.balance }}</span>
             <a class="rail-logo" href="{{ url_for('index') }}" title="mengboost" aria-label="mengboost">M</a>
             <a class="rail-link" href="{{ url_for('search_users') }}" title="Поиск людей" aria-label="Поиск людей"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
             <a class="rail-link" href="{{ url_for('view_profile', user_id=current_user.id) }}" title="Мой профиль" aria-label="Мой профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6.3 8-6.3s7.2 2.1 8 6.3"/></svg></a>
