@@ -624,8 +624,6 @@ def view_profile(user_id):
 
     conn = get_db_connection()
     cur = conn.cursor()
-    conn = get_db_connection()
-    cur = conn.cursor()
     if request.method == 'POST':
         if user_id != current_user['id']:
             cur.close()
