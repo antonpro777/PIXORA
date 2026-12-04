@@ -557,7 +557,7 @@ def login():
             
         cur.close()
         conn.close()
-        return "Неверный логин или пароль", 401
+        return render_template('login.html', error="Неверное имя пользователя или пароль."), 401
 
     return render_template('login.html')
 
@@ -587,8 +587,8 @@ def register():
             cur.close()
             conn.close()
             return redirect(url_for('login'))
-        except Exception as e:
-            return f"Ошибка при регистрации (возможно, такой юзернейм уже занят): {e}", 400
+        except Exception:
+            return render_template('register.html', error="Не удалось создать аккаунт. Возможно, это имя пользователя уже занято. Проверь данные и попробуй ещё раз."), 400
 
     return render_template('register.html')
 
