@@ -457,42 +457,68 @@ body{background:var(--bg-color);color:var(--text-color)}
  .message{max-width:88%}
 }
 
+    
+/* New three-column layout: icon rail / conversations / active chat */
+.messenger-container{display:flex;min-width:0}
+.app-rail{width:72px;flex:0 0 72px;height:100vh;padding:17px 10px;display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--sidebar-bg);border-right:1px solid var(--sidebar-border);z-index:8}
+.rail-logo{width:46px;height:46px;display:grid;place-items:center;margin-bottom:15px;border-radius:16px;background:linear-gradient(135deg,#776bff,#28b9d5);color:#fff!important;font-size:22px;font-weight:900;box-shadow:0 8px 22px rgba(108,99,255,.25)}
+.rail-link{width:46px;height:46px;display:grid;place-items:center;border:0;border-radius:15px;background:transparent;color:var(--text-color)!important;cursor:pointer;transition:background .18s,transform .18s}
+.rail-link:hover{background:var(--accent-soft);transform:translateY(-1px)}
+.rail-link svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rail-spacer{flex:1}
+.rail-logout{color:#e36b83!important}
+.sidebar{width:340px;max-width:34vw;flex:0 0 340px;border-right:1px solid var(--sidebar-border);box-shadow:none}
+.chat-panel-heading{min-height:83px;padding:19px 20px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--sidebar-border);background:var(--sidebar-bg)}
+.chat-panel-heading strong{display:block;font-size:19px;font-weight:850;letter-spacing:-.04em}
+.chat-panel-heading span:not(.online-indicator){display:block;margin-top:4px;font-size:11px;opacity:.48}
+.online-indicator{width:8px;height:8px;border-radius:50%;background:#29c88a;box-shadow:0 0 0 5px rgba(41,200,138,.1)}
+.sidebar-search{padding:16px 15px 12px}
+.sidebar-search-wrap:before{content:'';left:14px;top:14px;width:14px;height:14px;border:1.8px solid currentColor;border-radius:50%;font-size:0;opacity:.55}
+.sidebar-search-wrap:after{content:'';position:absolute;left:28px;top:28px;width:7px;height:1.8px;background:currentColor;transform:rotate(45deg);transform-origin:left center;opacity:.55}
+.sidebar-search input{height:46px;padding-left:42px;border-radius:14px}
+.list-heading{padding:11px 19px;font-size:9px;letter-spacing:.18em}
+.chat-area{flex:1;min-width:0}
+@media(max-width:768px){
+ .app-rail{width:58px;flex-basis:58px;padding:12px 6px;gap:9px}
+ .rail-logo,.rail-link{width:42px;height:42px;border-radius:14px}
+ .rail-logo{margin-bottom:10px}
+ .sidebar{position:relative;inset:auto;width:290px;max-width:calc(100vw - 58px);height:100%;flex:0 0 290px;display:flex;z-index:3}
+ .chat-area{position:relative;inset:auto;display:flex;flex:1;min-width:0}
+ body:has(.chat-area[style*="display: none"]) .sidebar{display:flex}
+ .chat-panel-heading{min-height:72px;padding:14px}
+ .sidebar-search{padding:12px}
+ .user-item{min-height:68px}
+}
+@media(max-width:520px){
+ .app-rail{width:52px;flex-basis:52px;padding-left:5px;padding-right:5px}
+ .rail-logo,.rail-link{width:39px;height:39px}
+ .sidebar{width:calc(100vw - 52px);max-width:calc(100vw - 52px);flex-basis:calc(100vw - 52px)}
+ .chat-area{min-width:0}
+}
+
     </style>
 </head>
 <body data-theme="light">
 
     <div class="messenger-container">
-        <!-- Сайдбар -->
-        <div class="sidebar">
-            <div class="brand-bar"><span class="brand-symbol">M</span><span>mengboost<span class="brand-caption">MESSAGES · CONNECT · SHARE</span></span></div>
-            <div class="sidebar-header">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    {% if current_user.avatar_url %}
-                        <img src="{{ current_user.avatar_url }}" class="user-avatar-small">
-                    {% else %}
-                        <div class="user-avatar-small">👤</div>
-                    {% endif %}
-                    <div class="user-info-block">
-                        <strong>{{ current_user.name }}</strong>
-                        <div style="font-size: 12px; color: gray;">@{{ current_user.username }}</div>
-                        <div class="balance-badge">🪙 <span id="userBalance">{{ current_user.balance }}</span> GUN</div>
-                    </div>
-                </div>
-                <div style="display: flex; gap: 8px; align-items: center;">
-                    <button class="theme-btn" onclick="toggleTheme()" title="Сменить тему">💡</button>
-                    <a href="{{ url_for('logout') }}" style="color: #ff4d4d; text-decoration: none; font-size: 13px;">Выйти</a>
-                </div>
-            </div>
+        <!-- Постоянная компактная навигация -->
+        <nav class="app-rail" aria-label="Навигация">
+            <a class="rail-logo" href="{{ url_for('index') }}" title="mengboost" aria-label="mengboost">M</a>
+            <a class="rail-link" href="{{ url_for('search_users') }}" title="Поиск людей" aria-label="Поиск людей"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></a>
+            <a class="rail-link" href="{{ url_for('view_profile', user_id=current_user.id) }}" title="Мой профиль" aria-label="Мой профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6.3 8-6.3s7.2 2.1 8 6.3"/></svg></a>
+            <a class="rail-link" href="{{ url_for('settings') }}" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.8 3.1-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3.6l-.2-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.8-3.1 1.1-.9a7.4 7.4 0 0 1 0-2l-1.1-.9 1.8-3.1 1.4.5a7.8 7.8 0 0 1 1.7-1l.2-1.5h3.6l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.8 3.1-1.1.9a7.4 7.4 0 0 1 0 2Z"/></svg></a>
+            <a class="rail-link" href="{{ url_for('shop') }}" title="Магазин" aria-label="Магазин"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg></a>
+            <button class="rail-link" type="button" onclick="openSnakeGame()" title="Игра" aria-label="Игра"><svg viewBox="0 0 24 24"><path d="M7 9h10a4 4 0 0 1 3.8 5l-.8 3a2 2 0 0 1-3.2 1l-2.3-2H9.5l-2.3 2a2 2 0 0 1-3.2-1l-.8-3A4 4 0 0 1 7 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></button>
+            <span class="rail-spacer"></span>
+            <a class="rail-link rail-logout" href="{{ url_for('logout') }}" title="Выйти" aria-label="Выйти"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></a>
+        </nav>
 
-            <div class="sidebar-actions">
-                <a href="{{ url_for('search_users') }}" class="action-link">🔍 Поиск</a>
-                <a href="{{ url_for('settings') }}" class="action-link">⚙️ Настройки</a>
-                <a href="{{ url_for('shop') }}" class="action-link">🛒 Магазин</a>
-                <button onclick="openSnakeGame()" class="action-link" style="border:none; font: inherit; background: var(--chat-bg);">🎮 Змейка</button>
-            </div>      
+        <!-- Панель чатов -->
+        <div class="sidebar">
+            <div class="chat-panel-heading"><div><strong>Сообщения</strong><span>Ваши диалоги</span></div><span class="online-indicator"></span></div>
 
             <div class="sidebar-search"><div class="sidebar-search-wrap"><input type="search" id="chatSearch" placeholder="Поиск по чатам..." oninput="filterChats()"></div></div>
-            <div class="list-heading"><span>Сообщения</span><span>mengboost</span></div>
+            <div class="list-heading"><span>ЧАТЫ</span><span>mengboost</span></div>
             <div class="user-list" id="userList">
                 {% for user in users %}
                     <a href="{{ url_for('index', to=user.id) }}" class="user-item" data-search="{{ (user.name ~ ' ' ~ user.username)|lower }}">
@@ -517,7 +543,7 @@ body{background:var(--bg-color);color:var(--text-color)}
                     </a>
                 {% else %}
                     <div style="padding: 20px; text-align: center; color: gray; font-size: 14px;">
-                        У вас пока нет активных чатов.<br>Нажмите «🔍 Поиск», чтобы найти пользователей!
+                        У вас пока нет активных чатов.<br>Нажмите значок поиска слева, чтобы найти людей.
                     </div>
                 {% endfor %}
             </div>
