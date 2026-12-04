@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Настройки профиля</title>
+    <title>Настройки — mengboost</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #eef2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
         .card { background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 380px; }
@@ -60,34 +60,61 @@ a:hover{color:#70dce8!important}
 .back{display:inline-block;margin-top:18px}
 @media(max-width:600px){body{padding:12px!important}.card{padding:24px!important}.container{height:calc(100vh - 24px)!important;border-radius:20px!important}}
 
+    
+:root{--bg-color:#f3f5ff;--panel:#fff;--line:#e5e8f5;--ink:#202844;--muted:#858da8}
+[data-theme="dark"]{--bg-color:#101426;--panel:#171d33;--line:rgba(164,178,221,.14);--ink:#eef1ff;--muted:#aab1ce}
+body{height:auto!important;min-height:100vh;margin:0;padding:28px 16px!important;display:block!important;background:radial-gradient(circle at 12% 0%,rgba(108,99,255,.16),transparent 35%),var(--bg-color)!important;color:var(--ink)!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+.settings-page{max-width:620px;margin:0 auto}
+.settings-back{display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:22px;margin-bottom:16px}
+.settings-card{padding:36px;background:var(--panel);border:1px solid var(--line);border-radius:26px;box-shadow:0 24px 70px rgba(20,28,70,.12)}
+.settings-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(135deg,#7668f5,#36bdce);color:white;font-weight:900;font-size:23px}
+.eyebrow{margin:22px 0 5px;font-size:10px;letter-spacing:.2em;font-weight:900;color:var(--muted)}
+.settings-card h1{margin:0;font-size:32px;letter-spacing:-.05em;color:var(--ink)}
+.settings-subtitle{margin:8px 0 30px;color:var(--muted);font-size:14px}
+.setting-group{padding:22px 0;border-top:1px solid var(--line)}
+.setting-group strong,.setting-group span{display:block}
+.setting-group strong{font-size:15px;color:var(--ink)}
+.setting-group>div:first-child span{font-size:12px;color:var(--muted);margin-top:5px}
+.theme-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.theme-option{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:12px;border:2px solid var(--line);border-radius:17px;background:var(--bg-color);color:var(--ink);cursor:pointer;text-align:left}
+.theme-option.selected{border-color:#7668f5;box-shadow:0 0 0 4px rgba(118,104,245,.1)}
+.theme-preview{width:100%;height:82px;border-radius:10px;display:block}
+.light-preview{background:linear-gradient(90deg,#fff 0 28%,#eef1fb 28% 100%);border:1px solid #e5e8f5}
+.dark-preview{background:linear-gradient(90deg,#171d33 0 28%,#101426 28% 100%);border:1px solid #303957}
+.theme-option b{font-size:13px}
+.theme-check{position:absolute;right:13px;bottom:11px;display:none;width:20px;height:20px;border-radius:50%;background:#7668f5;color:white;font-style:normal;text-align:center;line-height:20px;font-size:12px}
+.theme-option.selected .theme-check{display:block}
+.settings-note{margin-top:22px;color:var(--muted);font-size:11px;line-height:1.5}
+@media(max-width:520px){.settings-card{padding:24px}.settings-card h1{font-size:28px}.theme-preview{height:65px}}
+
     </style>
 </head>
-<body>
-    <div class="card">
-        <h2>Настройки профиля · mengboost</h2>
-        <form method="POST" enctype="multipart/form-data">
-            
-            <div class="avatar-section">
-                {% if user_data.avatar_url %}
-                    <img src="{{ user_data.avatar_url }}" class="current-avatar">
-                {% else %}
-                    <div class="current-avatar">👤</div>
-                {% endif %}
-                <input type="file" name="avatar" accept="image/*" style="font-size: 13px; margin-top: 5px;">
+<body data-theme="light">
+    <main class="settings-page">
+        <a class="settings-back" href="{{ url_for('index') }}" aria-label="Назад">←</a>
+        <section class="settings-card">
+            <div class="settings-mark">M</div>
+            <p class="eyebrow">MENGBOOST</p>
+            <h1>Настройки</h1>
+            <p class="settings-subtitle">Настрой внешний вид приложения</p>
+            <div class="setting-group">
+                <div><strong>Тема оформления</strong><span>Выбери, как будет выглядеть mengboost</span></div>
+                <div class="theme-options">
+                    <button type="button" class="theme-option" data-choice="light" onclick="setTheme('light')"><span class="theme-preview light-preview"></span><b>Светлая</b><i class="theme-check">✓</i></button>
+                    <button type="button" class="theme-option" data-choice="dark" onclick="setTheme('dark')"><span class="theme-preview dark-preview"></span><b>Тёмная</b><i class="theme-check">✓</i></button>
+                </div>
             </div>
-
-            <label>Имя</label>
-            <input type="text" name="name" value="{{ user_data.name }}" required>
-            
-            <label>Юзернейм (неизменяемый)</label>
-            <input type="text" value="@{{ user_data.username }}" disabled style="background: #f5f5f5; color: #77b;">
-
-            <label>Описание (био)</label>
-            <textarea name="bio" placeholder="Расскажите о себе...">{{ user_data.bio or '' }}</textarea>
-
-            <button type="submit">Сохранить</button>
-        </form>
-        <a href="{{ url_for('index') }}" class="back">Назад в мессенджер</a>
-    </div>
+            <div class="settings-note">Изменения сохраняются автоматически на этом устройстве.</div>
+        </section>
+    </main>
+    <script>
+      function setTheme(theme){
+        document.body.setAttribute('data-theme',theme);
+        localStorage.setItem('theme',theme);
+        document.querySelectorAll('.theme-option').forEach(el=>el.classList.toggle('selected',el.dataset.choice===theme));
+      }
+      const savedTheme=localStorage.getItem('theme')||'light';
+      setTheme(savedTheme);
+    </script>
 </body>
 </html>
