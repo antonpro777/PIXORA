@@ -516,14 +516,23 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
 .people-result img,.people-result .result-avatar{width:36px;height:36px;border-radius:12px;object-fit:cover;background:linear-gradient(135deg,#7668f5,#36bdce);display:grid;place-items:center;color:white;font-weight:800}
 .people-result-copy{min-width:0;flex:1}.people-result-copy strong,.people-result-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.people-result-copy small{font-size:10px;opacity:.58;margin-top:3px}
 .people-result-tag{font-size:9px;opacity:.5}
-.app-window-backdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(6,10,24,.48);backdrop-filter:blur(9px);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s}
+.app-window-backdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(6,10,24,.48);backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:opacity .14s ease,visibility .14s}
 .app-window-backdrop.open{opacity:1;visibility:visible}
-.app-window{width:min(900px,96vw);height:min(820px,92vh);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--sidebar-border);border-radius:24px;background:var(--sidebar-bg);box-shadow:0 30px 100px rgba(0,0,0,.35);transform:translateY(12px) scale(.985);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
-.app-window-backdrop.open .app-window{transform:translateY(0) scale(1)}
-.app-window-bar{height:48px;flex:0 0 48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 18px;border-bottom:1px solid var(--sidebar-border);background:var(--header-bg)}
+.app-window{position:relative;width:min(900px,96vw);height:min(820px,94vh);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--sidebar-border);border-radius:22px;background:var(--sidebar-bg);box-shadow:0 24px 76px rgba(0,0,0,.32);transform:translateY(5px);transition:transform .14s ease}
+.app-window-backdrop.open .app-window{transform:translateY(0)}
+.app-window-bar{height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 14px;border-bottom:1px solid var(--sidebar-border);background:var(--header-bg)}
 .app-window-title{font-size:12px;font-weight:850;letter-spacing:.04em}
-.app-window-close{width:30px;height:30px;border:0;border-radius:10px;background:var(--hover-bg);color:var(--text-color);font-size:22px;line-height:1;cursor:pointer}
+.app-window-close{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--hover-bg);color:var(--text-color);font-size:20px;line-height:1;cursor:pointer;transition:background .12s,transform .12s}
+.app-window-close:hover{background:var(--accent-soft);transform:scale(1.06)}
 .app-window iframe{flex:1;width:100%;height:100%;border:0;background:var(--bg-color)}
+/* Profile gets its own portrait-sized window: only the small X remains */
+.app-window.profile-window{width:min(460px,94vw);height:min(790px,92vh);border-radius:20px}
+.app-window.profile-window .app-window-bar{position:absolute;top:0;right:0;z-index:2;width:100%;height:38px;justify-content:flex-end;padding:5px 7px;background:transparent;border:0;pointer-events:none}
+.app-window.profile-window .app-window-title{display:none}
+.app-window.profile-window .app-window-close{pointer-events:auto;width:27px;height:27px;background:rgba(30,36,58,.10);backdrop-filter:blur(8px)}
+.app-window.profile-window iframe{height:100%}
+@media(max-width:768px){.app-window-backdrop{padding:8px}.app-window.profile-window{width:min(460px,96vw);height:min(790px,94vh)}}
+
 @media(max-width:768px){
  .messenger-container{padding-bottom:82px}
  .app-rail{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:calc(100% - 24px);max-width:440px;height:66px;padding:7px 9px;flex-direction:row;justify-content:space-around;gap:4px;border:1px solid var(--sidebar-border);border-radius:23px;box-shadow:0 12px 38px rgba(8,14,35,.22);background:color-mix(in srgb,var(--sidebar-bg) 88%,transparent);backdrop-filter:blur(22px)}
@@ -539,7 +548,18 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 .message-pending{opacity:.68}.message-failed{border:1px solid #e66!important;opacity:.8}.message-confirmed{opacity:1}
-    </style>
+    
+/* Instant, smooth interaction defaults: no queued animation delays */
+.messenger-container *, .app-window-backdrop *, .gift-card, .user-item, .rail-link, button, a{
+ animation-delay:0s!important;
+ transition-delay:0s!important;
+}
+button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
+@media(prefers-reduced-motion:no-preference){
+ .app-window-backdrop.open .app-window{will-change:transform}
+ .message{animation-delay:0s!important}
+}
+</style>
 </head>
 <body data-theme="light">
 
@@ -712,8 +732,8 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
         </div>
     </div>
 
-    <div class="app-window-backdrop" id="appWindow" aria-hidden="true" onclick="if(event.target===this)closeAppWindow()">
-        <section class="app-window" role="dialog" aria-modal="true" aria-label="Окно mengboost">
+    <div class="app-window-backdrop" id="appWindow" aria-hidden="true">
+        <section class="app-window" id="appWindowPanel" role="dialog" aria-modal="true" aria-label="Окно mengboost">
             <header class="app-window-bar"><span class="app-window-title" id="appWindowTitle">mengboost</span><button type="button" class="app-window-close" onclick="closeAppWindow()" aria-label="Закрыть">×</button></header>
             <iframe id="appWindowFrame" title="Окно приложения" loading="eager"></iframe>
         </section>
@@ -772,11 +792,14 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
 
         function openAppWindow(url, title) {
             const modal = document.getElementById('appWindow');
+            const panel = document.getElementById('appWindowPanel');
             const frame = document.getElementById('appWindowFrame');
-            if (!modal || !frame) return;
+            if (!modal || !frame || !panel) return;
+            const isProfile = new URL(url, window.location.href).pathname.startsWith('/profile/');
+            panel.classList.toggle('profile-window', isProfile);
             document.getElementById('appWindowTitle').textContent = title || 'mengboost';
             modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
-            frame.src = url;
+            if (frame.src !== new URL(url, window.location.href).href) frame.src = url;
         }
         function closeAppWindow() {
             const modal = document.getElementById('appWindow');
@@ -796,7 +819,7 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
         window.addEventListener('storage', event => {
             if (event.key === 'theme') document.body.setAttribute('data-theme', event.newValue || 'light');
         });
-        document.addEventListener('keydown', event => { if (event.key === 'Escape') closeAppWindow(); });
+        
 
         document.addEventListener("DOMContentLoaded", () => {
             const savedTheme = localStorage.getItem('theme') || 'light';
@@ -982,7 +1005,7 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
                     }
                 })
                 .catch(err => console.log('Ошибка получения сообщений:', err));
-        }, 1800);
+        }, 500);
 
         function handleFileSelect(input) {
             if (input.files && input.files[0]) {
