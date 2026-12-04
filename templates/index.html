@@ -550,7 +550,7 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
             <a class="rail-logo" href="{{ url_for('index') }}" title="mengboost" aria-label="mengboost">M</a>
             <a class="rail-link" href="{{ url_for('view_profile', user_id=current_user.id) }}" data-modal-url="{{ url_for('view_profile', user_id=current_user.id) }}" title="Мой профиль" aria-label="Мой профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6.3 8-6.3s7.2 2.1 8 6.3"/></svg></a>
             <a class="rail-link" href="{{ url_for('settings') }}" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.8 3.1-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3.6l-.2-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.8-3.1 1.1-.9a7.4 7.4 0 0 1 0-2l-1.1-.9 1.8-3.1 1.4.5a7.8 7.8 0 0 1 1.7-1l.2-1.5h3.6l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.8 3.1-1.1.9a7.4 7.4 0 0 1 0 2Z"/></svg></a>
-            <a class="rail-link" href="{{ url_for('shop') }}" data-modal-url="{{ url_for('shop') }}" title="Подарки" aria-label="Магазин"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg></a>
+            <a class="rail-link" href="{{ url_for('shop') }}" data-modal-url="{{ url_for('shop') }}" title="Подарки" aria-label="Подарки"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg></a>
             <button class="rail-link" type="button" onclick="openSnakeGame()" title="Игра" aria-label="Игра"><svg viewBox="0 0 24 24"><path d="M7 9h10a4 4 0 0 1 3.8 5l-.8 3a2 2 0 0 1-3.2 1l-2.3-2H9.5l-2.3 2a2 2 0 0 1-3.2-1l-.8-3A4 4 0 0 1 7 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></button>
             <span class="rail-spacer"></span>
             <a class="rail-link rail-logout" href="{{ url_for('logout') }}" title="Выйти" aria-label="Выйти"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></a>
@@ -658,7 +658,7 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
                                 {% if msg.file_type == 'gift' %}
                                     <div class="chat-gift-card" style="--gift-accent: {{ msg.gift_accent or '#8174ff' }}">
                                         <div class="gift-art">✧</div>
-                                        <div><span class="gift-kicker">ПОДАРОК</span><strong>{{ msg.gift_title or 'Коллекционный подарок' }}</strong><small>{{ msg.gift_rarity or 'Редкий' }}</small></div>
+                                        <div><span class="gift-kicker">ПЕРЕСЛАНО</span><strong>{{ msg.gift_title or 'Коллекционный подарок' }}</strong><small>{{ msg.gift_rarity or 'Редкий' }}</small></div>
                                     </div>
                                 {% elif msg.content %}
                                     <div>{{ msg.content }}</div>
@@ -937,6 +937,7 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
                         const messagesBox = document.getElementById('messagesBox');
                         
                         data.messages.forEach(msg => {
+                            if (lastMsgId === null || msg.id > lastMsgId) lastMsgId = msg.id;
                             if (document.getElementById(`msg-${msg.id}`)) return;
 
                             const msgDiv = document.createElement('div');
@@ -949,7 +950,7 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
                                 if (msg.file_type === 'gift') {
                                     const card=document.createElement('div'); card.className='chat-gift-card'; card.style.setProperty('--gift-accent',msg.gift_accent || '#8174ff');
                                     const art=document.createElement('div'); art.className='gift-art'; art.textContent='✧';
-                                    const copy=document.createElement('div'); const kicker=document.createElement('span'); kicker.className='gift-kicker'; kicker.textContent='ПОДАРОК';
+                                    const copy=document.createElement('div'); const kicker=document.createElement('span'); kicker.className='gift-kicker'; kicker.textContent='ПЕРЕСЛАНО';
                                     const title=document.createElement('strong'); title.textContent=msg.gift_title || 'Коллекционный подарок';
                                     const rarity=document.createElement('small'); rarity.textContent=msg.gift_rarity || 'Редкий';
                                     copy.append(kicker,title,rarity); card.append(art,copy); msgDiv.appendChild(card);
@@ -1016,7 +1017,7 @@ button,.rail-link,.user-item,.header-tool{touch-action:manipulation}
                 optimistic.id = 'msg-' + data.id;
                 optimistic.classList.remove('message-pending');
                 optimistic.classList.add('message-confirmed');
-                if (typeof lastMsgId === 'number') lastMsgId = Math.max(lastMsgId, data.id);
+                /* lastMsgId advances when the polling response confirms this message */
               })
               .catch(() => {
                 optimistic.classList.add('message-failed');
