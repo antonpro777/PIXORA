@@ -630,11 +630,21 @@ def view_profile(user_id):
             conn.close()
             return "Forbidden", 403
         new_name = (request.form.get('name') or '').strip()[:60]
+        new_username = (request.form.get('username') or '').strip()
         new_bio = (request.form.get('bio') or '').strip()[:500]
         if not new_name:
             cur.close()
             conn.close()
             return "Имя не может быть пустым", 400
+        if not re.fullmatch(r'[A-Za-z0-9_]{3,30}', new_username):
+            cur.close()
+            conn.close()
+            return "Username: 3–30 символов, только латинские буквы, цифры и _", 400
+        cur.execute("SELECT id FROM users WHERE lower(username) = lower(%s) AND id != %s", (new_username, current_user['id']))
+        if cur.fetchone():
+            cur.close()
+            conn.close()
+            return "Этот username уже занят", 409
         avatar_file = request.files.get('avatar')
         avatar_url = current_user.get('avatar_url', '')
         if avatar_file and avatar_file.filename:
@@ -661,11 +671,12 @@ def view_profile(user_id):
                 conn.close()
                 return "Не удалось загрузить аватар", 502
         cur.execute("""
-            UPDATE users SET name = %s, bio = %s, avatar_url = %s
+            UPDATE users SET name = %s, username = %s, bio = %s, avatar_url = %s
             WHERE id = %s
-        """, (new_name, new_bio, avatar_url, current_user['id']))
+        """, (new_name, new_username, new_bio, avatar_url, current_user['id']))
         conn.commit()
         session['user']['name'] = new_name
+        session['user']['username'] = new_username
         session['user']['bio'] = new_bio
         session['user']['avatar_url'] = avatar_url
 
