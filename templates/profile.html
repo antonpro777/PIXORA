@@ -75,7 +75,7 @@ body{min-height:100vh!important;height:auto!important;display:block!important;ma
 </head>
 <body data-theme="light">
     <main class="profile-page">
-        <a class="profile-back" href="{{ url_for('index') }}" aria-label="Назад к сообщениям">←</a>
+        <a class="profile-back" href="{{ url_for('index') }}" aria-label="Назад к сообщениям" onclick="if(window.parent!==window){event.preventDefault();window.parent.postMessage('mengboost:close-window',window.location.origin)}">←</a>
         <section class="profile-card">
             <div class="profile-cover"></div>
             <div class="profile-main">
@@ -89,7 +89,7 @@ body{min-height:100vh!important;height:auto!important;display:block!important;ma
                 <p class="profile-bio">{{ profile_user.bio if profile_user.bio else 'Пользователь пока ничего не написал о себе.' }}</p>
 
                 {% if profile_user.id == current_user.id %}
-                    <form class="profile-edit" method="POST" action="{{ url_for('settings') }}" enctype="multipart/form-data">
+                    <form class="profile-edit" method="POST" action="{{ url_for('view_profile', user_id=profile_user.id) }}" enctype="multipart/form-data">
                         <h2>Редактировать профиль</h2>
                         <label for="profileName">Имя</label>
                         <input id="profileName" type="text" name="name" value="{{ profile_user.name }}" required>
