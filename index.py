@@ -9,17 +9,21 @@ from psycopg2.extras import RealDictCursor
 from supabase import create_client, Client
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', 'super_secret_key_for_dev')
+SECRET_KEY = os.environ.get('SECRET_KEY')
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY is not configured in the deployment environment.")
+app.secret_key = SECRET_KEY
 
-# Инициализация клиента Supabase (убедитесь, что переменные окружения SUPABASE_URL и SUPABASE_KEY заданы, либо пропишите их напрямую)
-SUPABASE_URL = os.environ.get('SUPABASE_URL', 'https://prelemswcdgnxyajajbs.supabase.co')
-SUPABASE_KEY = os.environ.get('SUPABASE_KEY', 'sb_secret_CGwUm1YmQxmbFOp38-cS9w_ejLuxpB-')
-supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+# Credentials are supplied only through Vercel environment variables.
+SUPABASE_URL = os.environ.get('SUPABASE_URL')
+SUPABASE_KEY = os.environ.get('SUPABASE_KEY')
+supabase: Client | None = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
 
 def get_db_connection():
-    db_url = "postgresql://postgres.prelemswcdgnxyajajbs:292997746Raa@aws-0-eu-west-3.pooler.supabase.com:6543/postgres"
-    conn = psycopg2.connect(db_url, cursor_factory=RealDictCursor)
-    return conn
+    db_url = os.environ.get('DATABASE_URL')
+    if not db_url:
+        raise RuntimeError("DATABASE_URL is not configured in the deployment environment.")
+    return psycopg2.connect(db_url, cursor_factory=RealDictCursor)
 
 @app.route('/')
 def index():
@@ -50,13 +54,20 @@ def index():
     conn.commit()
 
     cur.execute("""
-        SELECT DISTINCT u.id, u.username, u.name, u.status, u.is_admin, u.avatar_url 
+        SELECT DISTINCT u.id, u.username, u.name, u.status, u.is_admin, u.avatar_url,
+            (SELECT COUNT(*) FROM messages unread
+             WHERE unread.sender_id = u.id AND unread.recipient_id = %s
+               AND unread.is_read = FALSE AND unread.is_deleted = FALSE) AS unread_count,
+            (SELECT last.content FROM messages last
+             WHERE (last.sender_id = u.id AND last.recipient_id = %s)
+                OR (last.sender_id = %s AND last.recipient_id = u.id)
+             ORDER BY last.id DESC LIMIT 1) AS last_message
         FROM users u
         JOIN messages m ON (u.id = m.sender_id OR u.id = m.recipient_id)
         WHERE (m.sender_id = %s OR m.recipient_id = %s) AND u.id != %s
           AND u.id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = %s)
           AND %s NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = u.id)
-    """, (current_user['id'], current_user['id'], current_user['id'], current_user['id'], current_user['id']))
+    """, (current_user['id'], current_user['id'], current_user['id'], current_user['id'], current_user['id'], current_user['id'], current_user['id'], current_user['id']))
     users = cur.fetchall()
 
     active_recipient_id = request.args.get('to')
@@ -680,4 +691,4 @@ def logout():
     return redirect(url_for('login'))
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=False)
