@@ -1,93 +1,122 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Магазин предметов</title>
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #eef2f5; margin: 0; display: flex; justify-content: center; }
-        .container { width: 100%; max-width: 480px; background: #fff; height: 100vh; display: flex; flex-direction: column; box-shadow: 0 0 10px rgba(0,0,0,0.05); }
-        .header { padding: 15px; background: #f7f9fa; border-bottom: 1px solid #dbdbdb; display: flex; justify-content: space-between; align-items: center; }
-        .header a { color: #0088cc; text-decoration: none; font-size: 14px; }
-        .balance { font-weight: bold; color: #ff9800; font-size: 15px; }
-        .grid { flex: 1; overflow-y: auto; padding: 15px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-        .item-card { background: #fdfdfd; border: 1px solid #e0e0e0; border-radius: 10px; padding: 15px; text-align: center; display: flex; flex-direction: column; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
-        .item-emoji { font-size: 36px; margin-bottom: 8px; }
-        .item-price { font-size: 13px; color: #666; margin-bottom: 10px; font-weight: 500; }
-        .btn { width: 100%; padding: 8px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; }
-        .btn-buy { background: #0088cc; color: white; }
-        .btn-buy:hover { background: #0077b3; }
-        .btn-owned { background: #e0e0e0; color: #666; cursor: default; }
-    
-/* mengboost shared visual system */
-:root{color-scheme:dark;--px-bg:#0d1124;--px-panel:rgba(24,30,57,.88);--px-line:rgba(190,199,255,.15);--px-text:#f7f8ff;--px-muted:#aab1ce;--px-violet:#8174ff;--px-cyan:#4dd7e8}
-*{box-sizing:border-box}
-body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;background:radial-gradient(circle at 10% 0%,rgba(108,91,255,.24),transparent 35%),radial-gradient(circle at 100% 100%,rgba(35,190,213,.16),transparent 36%),var(--px-bg)!important;color:var(--px-text)!important;min-height:100vh!important}
-.card,.container{background:var(--px-panel)!important;color:var(--px-text)!important;border:1px solid var(--px-line)!important;border-radius:24px!important;box-shadow:0 28px 80px rgba(0,0,0,.32)!important;backdrop-filter:blur(22px)}
-.card{padding:32px!important}
-.container{overflow:hidden}
-.header{background:rgba(255,255,255,.035)!important;border-color:var(--px-line)!important}
-h1,h2,h3{color:var(--px-text)!important;letter-spacing:-.035em}
-p,li,label,.hint,.username,.no-results{color:var(--px-muted)!important}
-input:not([type=checkbox]):not([type=file]),textarea{background:rgba(7,12,28,.55)!important;color:var(--px-text)!important;border:1px solid var(--px-line)!important;border-radius:13px!important;min-height:44px}
-input:focus,textarea:focus{outline:none!important;border-color:var(--px-violet)!important;box-shadow:0 0 0 4px rgba(129,116,255,.13)!important}
-button,.btn-primary,.btn-buy{background:linear-gradient(105deg,#7668f5,#4c9fe2 72%,#36bdce)!important;color:#fff!important;border:0!important;border-radius:13px!important;font-weight:800!important;transition:transform .18s,filter .18s}
-button:hover,.btn-primary:hover,.btn-buy:hover{transform:translateY(-2px);filter:brightness(1.08)}
-a{color:#a99fff!important;text-decoration:none}
-a:hover{color:#70dce8!important}
-.user-card,.item-card{background:rgba(255,255,255,.045)!important;border:1px solid var(--px-line)!important;border-radius:15px!important;color:var(--px-text)!important}
-.user-card:hover,.item-card:hover{background:rgba(129,116,255,.10)!important;border-color:rgba(129,116,255,.35)!important}
-.balance{color:#ffd18a!important}
-.current-avatar{border:3px solid rgba(129,116,255,.55);box-shadow:0 8px 25px rgba(129,116,255,.24)}
-.btn-danger{background:linear-gradient(105deg,#e45c7c,#b84d82)!important}
-.btn-owned{background:rgba(255,255,255,.10)!important;color:#aab1ce!important}
-.warning{background:rgba(255,170,95,.09)!important;border-left:4px solid #ffb05e!important;color:#f2c99e!important;border-radius:0 12px 12px 0}
-.back{display:inline-block;margin-top:18px}
-@media(max-width:600px){body{padding:12px!important}.card{padding:24px!important}.container{height:calc(100vh - 24px)!important;border-radius:20px!important}}
-
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Коллекционные подарки — mengboost</title>
+<style>
+:root{--bg:#0d1124;--panel:#171e38;--line:rgba(185,196,255,.14);--text:#f4f6ff;--muted:#9da8c9;--accent:#8174ff}
+[data-theme="light"]{--bg:#f3f5ff;--panel:#fff;--line:#e5e8f5;--text:#202844;--muted:#7d86a3}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 10% 0%,rgba(108,91,255,.18),transparent 36%),var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.gift-store{max-width:1080px;margin:0 auto;padding:26px 28px 50px}
+.store-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px}
+.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,#7668f5,#36bdce);font-size:20px;font-weight:950;color:#fff}.brand-copy strong{display:block;letter-spacing:.13em;font-size:12px}.brand-copy small{display:block;margin-top:4px;color:var(--muted);font-size:10px}
+.top-right{display:flex;align-items:center;gap:12px}.balance{padding:10px 14px;border:1px solid var(--line);border-radius:13px;background:var(--panel);font-weight:850;font-size:13px;color:#e7bd79}
+.close-store{width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font-size:21px;cursor:pointer}
+.hero{padding:25px 28px;border:1px solid var(--line);border-radius:23px;background:linear-gradient(110deg,rgba(118,104,245,.17),rgba(54,189,206,.08)),var(--panel);margin-bottom:25px;overflow:hidden;position:relative}
+.hero:after{content:"";position:absolute;width:190px;height:190px;border:1px solid rgba(140,130,255,.22);border-radius:50%;right:-35px;top:-70px;box-shadow:0 0 0 22px rgba(140,130,255,.04),0 0 0 48px rgba(140,130,255,.025)}
+.eyebrow{font-size:9px;letter-spacing:.22em;font-weight:900;color:#a89fff}.hero h1{font-size:clamp(24px,4vw,35px);letter-spacing:-.055em;margin:9px 0 7px}.hero p{margin:0;color:var(--muted);font-size:13px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:26px 0 13px}.section-head h2{font-size:16px;margin:0;letter-spacing:-.03em}.section-head span{font-size:10px;color:var(--muted)}
+.gift-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.gift-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:19px;background:var(--panel);transition:transform .18s,border-color .18s,box-shadow .18s;animation:cardIn .28s ease both}
+.gift-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--tint) 55%,var(--line));box-shadow:0 14px 30px rgba(0,0,0,.12)}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.art-stage{height:130px;display:grid;place-items:center;position:relative;overflow:hidden;border-radius:14px;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--tint) 22%,transparent),transparent 60%),rgba(255,255,255,.025);margin-bottom:14px}
+.artifact{width:76px;height:76px;position:relative;display:grid;place-items:center;filter:drop-shadow(0 12px 18px color-mix(in srgb,var(--tint) 36%,transparent));animation:artifactFloat 4s ease-in-out infinite}
+.artifact:before{content:"";position:absolute;inset:8px;background:linear-gradient(145deg,#fff9,var(--tint) 35%,#19213d 100%);clip-path:polygon(50% 0,92% 24%,84% 78%,50% 100%,16% 78%,8% 24%);border:1px solid #ffffff55}
+.artifact:after{content:"";position:absolute;width:34px;height:34px;border:2px solid #ffffffb8;transform:rotate(45deg);box-shadow:0 0 20px var(--tint)}
+.artifact.orbit:after{width:88px;height:32px;border-radius:50%;transform:rotate(-34deg);border-width:2px}
+.artifact.orbit:before{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.artifact.shard:before{clip-path:polygon(50% 0,100% 35%,70% 100%,15% 78%,0 25%)}
+.artifact.cube:before{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.artifact.cube:after{width:26px;height:26px;border-radius:5px;transform:rotate(45deg)}
+@keyframes artifactFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(4deg)}}
+.rarity{display:inline-flex;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint);font-size:9px;font-weight:900;letter-spacing:.08em}
+.gift-name{margin:9px 0 4px;font-size:14px;font-weight:850}.gift-price{color:var(--muted);font-size:11px;margin-bottom:13px}
+.action{width:100%;min-height:39px;border:0;border-radius:12px;background:linear-gradient(105deg,#7668f5,#4c9fe2 72%,#36bdce);color:#fff;font-weight:850;font-size:11px;cursor:pointer;transition:filter .16s,transform .16s}
+.action:hover{filter:brightness(1.08);transform:translateY(-1px)}.action:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.send-tools{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:13px}
+select,input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--text);font:inherit;font-size:11px;min-width:0}
+.empty{grid-column:1/-1;padding:24px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:var(--muted);font-size:12px}
+.toast{position:fixed;left:50%;bottom:22px;z-index:10;transform:translate(-50%,20px);opacity:0;padding:12px 16px;border-radius:13px;background:#202844;color:#fff;font-size:12px;box-shadow:0 12px 35px #0004;transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:760px){.gift-store{padding:17px 15px 35px}.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gift-card{padding:10px}.art-stage{height:112px}.hero{padding:20px}.send-tools{grid-template-columns:1fr}.store-top{margin-bottom:17px}}
+@media(max-width:390px){.gift-grid{grid-template-columns:1fr 1fr}.art-stage{height:94px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="header"><strong style="letter-spacing:.15em;color:#a99fff">mengboost STORE</strong>
-            <a href="{{ url_for('index') }}">← Назад</a>
-            <div class="balance">🪙 <span id="shopBalance">{{ current_user.balance }}</span> GUN</div>
-        </div>
-        <div class="grid">
-            {% for item in items %}
-                <div class="item-card">
-                    <div class="item-emoji">{{ item.emoji }}</div>
-                    <div class="item-price">🪙 {{ item.price }} GUN</div>
-                    {% if item.emoji in owned_items %}
-                        <button class="btn btn-owned" disabled>Куплено</button>
-                    {% else %}
-                        <button class="btn btn-buy" onclick="buyItem('{{ item.emoji }}', {{ item.price }}, this)">Купить</button>
-                    {% endif %}
-                </div>
-            {% endfor %}
-        </div>
-    </div>
-
-    <script>
-        function buyItem(emoji, price, btn) {
-            fetch('/buy_item', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ emoji: emoji, price: price })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    document.getElementById('shopBalance').textContent = data.new_balance;
-                    btn.textContent = 'Куплено';
-                    btn.className = 'btn btn-owned';
-                    btn.disabled = true;
-                    alert(`Вы успешно купили предмет ${emoji}!`);
-                } else {
-                    alert(data.error || 'Ошибка покупки');
-                }
-            });
-        }
-    </script>
+<main class="gift-store">
+<header class="store-top">
+ <div class="brand"><div class="brand-mark">M</div><div class="brand-copy"><strong>MENGBOOST</strong><small>COLLECTIBLE OBJECTS</small></div></div>
+ <div class="top-right"><div class="balance"><span id="giftBalance">{{ current_user.balance }}</span> GUN</div><button class="close-store" onclick="closeStore()" aria-label="Закрыть">×</button></div>
+</header>
+<section class="hero"><div class="eyebrow">LIMITED COLLECTION</div><h1>Коллекционные подарки</h1><p>Особенные цифровые объекты. Новые экземпляры появляются автоматически.</p></section>
+<div class="section-head"><h2>Доступные подарки</h2><span>Можно приобрести для своей коллекции</span></div>
+<div class="gift-grid" id="availableGrid"><div class="empty">Загружаем коллекцию…</div></div>
+<div class="section-head"><h2>Моя коллекция</h2><span>Твои подарки</span></div>
+<div class="send-tools">
+ <select id="chatRecipient"><option value="">Выбрать собеседника из чатов</option>{% for u in chat_users %}<option value="{{ u.username }}">@{{ u.username }} · {{ u.name }}</option>{% endfor %}</select>
+ <input id="usernameRecipient" type="text" placeholder="Или введи @username">
+</div>
+<div class="gift-grid" id="ownedGrid"><div class="empty">Загружаем коллекцию…</div></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const shapes={'prism-core':'prism','void-orbit':'orbit','solar-fragment':'shard','neon-relic':'cube','singularity':'prism'};
+function closeStore(){if(window.parent!==window){window.parent.postMessage('mengboost:close-window',window.location.origin)}else{location.href='/'}}
+function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
+function art(item){const wrap=document.createElement('div');wrap.className='art-stage';wrap.style.setProperty('--tint',item.accent||'#8174ff');const shape=document.createElement('div');shape.className='artifact '+(shapes[item.series_slug]||'prism');wrap.appendChild(shape);return wrap}
+function makeCard(item,owned){
+ const card=document.createElement('article');card.className='gift-card';card.style.setProperty('--tint',item.accent||'#8174ff');
+ card.appendChild(art(item));
+ const rarity=document.createElement('span');rarity.className='rarity';rarity.textContent=item.rarity;card.appendChild(rarity);
+ const title=document.createElement('div');title.className='gift-name';title.textContent=item.title;card.appendChild(title);
+ const price=document.createElement('div');price.className='gift-price';price.textContent=Number(item.price).toLocaleString('ru-RU')+' GUN';card.appendChild(price);
+ const button=document.createElement('button');button.className='action';
+ if(owned){button.textContent='Подарить';button.onclick=()=>sendGift(item.id,button)}
+ else{button.textContent='Забрать в коллекцию';button.onclick=()=>buyGift(item.id,button)}
+ card.appendChild(button);return card;
+}
+async function loadGifts(){
+ const response=await fetch('/api/gifts',{headers:{'Accept':'application/json'}});
+ if(!response.ok){toast('Не удалось загрузить подарки');return}
+ const data=await response.json();
+ const available=document.getElementById('availableGrid'),owned=document.getElementById('ownedGrid');
+ available.innerHTML='';owned.innerHTML='';
+ if(!data.available.length){const e=document.createElement('div');e.className='empty';e.textContent='Сейчас все экземпляры разобрали. Новые появятся автоматически.';available.appendChild(e)}
+ else data.available.forEach(item=>available.appendChild(makeCard(item,false)));
+ if(!data.owned.length){const e=document.createElement('div');e.className='empty';e.textContent='Пока коллекция пустая. Купленные подарки появятся здесь.';owned.appendChild(e)}
+ else data.owned.forEach(item=>owned.appendChild(makeCard(item,true)));
+}
+async function buyGift(id,button){
+ button.disabled=true;button.textContent='Покупаем…';
+ try{
+  const response=await fetch('/api/gifts/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instance_id:id})});
+  const data=await response.json();
+  if(!response.ok||!data.success)throw new Error(data.error||'Не удалось купить');
+  document.getElementById('giftBalance').textContent=data.new_balance;
+  toast('Добавлено в твою коллекцию');
+  await loadGifts();
+ }catch(error){toast(error.message);button.disabled=false;button.textContent='Забрать в коллекцию'}
+}
+async function sendGift(id,button){
+ const manual=document.getElementById('usernameRecipient').value.trim();
+ const selected=document.getElementById('chatRecipient').value;
+ const username=manual||selected;
+ if(!username){toast('Выбери чат или введи username');return}
+ button.disabled=true;button.textContent='Отправляем…';
+ try{
+  const response=await fetch('/api/gifts/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instance_id:id,username})});
+  const data=await response.json();
+  if(!response.ok||!data.success)throw new Error(data.error||'Не удалось отправить');
+  toast('Подарок отправлен пользователю @'+data.recipient);
+  document.getElementById('usernameRecipient').value='';
+  await loadGifts();
+ }catch(error){toast(error.message);button.disabled=false;button.textContent='Подарить'}
+}
+document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'dark');
+loadGifts();
+setInterval(loadGifts,30000);
+</script>
 </body>
 </html>
