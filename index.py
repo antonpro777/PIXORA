@@ -910,11 +910,14 @@ def view_profile(user_id):
 
     cur.execute("""
         SELECT gi.id::text AS id, gi.issue_number, gi.background_key, gi.listed_price,
-               gs.slug AS series_slug, gs.title, gs.rarity, gs.accent, gs.emoji
+               gs.slug AS series_slug, gs.title, gs.rarity, gs.accent, gs.emoji, gs.background
         FROM gift_instances gi JOIN gift_series gs ON gs.slug = gi.series_slug
         WHERE gi.owner_id = %s ORDER BY gi.acquired_at DESC NULLS LAST LIMIT 24
     """, (user_id,))
     profile_gifts = cur.fetchall()
+    for gift in profile_gifts:
+        selected_bg = GIFT_BACKGROUNDS.get(gift.get('background_key') or 'aurora')
+        gift['background_css'] = selected_bg['css'] if selected_bg and gift.get('rarity') == 'REDK' else gift.get('background')
 
     cur.close()
     conn.close()
