@@ -78,7 +78,7 @@ select,input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);
 <script>
 
 const shapes={'soft-pulse':'cube','cloud-cube':'prism','glass-drop':'shard','moon-cat':'moon','crystal-moth':'butterfly','comet-sprite':'shard','neon-mushroom':'mushroom','orbit-turtle':'orbit','lucky-wisp':'prism','tiny-dragon':'dragon','flash':'fox','cybermesh':'orbit','super-map':'map','flash-cap':'cap','cash-sheet':'cube','flash-mash':'mushroom','pepe-mash':'frog','grind-flash':'diamond','flange-maple':'butterfly','meeple-map':'meeple'};
-let giftPage=1,giftHasMore=false,giftLoading=false,giftBackgrounds={};
+let giftPage=1,giftHasMore=false,giftLoading=false,giftBackgrounds={},lastCatalogSignature='';
 function closeStore(){if(window.parent!==window){window.parent.postMessage('mengboost:close-window',window.location.origin)}else{location.href='/'}}
 function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
 function art(item,bgKey){const wrap=document.createElement('div');wrap.className='art-stage';wrap.style.setProperty('--tint',item.accent||'#8174ff');const bg=item.rarity==='REDK'?giftBackgrounds[bgKey||item.background_key]:null;wrap.style.setProperty('--gift-bg',bg?.css||item.background||'');const shape=document.createElement('div');shape.className='artifact '+(shapes[item.series_slug]||'prism');wrap.appendChild(shape);const emoji=document.createElement('span');emoji.className='gift-emoji';emoji.textContent=item.emoji||'🎁';wrap.appendChild(emoji);return wrap}
@@ -94,7 +94,6 @@ function makeCard(item,owned,market=false){
  const rarity=document.createElement('span');rarity.className='rarity';rarity.textContent=item.rarity;card.appendChild(rarity);
  const title=document.createElement('div');title.className='gift-name';title.textContent=item.title;card.appendChild(title);
  const price=document.createElement('div');price.className='gift-price';price.textContent=Number(item.listed_price||item.price_by_background?.[bgSelect?.value||'aurora']||item.purchase_price||item.price||0).toLocaleString('ru-RU')+' GUN';card.appendChild(price);
- if(item.issue_number){const number=document.createElement('span');number.className='issue-number';number.textContent='Выпуск №'+String(item.issue_number).padStart(4,'0');card.appendChild(number)}
  if(market){const owner=document.createElement('small');owner.className='market-owner';owner.textContent='Владелец: @'+(item.owner_username||'пользователь');card.appendChild(owner)}
  const button=document.createElement('button');button.className='action';
  if(market){button.textContent='Купить за '+Number(item.listed_price).toLocaleString('ru-RU')+' GUN';button.onclick=()=>buyListedGift(item.id,button)}
@@ -102,8 +101,8 @@ function makeCard(item,owned,market=false){
   if(item.listed_price){const unlist=document.createElement('button');unlist.className='action';unlist.style.marginTop='8px';unlist.textContent='Снять с продажи';unlist.onclick=()=>unlistGift(item.id,unlist);card.appendChild(button);card.appendChild(unlist);return card}
   const tools=document.createElement('div');tools.className='sale-tools';const input=document.createElement('input');input.type='number';input.min='500';input.max='100000';input.placeholder='Цена перепродажи';const list=document.createElement('button');list.className='action';list.textContent='Выставить';list.onclick=()=>listGift(item.id,input.value,list);tools.append(input,list);card.appendChild(button);card.appendChild(tools);return card;
  }
- else if(item.sold_out||!item.id){button.textContent='Нет в наличии';button.disabled=true;button.classList.add('out-of-stock')}
  else if(item.rarity==='Обычный'){button.textContent='Купить';button.onclick=()=>buyGift(null,button,item.series_slug)}
+ else if(item.sold_out||!item.id){button.textContent='Нет в наличии';button.disabled=true;button.classList.add('out-of-stock')}
  else{button.textContent='Купить';button.onclick=()=>buyGift(item.id,button,null,bgSelect?.value||'aurora')}
  card.appendChild(button);return card;
 }
@@ -117,6 +116,7 @@ async function loadGifts(append=false){
   if(!response.ok||!data.success)throw new Error(data.error||'Не удалось загрузить каталог');
   if(!Array.isArray(data.available)||!Array.isArray(data.owned))throw new Error('Сервер вернул каталог в неверном формате');
   giftBackgrounds=data.backgrounds||{};
+  lastCatalogSignature=JSON.stringify((data.available||[]).map(item=>[item.id||'',item.series_slug||'',item.issue_number||0,item.available_count||0,item.sold_out?1:0]));
   if(!append){redk.innerHTML='';ordinary.innerHTML='';}
   const rareItems=data.available.filter(item=>item.rarity==='REDK');
   const ordinaryItems=data.available.filter(item=>item.rarity==='Обычный');
@@ -164,7 +164,34 @@ async function buyListedGift(id,button){
 }
 document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'dark');
 loadGifts(false);
-setInterval(()=>{giftPage=1;loadGifts(false)},30000);
+async function refreshGiftStock(){
+ if(document.visibilityState!=='visible'||giftLoading)return;
+ try{
+  const response=await fetch('/api/gifts?page=1',{headers:{'Accept':'application/json'},cache:'no-store'});
+  if(!response.ok)return;
+  const data=await response.json();
+  if(!data.success||!Array.isArray(data.available))return;
+  const signature=JSON.stringify(data.available.map(item=>[item.id||'',item.series_slug||'',item.issue_number||0,item.available_count||0,item.sold_out?1:0]));
+  if(signature===lastCatalogSignature)return;
+  lastCatalogSignature=signature;
+  giftBackgrounds=data.backgrounds||giftBackgrounds;
+  const redk=document.getElementById('redkGrid'),ordinary=document.getElementById('ordinaryGrid');
+  const redkItems=data.available.filter(item=>item.rarity==='REDK');
+  const ordinaryItems=data.available.filter(item=>item.rarity==='Обычный');
+  const redkFragment=document.createDocumentFragment();
+  redkItems.forEach(item=>{const card=makeCard(item,false);card.style.animation='none';redkFragment.appendChild(card)});
+  if(!redkItems.length){const e=document.createElement('div');e.className='empty';e.textContent='Пока нет доступных экземпляров.';redkFragment.appendChild(e)}
+  redk.replaceChildren(redkFragment);
+  const ordinaryFragment=document.createDocumentFragment();
+  ordinaryItems.forEach(item=>{const card=makeCard(item,false);card.style.animation='none';ordinaryFragment.appendChild(card)});
+  if(!ordinaryItems.length){const e=document.createElement('div');e.className='empty';e.textContent='Обычные подарки временно недоступны.';ordinaryFragment.appendChild(e)}
+  ordinary.replaceChildren(ordinaryFragment);
+  giftHasMore=!!data.has_more;
+  giftPage=2;
+  document.getElementById('loadMoreGifts').hidden=!giftHasMore;
+ }catch(error){console.warn('Gift stock refresh failed',error)}
+}
+setInterval(refreshGiftStock,4000);
 
 </script>
 </body>
