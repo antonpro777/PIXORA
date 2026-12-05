@@ -690,7 +690,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                 {% endif %}
                                 {% if msg.file_type == 'gift' %}
                                     <div class="chat-gift-card" style="--gift-accent: {{ msg.gift_accent or '#8174ff' }};{% if msg.gift_background %}--gift-background:{{ msg.gift_background }};{% endif %}">
-                                        <div class="gift-art">✧</div>
+                                        <div class="gift-art">{{ msg.gift_emoji or "✧" }}</div>
                                         <div><span class="gift-kicker">ПЕРЕСЛАНО</span><strong>{{ msg.gift_title or 'Коллекционный подарок' }}</strong><small>{{ msg.gift_rarity or 'Редкий' }}</small>{% if msg.gift_issue_number %}<span class="gift-issue">Выпуск №{{ '%04d'|format(msg.gift_issue_number) }}</span>{% endif %}</div>
                                     </div>
                                 {% elif msg.content %}
@@ -991,7 +991,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                             } else {
                                 if (msg.file_type === 'gift') {
                                     const card=document.createElement('div'); card.className='chat-gift-card'; card.style.setProperty('--gift-accent',msg.gift_accent || '#8174ff'); if(msg.gift_background)card.style.setProperty('--gift-background',msg.gift_background);
-                                    const art=document.createElement('div'); art.className='gift-art'; art.textContent='✧';
+                                    const art=document.createElement('div'); art.className='gift-art'; art.textContent=msg.gift_emoji || '✧';
                                     const copy=document.createElement('div'); const kicker=document.createElement('span'); kicker.className='gift-kicker'; kicker.textContent='ПЕРЕСЛАНО';
                                     const title=document.createElement('strong'); title.textContent=msg.gift_title || 'Коллекционный подарок';
                                     const rarity=document.createElement('small'); rarity.textContent=msg.gift_rarity || 'Редкий';
