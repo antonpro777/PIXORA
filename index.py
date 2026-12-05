@@ -4,6 +4,7 @@ from werkzeug.utils import secure_filename
 import os
 import re
 import uuid
+from datetime import datetime, timezone
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from supabase import create_client, Client
@@ -136,7 +137,7 @@ def get_new_messages():
     cur = conn.cursor()
     cur.execute("""
         SELECT id, sender_id, recipient_id, content, is_deleted, is_read, file_url, file_type,
-               gift_instance_id::text AS gift_instance_id, gift_title, gift_rarity, gift_accent, gift_issue_number, gift_background
+               gift_instance_id::text AS gift_instance_id, gift_title, gift_rarity, gift_accent, gift_issue_number, gift_background, gift_emoji
         FROM messages 
         WHERE id > %s AND ((sender_id = %s AND recipient_id = %s) OR (sender_id = %s AND recipient_id = %s))
         ORDER BY id ASC
@@ -161,7 +162,8 @@ def get_new_messages():
             'gift_rarity': msg.get('gift_rarity'),
             'gift_accent': msg.get('gift_accent'),
             'gift_issue_number': msg.get('gift_issue_number'),
-            'gift_background': msg.get('gift_background')
+            'gift_background': msg.get('gift_background'),
+            'gift_emoji': msg.get('gift_emoji')
         })
         
     return jsonify({'messages': messages_data})
@@ -421,73 +423,134 @@ def shop():
     return render_template('shop.html', current_user=current_user, chat_users=chat_users)
 
 
+
+GIFT_BACKGROUNDS = {
+    "aurora": {"name": "Aurora Glass", "surcharge": 0, "css": "radial-gradient(circle at 22% 16%,#f4ffff 0%,#a6e8ed 42%,#5666b8 100%)"},
+    "neon": {"name": "Neon Pulse", "surcharge": 200, "css": "radial-gradient(circle at 22% 16%,#fff0ff 0%,#ed75d5 42%,#6b3bba 100%)"},
+    "ocean": {"name": "Deep Ocean", "surcharge": 400, "css": "radial-gradient(circle at 22% 16%,#e0fbff 0%,#4bbbd5 42%,#174879 100%)"},
+    "obsidian": {"name": "Obsidian", "surcharge": 700, "css": "radial-gradient(circle at 22% 16%,#e4e4f2 0%,#55566d 42%,#171827 100%)"},
+    "prism": {"name": "Prism Holo", "surcharge": 1000, "css": "radial-gradient(circle at 22% 16%,#fff3cf 0%,#bda2ff 42%,#4d68ba 100%)"},
+}
+
+def redk_price(issue_number, minted_at, background_key="aurora"):
+    issue_number = int(issue_number or 1)
+    background = GIFT_BACKGROUNDS.get(background_key, GIFT_BACKGROUNDS["aurora"])
+    if issue_number == 1:
+        minted_at = minted_at or datetime.now(timezone.utc)
+        if minted_at.tzinfo is None:
+            minted_at = minted_at.replace(tzinfo=timezone.utc)
+        age_days = max(0, (datetime.now(timezone.utc) - minted_at).days)
+        base_price = 20000 + age_days * 250
+    else:
+        base_price = max(500, 20000 - (((issue_number - 1) // 10) * 150))
+    return base_price + background["surcharge"]
+
+
 @app.route('/api/gifts')
 def api_gifts():
     current_user = session.get('user')
     if not current_user:
         return jsonify({"success": False, "error": "Войди в аккаунт"}), 401
 
+    page = max(1, request.args.get('page', 1, type=int))
+    page_size = 60
+    offset = (page - 1) * page_size
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        # One row per free REDK instance. The catalog displays each numbered
-        # instance as its own card; ordinary gifts remain one row per series.
         cur.execute("""
-            SELECT
-                gs.slug AS series_slug,
-                gs.title,
-                gs.rarity,
-                gs.price,
-                gs.accent,
-                gs.background,
-                COUNT(*) OVER (PARTITION BY gs.slug)::integer AS available_count,
-                gi.id::text AS id,
-                gi.issue_number
+            SELECT gi.id::text AS id, gi.series_slug, gi.issue_number, gi.minted_at,
+                   gs.title, gs.rarity, gs.price AS base_price, gs.accent, gs.background, gs.emoji,
+                   COUNT(*) OVER()::integer AS available_count
             FROM gift_instances gi
             JOIN gift_series gs ON gs.slug = gi.series_slug
-            WHERE gs.enabled = TRUE
-              AND gs.rarity = 'REDK'
-              AND gi.owner_id IS NULL
+            WHERE gs.enabled = TRUE AND gs.rarity = 'REDK'
+              AND gi.owner_id IS NULL AND gi.listed_price IS NULL
+            ORDER BY gi.issue_number ASC, gi.series_slug ASC
+            LIMIT %s OFFSET %s
+        """, (page_size + 1, offset))
+        rare_rows = cur.fetchall()
+        has_more = len(rare_rows) > page_size
+        rare_rows = rare_rows[:page_size]
 
-            UNION ALL
-
-            SELECT
-                gs.slug AS series_slug,
-                gs.title,
-                gs.rarity,
-                gs.price,
-                gs.accent,
-                gs.background,
-                1::integer AS available_count,
-                NULL::text AS id,
-                gs.minted_count + 1 AS issue_number
-            FROM gift_series gs
-            WHERE gs.enabled = TRUE
-              AND gs.rarity = 'Обычный'
-
-            ORDER BY price ASC, series_slug ASC, issue_number ASC
-        """)
-        available = cur.fetchall()
+        available = []
+        for row in rare_rows:
+            item = dict(row)
+            item["price_by_background"] = {
+                key: redk_price(item["issue_number"], item["minted_at"], key)
+                for key in GIFT_BACKGROUNDS
+            }
+            item["price"] = item["price_by_background"]["aurora"]
+            item["background_key"] = "aurora"
+            available.append(item)
 
         cur.execute("""
-            SELECT gi.id::text AS id, gi.series_slug, gi.issue_number,
-                   gs.title, gs.rarity, gs.price, gs.accent, gs.background
+            SELECT gs.slug AS series_slug, gs.title, gs.rarity, gs.price,
+                   gs.accent, gs.background, gs.emoji,
+                   gs.minted_count + 1 AS issue_number, 1::integer AS available_count,
+                   NULL::text AS id
+            FROM gift_series gs
+            WHERE gs.enabled = TRUE AND gs.rarity = 'Обычный'
+            ORDER BY gs.price ASC, gs.slug ASC
+        """)
+        ordinary_rows = [dict(row) for row in cur.fetchall()]
+        available.extend(ordinary_rows)
+
+        cur.execute("""
+            SELECT gi.id::text AS id, gi.series_slug, gi.issue_number, gi.minted_at,
+                   gi.background_key, gi.purchase_price, gi.listed_price, gi.listed_at,
+                   gs.title, gs.rarity, gs.price, gs.accent, gs.background, gs.emoji
             FROM gift_instances gi
             JOIN gift_series gs ON gs.slug = gi.series_slug
             WHERE gi.owner_id = %s
             ORDER BY gi.acquired_at DESC NULLS LAST, gi.minted_at DESC
             LIMIT 100
         """, (current_user['id'],))
-        owned = cur.fetchall()
+        owned = [dict(row) for row in cur.fetchall()]
 
-        print(f"[gift-catalog] user={current_user['id']} available={len(available)} owned={len(owned)}")
-        return jsonify({"success": True, "available": available, "owned": owned}), 200, {
-            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"
-        }
+        return jsonify({
+            "success": True,
+            "available": available,
+            "owned": owned,
+            "backgrounds": GIFT_BACKGROUNDS,
+            "has_more": has_more,
+            "next_page": page + 1
+        }), 200, {"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
     except Exception as error:
         conn.rollback()
         app.logger.exception("Gift catalog query failed")
         return jsonify({"success": False, "error": "Ошибка базы каталога: " + str(error)}), 500
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.route('/api/gifts/market')
+def api_gift_market():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({"success": False, "error": "Войди в аккаунт"}), 401
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            SELECT gi.id::text AS id, gi.series_slug, gi.issue_number, gi.minted_at,
+                   gi.background_key, gi.purchase_price, gi.listed_price, gi.listed_at,
+                   gs.title, gs.rarity, gs.accent, gs.background, gs.emoji,
+                   u.username AS owner_username, u.id AS owner_id
+            FROM gift_instances gi
+            JOIN gift_series gs ON gs.slug = gi.series_slug
+            JOIN users u ON u.id = gi.owner_id
+            WHERE gi.owner_id IS NOT NULL AND gi.listed_price IS NOT NULL
+            ORDER BY gi.listed_at DESC NULLS LAST
+            LIMIT 60
+        """)
+        listings = [dict(row) for row in cur.fetchall()]
+        return jsonify({"success": True, "listings": listings}), 200, {"Cache-Control": "no-store"}
+    except Exception:
+        conn.rollback()
+        app.logger.exception("Gift marketplace query failed")
+        return jsonify({"success": False, "error": "Не удалось загрузить торговую площадку"}), 500
     finally:
         cur.close()
         conn.close()
@@ -501,53 +564,60 @@ def buy_rare_gift():
     data = request.get_json(silent=True) or {}
     instance_id = data.get('instance_id')
     series_slug = data.get('series_slug')
+    background_key = data.get('background_key', 'aurora')
+    if background_key not in GIFT_BACKGROUNDS:
+        return jsonify({"success": False, "error": "Неизвестный фон"}), 400
+
     conn = get_db_connection()
     cur = conn.cursor()
     try:
         if series_slug:
             cur.execute("""
-                SELECT slug, title, rarity, price, accent, background, supply_limit, minted_count
+                SELECT slug, title, rarity, price, minted_count
                 FROM gift_series WHERE slug = %s AND enabled = true
                 FOR UPDATE
             """, (series_slug,))
             series = cur.fetchone()
-            if not series:
+            if not series or series['rarity'] != 'Обычный':
                 conn.rollback()
-                return jsonify({"success": False, "error": "Подарок не найден"}), 404
-            if series['rarity'] == 'Обычный':
-                issue_number = int(series['minted_count']) + 1
-                cur.execute("""
-                    UPDATE gift_series SET minted_count = minted_count + 1
-                    WHERE slug = %s RETURNING minted_count
-                """, (series_slug,))
-                cur.execute("""
-                    INSERT INTO gift_instances(series_slug, serial_number, issue_number, owner_id, acquired_at)
-                    VALUES (%s, %s, %s, %s, now()) RETURNING id
-                """, (series_slug, issue_number, issue_number, current_user['id']))
-                created = cur.fetchone()
-                gift = {"id": created['id'], "price": series['price'], "title": series['title']}
-            else:
-                conn.rollback()
-                return jsonify({"success": False, "error": "Для этого подарка выбери конкретный экземпляр"}), 400
+                return jsonify({"success": False, "error": "Обычный подарок не найден"}), 404
+            issue_number = int(series['minted_count']) + 1
+            price = int(series['price'])
+            cur.execute("""
+                UPDATE gift_series SET minted_count = minted_count + 1
+                WHERE slug = %s
+            """, (series_slug,))
+            cur.execute("""
+                INSERT INTO gift_instances
+                  (series_slug, serial_number, issue_number, owner_id, acquired_at, background_key, purchase_price)
+                VALUES (%s, %s, %s, %s, now(), 'aurora', %s)
+                RETURNING id
+            """, (series_slug, issue_number, issue_number, current_user['id'], price))
+            created = cur.fetchone()
+            gift = {"id": created['id'], "title": series['title'], "issue_number": issue_number}
         else:
             if not instance_id:
                 conn.rollback()
                 return jsonify({"success": False, "error": "Подарок не выбран"}), 400
             cur.execute("""
-                SELECT gi.id, gi.series_slug, gs.price, gs.title, gs.rarity
+                SELECT gi.id, gi.series_slug, gi.issue_number, gi.minted_at,
+                       gs.price, gs.title, gs.rarity
                 FROM gift_instances gi
                 JOIN gift_series gs ON gs.slug = gi.series_slug
-                WHERE gi.id = %s AND gi.owner_id IS NULL
+                WHERE gi.id = %s AND gi.owner_id IS NULL AND gi.listed_price IS NULL
+                  AND gs.enabled = TRUE AND gs.rarity = 'REDK'
                 FOR UPDATE OF gi
             """, (instance_id,))
             gift = cur.fetchone()
             if not gift:
                 conn.rollback()
                 return jsonify({"success": False, "error": "Этот экземпляр уже забрали"}), 409
+            price = redk_price(gift['issue_number'], gift['minted_at'], background_key)
             cur.execute("""
-                UPDATE gift_instances SET owner_id = %s, acquired_at = now()
-                WHERE id = %s AND owner_id IS NULL
-            """, (current_user['id'], instance_id))
+                UPDATE gift_instances
+                SET owner_id = %s, acquired_at = now(), background_key = %s, purchase_price = %s
+                WHERE id = %s AND owner_id IS NULL AND listed_price IS NULL
+            """, (current_user['id'], background_key, price, instance_id))
             if cur.rowcount != 1:
                 conn.rollback()
                 return jsonify({"success": False, "error": "Экземпляр уже купили"}), 409
@@ -556,16 +626,20 @@ def buy_rare_gift():
             UPDATE users SET balance = balance - %s
             WHERE id = %s AND balance >= %s
             RETURNING balance
-        """, (gift['price'], current_user['id'], gift['price']))
+        """, (price, current_user['id'], price))
         user_row = cur.fetchone()
         if not user_row:
             conn.rollback()
             return jsonify({"success": False, "error": "Не хватает GUN"}), 400
         conn.commit()
         session['user']['balance'] = user_row['balance']
-        return jsonify({"success": True, "new_balance": user_row['balance'], "title": gift['title']})
+        return jsonify({
+            "success": True, "new_balance": user_row['balance'],
+            "title": gift['title'], "issue_number": gift['issue_number'], "price": price
+        })
     except Exception:
         conn.rollback()
+        app.logger.exception("Gift purchase failed")
         raise
     finally:
         cur.close()
@@ -582,6 +656,7 @@ def send_rare_gift():
     username = (data.get('username') or '').strip().lstrip('@')
     if not instance_id or not username:
         return jsonify({"success": False, "error": "Выбери подарок и укажи username"}), 400
+
     conn = get_db_connection()
     cur = conn.cursor()
     try:
@@ -592,7 +667,7 @@ def send_rare_gift():
             return jsonify({"success": False, "error": "Пользователь не найден"}), 404
         recipient_id = recipient['id']
         cur.execute("""
-            SELECT * FROM blocks
+            SELECT 1 FROM blocks
             WHERE (blocker_id = %s AND blocked_id = %s)
                OR (blocker_id = %s AND blocked_id = %s)
         """, (current_user['id'], recipient_id, recipient_id, current_user['id']))
@@ -600,31 +675,71 @@ def send_rare_gift():
             conn.rollback()
             return jsonify({"success": False, "error": "Нельзя отправить подарок этому пользователю"}), 403
         cur.execute("""
-            SELECT gi.id, gi.issue_number, gs.title, gs.rarity, gs.accent, gs.background
+            SELECT gi.id, gi.issue_number, gi.background_key,
+                   gs.title, gs.rarity, gs.accent, gs.background, gs.emoji
             FROM gift_instances gi
             JOIN gift_series gs ON gs.slug = gi.series_slug
-            WHERE gi.id = %s AND gi.owner_id = %s
+            WHERE gi.id = %s AND gi.owner_id = %s AND gi.listed_price IS NULL
             FOR UPDATE OF gi
         """, (instance_id, current_user['id']))
         gift = cur.fetchone()
         if not gift:
             conn.rollback()
-            return jsonify({"success": False, "error": "Подарок не найден в твоей коллекции"}), 404
+            return jsonify({"success": False, "error": "Подарок не найден в твоей коллекции или выставлен на продажу"}), 404
+
         cur.execute("""
-            UPDATE gift_instances SET owner_id = %s, acquired_at = now()
-            WHERE id = %s AND owner_id = %s
+            UPDATE gift_instances
+            SET owner_id = %s, acquired_at = now()
+            WHERE id = %s AND owner_id = %s AND listed_price IS NULL
         """, (recipient_id, instance_id, current_user['id']))
+        background_css = GIFT_BACKGROUNDS.get(gift['background_key'] or 'aurora', GIFT_BACKGROUNDS['aurora'])['css']
         cur.execute("""
             INSERT INTO messages
               (sender_id, recipient_id, content, file_url, file_type,
-               gift_instance_id, gift_title, gift_rarity, gift_accent, gift_issue_number, gift_background)
-            VALUES (%s, %s, %s, '', 'gift', %s, %s, %s, %s, %s, %s)
+               gift_instance_id, gift_title, gift_rarity, gift_accent, gift_issue_number, gift_background, gift_emoji)
+            VALUES (%s, %s, %s, '', 'gift', %s, %s, %s, %s, %s, %s, %s)
             RETURNING id
         """, (current_user['id'], recipient_id, 'Подарок: ' + gift['title'],
-              instance_id, gift['title'], gift['rarity'], gift['accent'], gift['issue_number'], gift['background']))
+              instance_id, gift['title'], gift['rarity'], gift['accent'],
+              gift['issue_number'], background_css, gift['emoji']))
         message = cur.fetchone()
         conn.commit()
         return jsonify({"success": True, "message_id": message['id'], "recipient": username})
+    except Exception:
+        conn.rollback()
+        app.logger.exception("Gift transfer failed")
+        raise
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.route('/api/gifts/list', methods=['POST'])
+def list_gift_for_sale():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({"success": False, "error": "Войди в аккаунт"}), 401
+    data = request.get_json(silent=True) or {}
+    instance_id = data.get('instance_id')
+    try:
+        price = int(data.get('price', 0))
+    except (TypeError, ValueError):
+        price = 0
+    if not instance_id or not 500 <= price <= 100000:
+        return jsonify({"success": False, "error": "Цена перепродажи должна быть от 500 до 100 000 GUN"}), 400
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            UPDATE gift_instances SET listed_price = %s, listed_at = now()
+            WHERE id = %s AND owner_id = %s AND listed_price IS NULL
+            RETURNING id
+        """, (price, instance_id, current_user['id']))
+        if not cur.fetchone():
+            conn.rollback()
+            return jsonify({"success": False, "error": "Этот подарок нельзя выставить на продажу"}), 409
+        conn.commit()
+        return jsonify({"success": True})
     except Exception:
         conn.rollback()
         raise
@@ -633,7 +748,96 @@ def send_rare_gift():
         conn.close()
 
 
+@app.route('/api/gifts/unlist', methods=['POST'])
+def unlist_gift():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({"success": False, "error": "Войди в аккаунт"}), 401
+    data = request.get_json(silent=True) or {}
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            UPDATE gift_instances SET listed_price = NULL, listed_at = NULL
+            WHERE id = %s AND owner_id = %s AND listed_price IS NOT NULL
+            RETURNING id
+        """, (data.get('instance_id'), current_user['id']))
+        if not cur.fetchone():
+            conn.rollback()
+            return jsonify({"success": False, "error": "Лот не найден"}), 404
+        conn.commit()
+        return jsonify({"success": True})
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cur.close()
+        conn.close()
 
+
+@app.route('/api/gifts/market/buy', methods=['POST'])
+def buy_market_gift():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({"success": False, "error": "Войди в аккаунт"}), 401
+    data = request.get_json(silent=True) or {}
+    instance_id = data.get('instance_id')
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            SELECT gi.id, gi.owner_id, gi.issue_number, gi.background_key, gi.listed_price,
+                   gs.title, gs.rarity, gs.accent, gs.emoji
+            FROM gift_instances gi
+            JOIN gift_series gs ON gs.slug = gi.series_slug
+            WHERE gi.id = %s AND gi.owner_id IS NOT NULL AND gi.listed_price IS NOT NULL
+            FOR UPDATE OF gi
+        """, (instance_id,))
+        gift = cur.fetchone()
+        if not gift or gift['owner_id'] == current_user['id']:
+            conn.rollback()
+            return jsonify({"success": False, "error": "Этот лот недоступен"}), 404
+        seller_id = gift['owner_id']
+        price = int(gift['listed_price'])
+        cur.execute("""
+            UPDATE users SET balance = balance - %s
+            WHERE id = %s AND balance >= %s RETURNING balance
+        """, (price, current_user['id'], price))
+        buyer = cur.fetchone()
+        if not buyer:
+            conn.rollback()
+            return jsonify({"success": False, "error": "Не хватает GUN"}), 400
+        cur.execute("UPDATE users SET balance = balance + %s WHERE id = %s", (price, seller_id))
+        cur.execute("""
+            UPDATE gift_instances
+            SET owner_id = %s, acquired_at = now(), listed_price = NULL, listed_at = NULL
+            WHERE id = %s AND owner_id = %s AND listed_price = %s
+        """, (current_user['id'], instance_id, seller_id, price))
+        if cur.rowcount != 1:
+            conn.rollback()
+            return jsonify({"success": False, "error": "Лот уже купили"}), 409
+        background_css = GIFT_BACKGROUNDS.get(gift['background_key'] or 'aurora', GIFT_BACKGROUNDS['aurora'])['css']
+        cur.execute("""
+            INSERT INTO messages
+              (sender_id, recipient_id, content, file_url, file_type,
+               gift_instance_id, gift_title, gift_rarity, gift_accent, gift_issue_number, gift_background, gift_emoji)
+            VALUES (%s, %s, %s, '', 'gift', %s, %s, %s, %s, %s, %s, %s)
+        """, (seller_id, current_user['id'], 'Вы приобрели: ' + gift['title'],
+              instance_id, gift['title'], gift['rarity'], gift['accent'],
+              gift['issue_number'], background_css, gift['emoji']))
+        conn.commit()
+        session['user']['balance'] = buyer['balance']
+        return jsonify({"success": True, "new_balance": buyer['balance'], "price": price})
+    except Exception:
+        conn.rollback()
+        app.logger.exception("Marketplace purchase failed")
+        raise
+    finally:
+        cur.close()
+        conn.close()
+
+
+@app.route('/profile/<int:user_id>', methods=['GET', 'POST'])
 @app.route('/profile/<int:user_id>', methods=['GET', 'POST'])
 def view_profile(user_id):
     current_user = session.get('user')
@@ -704,13 +908,21 @@ def view_profile(user_id):
     cur.execute("SELECT * FROM blocks WHERE blocker_id = %s AND blocked_id = %s", (current_user['id'], user_id))
     is_blocked = cur.fetchone() is not None
 
+    cur.execute("""
+        SELECT gi.id::text AS id, gi.issue_number, gi.background_key, gi.listed_price,
+               gs.slug AS series_slug, gs.title, gs.rarity, gs.accent, gs.emoji
+        FROM gift_instances gi JOIN gift_series gs ON gs.slug = gi.series_slug
+        WHERE gi.owner_id = %s ORDER BY gi.acquired_at DESC NULLS LAST LIMIT 24
+    """, (user_id,))
+    profile_gifts = cur.fetchall()
+
     cur.close()
     conn.close()
 
     if not profile_user:
         return "Пользователь не найден", 404
 
-    return render_template('profile.html', current_user=current_user, profile_user=profile_user, is_blocked=is_blocked)
+    return render_template('profile.html', current_user=current_user, profile_user=profile_user, is_blocked=is_blocked, profile_gifts=profile_gifts)
 
 @app.route('/settings', methods=['GET', 'POST'])
 def settings():
