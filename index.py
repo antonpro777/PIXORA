@@ -484,6 +484,28 @@ def api_gifts():
             item["background_key"] = "aurora"
             available.append(item)
 
+        if page == 1:
+            cur.execute("""
+                SELECT gs.slug AS series_slug, gs.title, gs.rarity, gs.price AS base_price,
+                       gs.accent, gs.background, gs.emoji, NULL::integer AS issue_number,
+                       0::integer AS available_count, NULL::text AS id, TRUE AS sold_out
+                FROM gift_series gs
+                WHERE gs.enabled = TRUE AND gs.rarity = 'REDK'
+                  AND NOT EXISTS (
+                    SELECT 1 FROM gift_instances gi
+                    WHERE gi.series_slug = gs.slug AND gi.owner_id IS NULL AND gi.listed_price IS NULL
+                  )
+                ORDER BY gs.slug
+            """)
+            for row in cur.fetchall():
+                item = dict(row)
+                item["price_by_background"] = {
+                    key: redk_price(1, None, key) for key in GIFT_BACKGROUNDS
+                }
+                item["price"] = item["price_by_background"]["aurora"]
+                item["sold_out"] = True
+                available.append(item)
+
         cur.execute("""
             SELECT gs.slug AS series_slug, gs.title, gs.rarity, gs.price,
                    gs.accent, gs.background, gs.emoji,
