@@ -145,7 +145,7 @@ body{min-height:100%!important;height:100%!important;padding:0!important;margin:
             <article class="collectible-card" style="--gift-accent:{{ gift.accent or '#8174ff' }};background:{{ gift.background_css or gift.background or 'var(--panel)' }};">
               <span>{{ gift.emoji or '🎁' }}</span>
               <b>{{ gift.title }}</b>
-              <small>{{ gift.rarity }} · #{{ '%04d'|format(gift.issue_number or 0) }}</small>
+              <small>{{ gift.rarity }}</small>
               {% if gift.listed_price %}<em>На продаже · {{ gift.listed_price }} GUN</em>{% endif %}
             </article>
             {% endfor %}
