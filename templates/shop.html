@@ -85,7 +85,7 @@ function art(item,bgKey){const wrap=document.createElement('div');wrap.className
 function makeCard(item,owned,market=false){
  const card=document.createElement('article');card.className='gift-card';card.style.setProperty('--tint',item.accent||'#8174ff');
  let bgSelect=null;
- if(!owned&&!market&&item.rarity==='REDK'){
+ if(!owned&&!market&&item.rarity==='REDK'&&!item.sold_out){
   bgSelect=document.createElement('select');bgSelect.className='gift-bg-select';
   Object.entries(giftBackgrounds).forEach(([key,bg])=>{const option=document.createElement('option');option.value=key;option.textContent=bg.name+' · +'+Number(bg.surcharge).toLocaleString('ru-RU')+' GUN';bgSelect.appendChild(option)});
  }
@@ -102,6 +102,7 @@ function makeCard(item,owned,market=false){
   if(item.listed_price){const unlist=document.createElement('button');unlist.className='action';unlist.style.marginTop='8px';unlist.textContent='Снять с продажи';unlist.onclick=()=>unlistGift(item.id,unlist);card.appendChild(button);card.appendChild(unlist);return card}
   const tools=document.createElement('div');tools.className='sale-tools';const input=document.createElement('input');input.type='number';input.min='500';input.max='100000';input.placeholder='Цена перепродажи';const list=document.createElement('button');list.className='action';list.textContent='Выставить';list.onclick=()=>listGift(item.id,input.value,list);tools.append(input,list);card.appendChild(button);card.appendChild(tools);return card;
  }
+ else if(item.sold_out||!item.id){button.textContent='Нет в наличии';button.disabled=true;button.classList.add('out-of-stock')}
  else if(item.rarity==='Обычный'){button.textContent='Купить';button.onclick=()=>buyGift(null,button,item.series_slug)}
  else{button.textContent='Купить';button.onclick=()=>buyGift(item.id,button,null,bgSelect?.value||'aurora')}
  card.appendChild(button);return card;
