@@ -41,6 +41,17 @@ select,input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);
 @media(max-width:760px){.gift-store{padding:17px 15px 35px}.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gift-card{padding:10px}.art-stage{height:112px}.hero{padding:20px}.send-tools{grid-template-columns:1fr}.store-top{margin-bottom:17px}}
 @media(max-width:390px){.gift-grid{grid-template-columns:1fr 1fr}.art-stage{height:94px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.gift-emoji{position:absolute;z-index:3;font-size:43px;line-height:1;filter:drop-shadow(0 8px 10px #1118);animation:emojiFloat 2.8s ease-in-out infinite;user-select:none}
+@keyframes emojiFloat{0%,100%{transform:translateY(0) rotate(-5deg) scale(1)}50%{transform:translateY(-7px) rotate(5deg) scale(1.07)}}
+.gift-bg-select{margin:0 0 10px;height:36px;font-size:10px}
+.sale-tools{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:9px}
+.sale-tools input{height:36px}
+.sale-tools button{padding:0 11px;font-size:10px}
+.market-owner{display:block;color:var(--muted);font-size:10px;margin:-6px 0 10px}
+.more-gifts{display:block;margin:14px auto 0;padding:11px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font-weight:800;cursor:pointer}
+.more-gifts[hidden]{display:none}
+
 </style>
 </head>
 <body>
@@ -51,7 +62,7 @@ select,input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);
 </header>
 <section class="hero"><div class="eyebrow">LIMITED COLLECTION</div><h1>Коллекционные подарки</h1><p>Особенные цифровые объекты. Новые экземпляры появляются автоматически.</p></section>
 <div class="section-head"><h2>REDK</h2><span>NFT-подарки · новые экземпляры каждую минуту</span></div>
-<div class="gift-grid" id="redkGrid"><div class="empty">Загружаем REDK…</div></div>
+<div class="gift-grid" id="redkGrid"><div class="empty">Загружаем REDK…</div></div><button class="more-gifts" id="loadMoreGifts" hidden type="button" onclick="loadMoreGifts()">Показать ещё экземпляры</button>
 <div class="section-head"><h2>Обычные подарки</h2><span>Всегда доступны для покупки</span></div>
 <div class="gift-grid" id="ordinaryGrid"><div class="empty">Загружаем подарки…</div></div>
 <div class="section-head"><h2>Моя коллекция</h2><span>Твои подарки</span></div>
@@ -60,79 +71,100 @@ select,input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);
  <input id="usernameRecipient" type="text" placeholder="Или введи @username">
 </div>
 <div class="gift-grid" id="ownedGrid"><div class="empty">Загружаем коллекцию…</div></div>
+<div class="section-head"><h2>Торговая площадка</h2><span>Покупай коллекционные экземпляры у других пользователей</span></div>
+<div class="gift-grid" id="marketGrid"><div class="empty">Загружаем предложения…</div></div>
 </main>
 <div class="toast" id="toast"></div>
 <script>
-const shapes={'normal-core':'cube','soft-cube':'prism','glass-drop':'shard','prism-core':'prism','void-orbit':'orbit','solar-fragment':'shard','neon-relic':'cube','singularity':'prism','redk-rose':'rose','redk-heart':'heart','redk-star':'star','redk-crown':'crown','redk-teddy':'teddy','redk-cake':'cake','redk-diamond':'diamond','redk-rocket':'rocket','redk-fireworks':'fireworks','redk-trophy':'trophy','redk-moon':'moon','redk-dragon':'dragon','redk-phoenix':'phoenix','redk-aurora':'aurora','redk-cosmos':'cosmos'};
+
+const shapes={'soft-pulse':'cube','cloud-cube':'prism','glass-drop':'shard','moon-cat':'moon','crystal-moth':'butterfly','comet-sprite':'shard','neon-mushroom':'mushroom','orbit-turtle':'orbit','lucky-wisp':'prism','tiny-dragon':'dragon','flash':'fox','cybermesh':'orbit','super-map':'map','flash-cap':'cap','cash-sheet':'cube','flash-mash':'mushroom','pepe-mash':'frog','grind-flash':'diamond','flange-maple':'butterfly','meeple-map':'meeple'};
+let giftPage=1,giftHasMore=false,giftLoading=false,giftBackgrounds={};
 function closeStore(){if(window.parent!==window){window.parent.postMessage('mengboost:close-window',window.location.origin)}else{location.href='/'}}
 function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
-function art(item){const wrap=document.createElement('div');wrap.className='art-stage';wrap.style.setProperty('--tint',item.accent||'#8174ff');if(item.background)wrap.style.setProperty('--gift-bg',item.background);const shape=document.createElement('div');shape.className='artifact '+(shapes[item.series_slug]||'prism');wrap.appendChild(shape);return wrap}
-function makeCard(item,owned){
+function art(item,bgKey){const wrap=document.createElement('div');wrap.className='art-stage';wrap.style.setProperty('--tint',item.accent||'#8174ff');const bg=giftBackgrounds[bgKey||item.background_key];wrap.style.setProperty('--gift-bg',bg?.css||item.background||'');const shape=document.createElement('div');shape.className='artifact '+(shapes[item.series_slug]||'prism');wrap.appendChild(shape);const emoji=document.createElement('span');emoji.className='gift-emoji';emoji.textContent=item.emoji||'🎁';wrap.appendChild(emoji);return wrap}
+function makeCard(item,owned,market=false){
  const card=document.createElement('article');card.className='gift-card';card.style.setProperty('--tint',item.accent||'#8174ff');
- card.appendChild(art(item));
+ let bgSelect=null;
+ if(!owned&&!market&&item.rarity==='REDK'){
+  bgSelect=document.createElement('select');bgSelect.className='gift-bg-select';
+  Object.entries(giftBackgrounds).forEach(([key,bg])=>{const option=document.createElement('option');option.value=key;option.textContent=bg.name+' · +'+Number(bg.surcharge).toLocaleString('ru-RU')+' GUN';bgSelect.appendChild(option)});
+ }
+ card.appendChild(art(item,bgSelect?.value||item.background_key||'aurora'));
+ if(bgSelect){bgSelect.addEventListener('change',()=>{const stage=card.querySelector('.art-stage');stage.style.setProperty('--gift-bg',giftBackgrounds[bgSelect.value].css);price.textContent=Number(item.price_by_background?.[bgSelect.value]||item.price).toLocaleString('ru-RU')+' GUN';});card.appendChild(bgSelect)}
  const rarity=document.createElement('span');rarity.className='rarity';rarity.textContent=item.rarity;card.appendChild(rarity);
  const title=document.createElement('div');title.className='gift-name';title.textContent=item.title;card.appendChild(title);
- const price=document.createElement('div');price.className='gift-price';price.textContent=Number(item.price).toLocaleString('ru-RU')+' GUN';card.appendChild(price);
- if(item.issue_number){const number=document.createElement('span');number.className='issue-number';number.textContent=(item.rarity==='REDK'?'Номер REDK #':'Выпуск №')+String(item.issue_number).padStart(6,'0');card.appendChild(number)}
-
+ const price=document.createElement('div');price.className='gift-price';price.textContent=Number(item.listed_price||item.price_by_background?.[bgSelect?.value||'aurora']||item.purchase_price||item.price||0).toLocaleString('ru-RU')+' GUN';card.appendChild(price);
+ if(item.issue_number){const number=document.createElement('span');number.className='issue-number';number.textContent='Выпуск №'+String(item.issue_number).padStart(4,'0');card.appendChild(number)}
+ if(market){const owner=document.createElement('small');owner.className='market-owner';owner.textContent='Владелец: @'+(item.owner_username||'пользователь');card.appendChild(owner)}
  const button=document.createElement('button');button.className='action';
- if(owned){button.textContent='Подарить';button.onclick=()=>sendGift(item.id,button)}
+ if(market){button.textContent='Купить за '+Number(item.listed_price).toLocaleString('ru-RU')+' GUN';button.onclick=()=>buyListedGift(item.id,button)}
+ else if(owned){button.textContent='Подарить';button.onclick=()=>sendGift(item.id,button);
+  if(item.listed_price){const unlist=document.createElement('button');unlist.className='action';unlist.style.marginTop='8px';unlist.textContent='Снять с продажи';unlist.onclick=()=>unlistGift(item.id,unlist);card.appendChild(button);card.appendChild(unlist);return card}
+  const tools=document.createElement('div');tools.className='sale-tools';const input=document.createElement('input');input.type='number';input.min='500';input.max='100000';input.placeholder='Цена перепродажи';const list=document.createElement('button');list.className='action';list.textContent='Выставить';list.onclick=()=>listGift(item.id,input.value,list);tools.append(input,list);card.appendChild(button);card.appendChild(tools);return card;
+ }
  else if(item.rarity==='Обычный'){button.textContent='Купить';button.onclick=()=>buyGift(null,button,item.series_slug)}
- else if(Number(item.available_count)>0 && item.id){button.textContent='Купить';button.onclick=()=>buyGift(item.id,button)}
- else{button.textContent='Нет в наличии';button.disabled=true;button.classList.add('out-of-stock')}
+ else{button.textContent='Купить';button.onclick=()=>buyGift(item.id,button,null,bgSelect?.value||'aurora')}
  card.appendChild(button);return card;
 }
-async function loadGifts(){
- const redk=document.getElementById('redkGrid'),ordinary=document.getElementById('ordinaryGrid'),owned=document.getElementById('ownedGrid');
+async function loadGifts(append=false){
+ if(giftLoading)return;giftLoading=true;
+ const redk=document.getElementById('redkGrid'),ordinary=document.getElementById('ordinaryGrid'),owned=document.getElementById('ownedGrid'),market=document.getElementById('marketGrid'),more=document.getElementById('loadMoreGifts');
  try{
-  const response=await fetch('/api/gifts',{headers:{'Accept':'application/json'},cache:'no-store'});
+  const page=append?giftPage:1;
+  const response=await fetch('/api/gifts?page='+page,{headers:{'Accept':'application/json'},cache:'no-store'});
   const data=await response.json();
   if(!response.ok||!data.success)throw new Error(data.error||'Не удалось загрузить каталог');
   if(!Array.isArray(data.available)||!Array.isArray(data.owned))throw new Error('Сервер вернул каталог в неверном формате');
-  redk.innerHTML='';ordinary.innerHTML='';owned.innerHTML='';
-  const redkItems=data.available.filter(item=>item.rarity==='REDK');
+  giftBackgrounds=data.backgrounds||{};
+  if(!append){redk.innerHTML='';ordinary.innerHTML='';}
+  const rareItems=data.available.filter(item=>item.rarity==='REDK');
   const ordinaryItems=data.available.filter(item=>item.rarity==='Обычный');
-  if(redkItems.length===0){const e=document.createElement('div');e.className='empty';e.textContent='REDK пока не добавлены в базу.';redk.appendChild(e)}
-  else redkItems.forEach(item=>redk.appendChild(makeCard(item,false)));
-  if(ordinaryItems.length===0){const e=document.createElement('div');e.className='empty';e.textContent='Обычные подарки не найдены.';ordinary.appendChild(e)}
-  else ordinaryItems.forEach(item=>ordinary.appendChild(makeCard(item,false)));
+  if(!append&&rareItems.length===0){const e=document.createElement('div');e.className='empty';e.textContent='Первый выпуск REDK появится в течение минуты.';redk.appendChild(e)}
+  else rareItems.forEach(item=>redk.appendChild(makeCard(item,false)));
+  if(!append&&ordinaryItems.length===0){const e=document.createElement('div');e.className='empty';e.textContent='Обычные подарки не найдены.';ordinary.appendChild(e)}
+  else if(!append)ordinaryItems.forEach(item=>ordinary.appendChild(makeCard(item,false)));
+  owned.innerHTML='';
   if(data.owned.length===0){const e=document.createElement('div');e.className='empty';e.textContent='Пока коллекция пустая. Купленные подарки появятся здесь.';owned.appendChild(e)}
   else data.owned.forEach(item=>owned.appendChild(makeCard(item,true)));
- }catch(error){
-  redk.innerHTML='';ordinary.innerHTML='';
-  const e=document.createElement('div');e.className='empty';e.textContent='Ошибка загрузки каталога: '+error.message;redk.appendChild(e);
-  toast(error.message);
- }
+  giftHasMore=!!data.has_more;giftPage=data.next_page||page+1;more.hidden=!giftHasMore;
+  const mr=await fetch('/api/gifts/market',{headers:{'Accept':'application/json'},cache:'no-store'});const md=await mr.json();
+  market.innerHTML='';
+  if(!mr.ok||!md.success||!md.listings?.length){const e=document.createElement('div');e.className='empty';e.textContent='Пока нет предложений. Выстави свой экземпляр на продажу.';market.appendChild(e)}
+  else md.listings.forEach(item=>market.appendChild(makeCard(item,false,true)));
+ }catch(error){if(!append){redk.innerHTML='';const e=document.createElement('div');e.className='empty';e.textContent='Ошибка загрузки каталога: '+error.message;redk.appendChild(e)}toast(error.message)}
+ finally{giftLoading=false}
 }
-async function buyGift(id,button,seriesSlug){
+function loadMoreGifts(){if(giftHasMore)loadGifts(true)}
+async function buyGift(id,button,seriesSlug,backgroundKey='aurora'){
  button.disabled=true;button.textContent='Покупаем…';
  try{
-  const response=await fetch('/api/gifts/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(seriesSlug?{series_slug:seriesSlug}:{instance_id:id})});
-  const data=await response.json();
-  if(!response.ok||!data.success)throw new Error(data.error||'Не удалось купить');
-  document.getElementById('giftBalance').textContent=data.new_balance;
-  toast('Добавлено в твою коллекцию');
-  await loadGifts();
- }catch(error){toast(error.message);button.disabled=false;button.textContent=seriesSlug?'Купить':'Купить'}
+  const payload=seriesSlug?{series_slug:seriesSlug}:{instance_id:id,background_key:backgroundKey};
+  const response=await fetch('/api/gifts/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'Не удалось купить');
+  document.getElementById('giftBalance').textContent=data.new_balance;toast('Куплено: '+data.title+' · '+Number(data.price).toLocaleString('ru-RU')+' GUN');giftPage=1;await loadGifts(false);
+ }catch(error){toast(error.message);button.disabled=false;button.textContent='Купить'}
 }
 async function sendGift(id,button){
- const manual=document.getElementById('usernameRecipient').value.trim();
- const selected=document.getElementById('chatRecipient').value;
- const username=manual||selected;
+ const manual=document.getElementById('usernameRecipient').value.trim(),selected=document.getElementById('chatRecipient').value,username=manual||selected;
  if(!username){toast('Выбери чат или введи username');return}
  button.disabled=true;button.textContent='Отправляем…';
- try{
-  const response=await fetch('/api/gifts/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instance_id:id,username})});
-  const data=await response.json();
-  if(!response.ok||!data.success)throw new Error(data.error||'Не удалось отправить');
-  toast('Подарок отправлен пользователю @'+data.recipient);
-  document.getElementById('usernameRecipient').value='';
-  await loadGifts();
- }catch(error){toast(error.message);button.disabled=false;button.textContent='Подарить'}
+ try{const response=await fetch('/api/gifts/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instance_id:id,username})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'Не удалось отправить');toast('Подарок отправлен пользователю @'+data.recipient);document.getElementById('usernameRecipient').value='';giftPage=1;await loadGifts(false)}
+ catch(error){toast(error.message);button.disabled=false;button.textContent='Подарить'}
+}
+async function listGift(id,price,button){
+ const value=Number(price);if(!Number.isInteger(value)||value<500||value>100000){toast('Укажи цену от 500 до 100 000 GUN');return}
+ button.disabled=true;try{const response=await fetch('/api/gifts/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instance_id:id,price:value})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'Не удалось выставить');toast('Подарок выставлен на продажу');await loadGifts(false)}catch(error){toast(error.message);button.disabled=false}
+}
+async function unlistGift(id,button){
+ button.disabled=true;try{const response=await fetch('/api/gifts/unlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instance_id:id})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'Не удалось снять лот');toast('Лот снят с продажи');await loadGifts(false)}catch(error){toast(error.message);button.disabled=false}
+}
+async function buyListedGift(id,button){
+ button.disabled=true;button.textContent='Покупаем…';try{const response=await fetch('/api/gifts/market/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({instance_id:id})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'Не удалось купить');document.getElementById('giftBalance').textContent=data.new_balance;toast('Коллекционный подарок куплен');await loadGifts(false)}catch(error){toast(error.message);button.disabled=false;button.textContent='Купить'}
 }
 document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'dark');
-loadGifts();
-setInterval(loadGifts,30000);
+loadGifts(false);
+setInterval(()=>{giftPage=1;loadGifts(false)},30000);
+
 </script>
 </body>
 </html>
