@@ -81,7 +81,7 @@ const shapes={'soft-pulse':'cube','cloud-cube':'prism','glass-drop':'shard','moo
 let giftPage=1,giftHasMore=false,giftLoading=false,giftBackgrounds={};
 function closeStore(){if(window.parent!==window){window.parent.postMessage('mengboost:close-window',window.location.origin)}else{location.href='/'}}
 function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
-function art(item,bgKey){const wrap=document.createElement('div');wrap.className='art-stage';wrap.style.setProperty('--tint',item.accent||'#8174ff');const bg=giftBackgrounds[bgKey||item.background_key];wrap.style.setProperty('--gift-bg',bg?.css||item.background||'');const shape=document.createElement('div');shape.className='artifact '+(shapes[item.series_slug]||'prism');wrap.appendChild(shape);const emoji=document.createElement('span');emoji.className='gift-emoji';emoji.textContent=item.emoji||'🎁';wrap.appendChild(emoji);return wrap}
+function art(item,bgKey){const wrap=document.createElement('div');wrap.className='art-stage';wrap.style.setProperty('--tint',item.accent||'#8174ff');const bg=item.rarity==='REDK'?giftBackgrounds[bgKey||item.background_key]:null;wrap.style.setProperty('--gift-bg',bg?.css||item.background||'');const shape=document.createElement('div');shape.className='artifact '+(shapes[item.series_slug]||'prism');wrap.appendChild(shape);const emoji=document.createElement('span');emoji.className='gift-emoji';emoji.textContent=item.emoji||'🎁';wrap.appendChild(emoji);return wrap}
 function makeCard(item,owned,market=false){
  const card=document.createElement('article');card.className='gift-card';card.style.setProperty('--tint',item.accent||'#8174ff');
  let bgSelect=null;
@@ -98,7 +98,7 @@ function makeCard(item,owned,market=false){
  if(market){const owner=document.createElement('small');owner.className='market-owner';owner.textContent='Владелец: @'+(item.owner_username||'пользователь');card.appendChild(owner)}
  const button=document.createElement('button');button.className='action';
  if(market){button.textContent='Купить за '+Number(item.listed_price).toLocaleString('ru-RU')+' GUN';button.onclick=()=>buyListedGift(item.id,button)}
- else if(owned){button.textContent='Подарить';button.onclick=()=>sendGift(item.id,button);
+ else if(owned){button.textContent=item.listed_price?'На продаже':'Подарить';button.disabled=!!item.listed_price;if(!item.listed_price)button.onclick=()=>sendGift(item.id,button);
   if(item.listed_price){const unlist=document.createElement('button');unlist.className='action';unlist.style.marginTop='8px';unlist.textContent='Снять с продажи';unlist.onclick=()=>unlistGift(item.id,unlist);card.appendChild(button);card.appendChild(unlist);return card}
   const tools=document.createElement('div');tools.className='sale-tools';const input=document.createElement('input');input.type='number';input.min='500';input.max='100000';input.placeholder='Цена перепродажи';const list=document.createElement('button');list.className='action';list.textContent='Выставить';list.onclick=()=>listGift(item.id,input.value,list);tools.append(input,list);card.appendChild(button);card.appendChild(tools);return card;
  }
