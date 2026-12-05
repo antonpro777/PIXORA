@@ -691,7 +691,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                 {% if msg.file_type == 'gift' %}
                                     <div class="chat-gift-card" style="--gift-accent: {{ msg.gift_accent or '#8174ff' }};{% if msg.gift_background %}--gift-background:{{ msg.gift_background }};{% endif %}">
                                         <div class="gift-art">{{ msg.gift_emoji or "✧" }}</div>
-                                        <div><span class="gift-kicker">ПЕРЕСЛАНО</span><strong>{{ msg.gift_title or 'Коллекционный подарок' }}</strong><small>{{ msg.gift_rarity or 'Редкий' }}</small>{% if msg.gift_issue_number %}<span class="gift-issue">Выпуск №{{ '%04d'|format(msg.gift_issue_number) }}</span>{% endif %}</div>
+                                        <div><span class="gift-kicker">ПЕРЕСЛАНО</span><strong>{{ msg.gift_title or 'Коллекционный подарок' }}</strong><small>{{ msg.gift_rarity or 'Редкий' }}</small></div>
                                     </div>
                                 {% elif msg.content %}
                                     <div>{{ msg.content }}</div>
@@ -996,7 +996,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                     const title=document.createElement('strong'); title.textContent=msg.gift_title || 'Коллекционный подарок';
                                     const rarity=document.createElement('small'); rarity.textContent=msg.gift_rarity || 'Редкий';
                                     copy.append(kicker,title,rarity);
-                                    if(msg.gift_issue_number){const issue=document.createElement('span');issue.className='gift-issue';issue.textContent='Выпуск №'+String(msg.gift_issue_number).padStart(4,'0');copy.appendChild(issue)} card.append(art,copy); msgDiv.appendChild(card);
+                                    card.append(art,copy); msgDiv.appendChild(card);
                                 } else {
                                     if (msg.file_url) {
                                         if (msg.file_type === 'image') {
