@@ -100,8 +100,8 @@
     apply();
     fetch("/api/preferences",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(prefs=>{
       if(!prefs)return;
-      if(aliases[prefs.language]){localStorage.setItem("interfaceLanguage",prefs.language);apply(prefs.language);}
-      if(["tone1","tone2","tone3","tone4","tone5","off"].includes(prefs.sound))localStorage.setItem("notificationSound",prefs.sound);
+      if(aliases[prefs.language]){localStorage.setItem("interfaceLanguage",prefs.language);apply(prefs.language);const select=document.getElementById("interfaceLanguage");if(select)select.value=prefs.language;}
+      if(["tone1","tone2","tone3","tone4","tone5","off"].includes(prefs.sound)){localStorage.setItem("notificationSound",prefs.sound);const select=document.getElementById("notificationSound"),mute=document.getElementById("muteNotifications");if(select)select.value=prefs.sound==="off"?"tone1":prefs.sound;if(mute)mute.checked=prefs.sound==="off";}
     }).catch(()=>{});
     const observer=new MutationObserver(records=>{
       const lang=current();
