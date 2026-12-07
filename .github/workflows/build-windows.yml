@@ -1,9 +1,10 @@
-name: Build Windows app
+name: Build Windows desktop app
 
 on:
   push:
     paths:
       - "windows/**"
+      - "index.py"
       - ".github/workflows/build-windows.yml"
   workflow_dispatch:
 
@@ -15,10 +16,27 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
-      - name: Publish Windows x64 app
+      - name: Create application icon
+        shell: pwsh
+        run: ./windows/create-icon.ps1
+      - name: Publish self-contained Windows x64 app
         run: dotnet publish windows/PIXORA.Windows.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true -o publish/windows
+      - name: Download WebView2 runtime bootstrapper
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "publish/windows/MicrosoftEdgeWebview2Setup.exe"
+      - name: Install Inno Setup compiler
+        run: choco install innosetup --no-progress -y
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" windows/installer.iss
       - uses: actions/upload-artifact@v4
         with:
-          name: pixora-windows-x64
+          name: mengboost-windows-installer
+          path: Output/mengboost-Setup.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mengboost-windows-portable
           path: publish/windows/**
           if-no-files-found: error
