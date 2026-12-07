@@ -19,7 +19,7 @@ internal sealed class PixoraWindow : Form
 
     public PixoraWindow()
     {
-        Text = "PIXORA";
+        Text = "mengboost";
         Width = 1280;
         Height = 820;
         MinimumSize = new Size(820, 560);
@@ -73,7 +73,7 @@ internal sealed class PixoraWindow : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "PIXORA — startup error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, ex.Message, "mengboost — startup error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }
