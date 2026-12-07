@@ -374,6 +374,7 @@ body,html{background:var(--bg-color);color:var(--text-color)}
 .message{max-width:min(72%,680px);padding:12px 16px;border-radius:18px;font-size:13px;line-height:1.55;box-shadow:0 5px 18px rgba(26,37,77,.07);animation:messageIn .22s ease both}
 .message.incoming{border:1px solid var(--sidebar-border);border-bottom-left-radius:6px}
 .message.outgoing{border:1px solid rgba(108,99,255,.14);border-bottom-right-radius:6px;color:white}
+.message audio{display:block;width:min(280px,65vw);height:38px;margin-top:5px}.message-video-circle{display:block;width:190px;height:190px;max-width:60vw;max-height:60vw;object-fit:cover;border-radius:50%;background:#090d1d;margin:2px auto}.voice-recording{display:none;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--accent);border-radius:12px;background:var(--accent-soft);color:var(--text-color);font-size:11px}.voice-recording.active{display:flex}.voice-recording canvas{width:100px;height:26px}.voice-record-btn{width:40px;height:40px;border:1px solid var(--sidebar-border);border-radius:12px;background:var(--chat-bg);color:var(--text-color);cursor:pointer}.voice-record-btn.recording{background:rgba(235,77,112,.15);border-color:#e65d83;color:#e65d83}
 @keyframes messageIn{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 .chat-input-box{padding:14px 18px;gap:10px;background:var(--header-bg);border-top:1px solid var(--sidebar-border)}
 .chat-input-box input[type=text]{min-height:46px;padding:12px 18px;border-radius:15px;border:1px solid var(--sidebar-border);background:var(--chat-bg)}
@@ -660,9 +661,13 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                             {% else %}
                                 {% if msg.file_url %}
                                     {% if msg.file_type == 'image' %}
-                                        <img src="{{ msg.file_url }}" style="max-width: 100%; border-radius: 8px; margin-bottom: 5px; display: block;">
+                                        <img src="{{ msg.file_url }}" style="max-width: 100%; border-radius: 12px; margin-bottom: 5px; display: block;">
+                                    {% elif msg.file_type == 'audio' %}
+                                        <audio controls preload="metadata" src="{{ msg.file_url }}"></audio>
+                                    {% elif msg.file_type == 'video' %}
+                                        <video class="message-video-circle" controls playsinline preload="metadata" src="{{ msg.file_url }}"></video>
                                     {% else %}
-                                        <a href="{{ msg.file_url }}" target="_blank" style="display: block; color: var(--text-color); text-decoration: underline; margin-bottom: 5px;">📄 Скачать файл</a>
+                                        <a href="{{ msg.file_url }}" target="_blank" rel="noopener" style="display: block; color: var(--text-color); text-decoration: underline; margin-bottom: 5px;">Скачать файл</a>
                                     {% endif %}
                                 {% endif %}
                                 {% if msg.file_type == 'gift' %}
@@ -692,10 +697,11 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                     <form class="chat-input-box" id="messageForm" onsubmit="sendMessage(event)">
                         <input type="hidden" id="recipientId" value="{{ active_recipient.id }}">
                         
+                        <button type="button" class="voice-record-btn" id="voiceRecordButton" onclick="toggleVoiceRecording()" title="Записать голосовое сообщение" aria-label="Записать голосовое сообщение">●</button><div class="voice-recording" id="voiceRecordingStatus"><span>Запись</span><canvas id="voiceWaveform" width="200" height="52"></canvas><span id="voiceRecordingTimer">00:00</span></div>
                         <button type="button" class="emoji-btn" onclick="toggleEmojiPicker()">😀</button>
                         
                         <label for="fileInput" style="cursor: pointer; font-size: 20px; padding: 0 4px;" title="Прикрепить файл">📎</label>
-                        <input type="file" id="fileInput" style="display: none;" onchange="handleFileSelect(this)">
+                        <input type="file" id="fileInput" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt" style="display: none;" onchange="handleFileSelect(this)">
 
                         <div class="emoji-picker" id="emojiPicker">
                             <span onclick="addEmoji('😊')">😊</span>
@@ -1037,7 +1043,11 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                 } else {
                                     if (msg.file_url) {
                                         if (msg.file_type === 'image') {
-                                            const img=document.createElement('img'); img.src=msg.file_url; img.style.maxWidth='100%'; img.style.borderRadius='8px'; img.style.display='block'; msgDiv.appendChild(img);
+                                            const img=document.createElement('img'); img.src=msg.file_url; img.style.maxWidth='100%'; img.style.borderRadius='12px'; img.style.display='block'; msgDiv.appendChild(img);
+                                        } else if (msg.file_type === 'audio') {
+                                            const audio=document.createElement('audio'); audio.controls=true; audio.preload='metadata'; audio.src=msg.file_url; msgDiv.appendChild(audio);
+                                        } else if (msg.file_type === 'video') {
+                                            const video=document.createElement('video'); video.className='message-video-circle'; video.controls=true; video.playsInline=true; video.preload='metadata'; video.src=msg.file_url; msgDiv.appendChild(video);
                                         } else {
                                             const a=document.createElement('a'); a.href=msg.file_url; a.target='_blank'; a.rel='noopener'; a.textContent='Скачать файл'; msgDiv.appendChild(a);
                                         }
@@ -1062,6 +1072,42 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                 .catch(err => console.log('Ошибка получения сообщений:', err));
         }, 500);
 
+        let voiceRecorder=null,voiceStream=null,voiceAudioContext=null,voiceAnalyser=null,voiceAnimation=null,voiceStartedAt=0,voiceTimer=null,voiceChunks=[];
+        async function toggleVoiceRecording(){
+            const button=document.getElementById('voiceRecordButton');
+            if(voiceRecorder&&voiceRecorder.state==='recording'){voiceRecorder.stop();return;}
+            if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert('Запись голосовых сообщений не поддерживается этим браузером.');return;}
+            try{
+                voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+                voiceAudioContext=new (window.AudioContext||window.webkitAudioContext)();
+                voiceAnalyser=voiceAudioContext.createAnalyser();voiceAnalyser.fftSize=128;
+                voiceAudioContext.createMediaStreamSource(voiceStream).connect(voiceAnalyser);
+                voiceChunks=[];voiceRecorder=new MediaRecorder(voiceStream);
+                voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data);};
+                voiceRecorder.onstop=()=>{
+                    const mime=voiceRecorder.mimeType||'audio/webm';
+                    const blob=new Blob(voiceChunks,{type:mime});
+                    voiceStream?.getTracks().forEach(track=>track.stop());
+                    voiceAudioContext?.close();cancelAnimationFrame(voiceAnimation);clearInterval(voiceTimer);
+                    document.getElementById('voiceRecordingStatus')?.classList.remove('active');
+                    button?.classList.remove('recording');button.textContent='●';
+                    if(blob.size){window.pendingRecordedFile=new File([blob],'voice-message.webm',{type:mime});sendMessage({preventDefault(){}});}
+                };
+                voiceRecorder.start(250);voiceStartedAt=Date.now();
+                document.getElementById('voiceRecordingStatus').classList.add('active');
+                button.classList.add('recording');button.textContent='■';
+                voiceTimer=setInterval(()=>{const elapsed=Math.floor((Date.now()-voiceStartedAt)/1000);document.getElementById('voiceRecordingTimer').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0');},250);
+                drawVoiceWaveform();
+            }catch(error){alert('Не удалось получить доступ к микрофону. Разреши доступ в браузере и попробуй ещё раз.');}
+        }
+        function drawVoiceWaveform(){
+            const canvas=document.getElementById('voiceWaveform'),ctx=canvas?.getContext('2d');
+            if(!canvas||!ctx||!voiceAnalyser)return;
+            const values=new Uint8Array(voiceAnalyser.frequencyBinCount);
+            const draw=()=>{voiceAnimation=requestAnimationFrame(draw);voiceAnalyser.getByteFrequencyData(values);ctx.clearRect(0,0,canvas.width,canvas.height);const barWidth=4,gap=3;for(let i=0;i<values.length;i++){const height=Math.max(3,values[i]/255*canvas.height);ctx.fillStyle='#8174ff';ctx.fillRect(i*(barWidth+gap), (canvas.height-height)/2,barWidth,height);}};
+            draw();
+        }
+
         function handleFileSelect(input) {
             if (input.files && input.files[0]) {
                 document.getElementById('messageInput').placeholder = `Файл выбран: ${input.files[0].name}`;
@@ -1074,7 +1120,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             const input = document.getElementById('messageInput');
             const fileInput = document.getElementById('fileInput');
             const content = input.value.trim();
-            const file = fileInput.files[0];
+            const file = window.pendingRecordedFile || fileInput.files[0];
             if (!content && !file) return;
             const messagesBox = document.getElementById('messagesBox');
             const optimistic = document.createElement('div');
@@ -1088,7 +1134,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             formData.append('recipient_id', recipientId);
             formData.append('content', content);
             if (file) formData.append('file', file);
-            input.value = ''; fileInput.value = ''; input.placeholder = 'Написать сообщение...';
+            input.value = ''; fileInput.value = ''; window.pendingRecordedFile = null; input.placeholder = 'Написать сообщение...';
             const submit = document.querySelector('#messageForm button[type="submit"]');
             if (submit) submit.disabled = true;
             fetch('/send', {method:'POST', body:formData})
