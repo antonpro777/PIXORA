@@ -1032,7 +1032,23 @@ def register():
         password = request.form.get('password')
 
         if not re.match("^[A-Za-z0-9_]+$", username):
-            return "Ошибка: Юзернейм должен содержать только латинские буквы, цифры и знак подчеркивания.", 400
+            return render_template('register.html', error="Имя пользователя может содержать только латинские буквы, цифры и подчёркивание."), 400
+
+        password_error = None
+        if not password or len(password) < 12:
+            password_error = "Пароль должен содержать минимум 12 символов."
+        elif not password.isascii():
+            password_error = "Используй только латинские буквы, цифры и специальные символы. Русские буквы запрещены."
+        elif not re.search(r"[a-z]", password):
+            password_error = "Добавь хотя бы одну строчную латинскую букву (a–z)."
+        elif not re.search(r"[A-Z]", password):
+            password_error = "Добавь хотя бы одну заглавную латинскую букву (A–Z)."
+        elif not re.search(r"[0-9]", password):
+            password_error = "Добавь хотя бы одну цифру (0–9)."
+        elif not re.search(r"[^A-Za-z0-9]", password):
+            password_error = "Добавь хотя бы один специальный символ, например !, @, # или _."
+        if password_error:
+            return render_template('register.html', error=password_error), 400
 
         password_hash = generate_password_hash(password)
 
