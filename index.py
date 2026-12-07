@@ -466,15 +466,12 @@ def go_offline():
 
 @app.route('/api/search')
 def api_search_users():
-    """Global people search: search every account, not just existing conversations."""
+    """Global people discovery and search across every registered account."""
     current_user = session.get('user')
     if not current_user:
         return jsonify({"users": []}), 401
 
-    query = request.args.get('q', '').strip()
-    if not query:
-        return jsonify({"users": []})
-    query = query[:64]
+    query = request.args.get('q', '').strip()[:64]
     pattern = f"%{query}%"
 
     conn = get_db_connection()
@@ -489,31 +486,34 @@ def api_search_users():
                 ) AS has_chat
             FROM users u
             WHERE u.id != %s
-              AND (
-                    COALESCE(u.username, '') ILIKE %s
-                 OR COALESCE(u.name, '') ILIKE %s
-              )
               AND NOT EXISTS (
                     SELECT 1 FROM blocks b
                     WHERE (b.blocker_id = %s AND b.blocked_id = u.id)
                        OR (b.blocker_id = u.id AND b.blocked_id = %s)
               )
+              AND (
+                    %s = ''
+                 OR COALESCE(u.username, '') ILIKE %s
+                 OR COALESCE(u.name, '') ILIKE %s
+              )
             ORDER BY
-                CASE WHEN lower(COALESCE(u.username, '')) = lower(%s) THEN 0 ELSE 1 END,
+                CASE WHEN %s <> '' AND lower(COALESCE(u.username, '')) = lower(%s) THEN 0 ELSE 1 END,
+                CASE WHEN u.status = 'В сети' THEN 0 ELSE 1 END,
                 has_chat DESC,
                 lower(COALESCE(u.name, '')),
                 lower(COALESCE(u.username, ''))
             LIMIT 50
         """, (
-            current_user['id'], current_user['id'], current_user['id'],
-            pattern, pattern, current_user['id'], current_user['id'], query
+            current_user['id'], current_user['id'],
+            current_user['id'],
+            current_user['id'], current_user['id'],
+            query, pattern, pattern, query, query
         ))
         users = cur.fetchall()
         cur.close()
-        return jsonify({"users": users})
+        return jsonify({"users": users, "suggestions": not bool(query)})
     finally:
         conn.close()
-
 
 @app.route('/search')
 def search_users():
