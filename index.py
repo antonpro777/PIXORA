@@ -5,6 +5,7 @@ import os
 import re
 import uuid
 import json
+import logging
 from datetime import datetime, timezone
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -1210,6 +1211,117 @@ def register():
 
 
 
+
+_firebase_app_instance = None
+
+def get_firebase_admin_app():
+    """Return Firebase Admin app when credentials are configured; otherwise disable push safely."""
+    global _firebase_app_instance
+    if _firebase_app_instance is not None:
+        return _firebase_app_instance
+    raw_credentials = os.environ.get('FIREBASE_SERVICE_ACCOUNT_JSON')
+    if not raw_credentials:
+        return None
+    try:
+        import firebase_admin
+        from firebase_admin import credentials
+        try:
+            _firebase_app_instance = firebase_admin.get_app()
+        except ValueError:
+            service_account = json.loads(raw_credentials)
+            options = {}
+            project_id = os.environ.get('FIREBASE_PROJECT_ID') or service_account.get('project_id')
+            if project_id:
+                options['projectId'] = project_id
+            _firebase_app_instance = firebase_admin.initialize_app(
+                credentials.Certificate(service_account), options=options
+            )
+        return _firebase_app_instance
+    except Exception:
+        app.logger.exception("Firebase Admin initialization failed")
+        return None
+
+
+def send_android_call_push(recipient_id, call_id, mode, caller):
+    """Send a high-priority FCM data message so Android can show its native call UI."""
+    firebase_app = get_firebase_admin_app()
+    if firebase_app is None:
+        app.logger.warning("Incoming-call push skipped: Firebase credentials are not configured")
+        return
+    try:
+        from firebase_admin import messaging
+        conn = get_db_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT token FROM app_private.device_push_tokens WHERE user_id=%s",
+                (recipient_id,)
+            )
+            tokens = [row['token'] for row in cur.fetchall()]
+        finally:
+            conn.close()
+        for token in tokens:
+            message = messaging.Message(
+                token=token,
+                data={
+                    'type': 'incoming_call',
+                    'call_id': str(call_id),
+                    'mode': str(mode),
+                    'caller_name': str(caller.get('name') or caller.get('username') or 'Новый звонок'),
+                    'caller_username': str(caller.get('username') or ''),
+                },
+                android=messaging.AndroidConfig(
+                    priority='high',
+                    ttl=90,
+                    notification=messaging.AndroidNotification(channel_id='incoming_calls')
+                )
+            )
+            try:
+                messaging.send(message, app=firebase_app)
+            except messaging.UnregisteredError:
+                cleanup = get_db_connection()
+                try:
+                    cleanup.cursor().execute(
+                        "DELETE FROM app_private.device_push_tokens WHERE token=%s", (token,)
+                    )
+                    cleanup.commit()
+                finally:
+                    cleanup.close()
+    except Exception:
+        app.logger.exception("Unable to deliver Android incoming-call push")
+
+
+@app.route('/api/push/register', methods=['POST', 'DELETE'])
+def api_push_register():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({'error': 'Unauthorized'}), 401
+    data = request.get_json(silent=True) or {}
+    token = str(data.get('token') or '').strip()
+    if request.method == 'POST' and (not token or len(token) > 4096):
+        return jsonify({'error': 'Invalid device token'}), 400
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        if request.method == 'DELETE':
+            if token:
+                cur.execute(
+                    "DELETE FROM app_private.device_push_tokens WHERE user_id=%s AND token=%s",
+                    (current_user['id'], token)
+                )
+        else:
+            cur.execute("""
+                INSERT INTO app_private.device_push_tokens(user_id, token, platform, updated_at)
+                VALUES (%s, %s, 'android', NOW())
+                ON CONFLICT (token) DO UPDATE
+                SET user_id=EXCLUDED.user_id, platform='android', updated_at=NOW()
+            """, (current_user['id'], token))
+        conn.commit()
+        return jsonify({'success': True})
+    finally:
+        conn.close()
+
+
 def ensure_call_schema(cur):
     # Call tables are provisioned by the Supabase migration.
     return None
@@ -1254,6 +1366,7 @@ def api_call_start():
             VALUES (%s,%s,%s,%s)
         """, (call_id,current_user['id'],recipient_id,mode))
         conn.commit()
+        send_android_call_push(recipient_id, call_id, mode, current_user)
         return jsonify({'success':True,'call_id':call_id,'mode':mode})
     finally:
         conn.close()
