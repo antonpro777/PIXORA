@@ -146,8 +146,9 @@ body.in-modal .settings-mark{width:42px;height:42px}
       soundSelect.value=savedSound==='off'?'tone1':savedSound;
       muteToggle.checked=savedSound==='off';
       document.getElementById('interfaceLanguage').value=localStorage.getItem('interfaceLanguage')||'ru';
-      function saveNotificationSound(){localStorage.setItem('notificationSound',muteToggle.checked?'off':soundSelect.value);}
-      function saveLanguage(){const language=document.getElementById('interfaceLanguage').value;localStorage.setItem('interfaceLanguage',language);window.applyPixoraLanguage?.(language);try{window.parent.applyPixoraLanguage?.(language);}catch(_){}}
+      function savePreference(data){fetch('/api/preferences',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).catch(()=>{});}
+      function saveNotificationSound(){const sound=muteToggle.checked?'off':soundSelect.value;localStorage.setItem('notificationSound',sound);savePreference({sound});}
+      function saveLanguage(){const language=document.getElementById('interfaceLanguage').value;localStorage.setItem('interfaceLanguage',language);window.applyPixoraLanguage?.(language);try{window.parent.applyPixoraLanguage?.(language);}catch(_){}savePreference({language});}
       function previewNotificationSound(){if(muteToggle.checked)return;playSettingsTone(soundSelect.value);}
       let settingsAudioContext=null;
       function playSettingsTone(kind){
