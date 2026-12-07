@@ -14,6 +14,7 @@ internal static class Program
     internal const string AppId = "mengboost.Desktop";
     internal const string AppUrl = "https://pixora-rho-eight.vercel.app";
     internal static PixoraWindow? Window;
+    internal static bool StartHidden;
 
     [STAThread]
     private static void Main(string[] args)
@@ -37,12 +38,17 @@ internal static class Program
         using var mutex = new Mutex(true, "Local\\mengboost.Desktop.SingleInstance", out var created);
         if (!created) return;
 
-        using var splash = new SplashWindow();
-        splash.Show();
-        Application.DoEvents();
-        Thread.Sleep(1150);
-        Window = new PixoraWindow();
-        splash.Close();
+        StartHidden = args.Any(a => a.Equals("--background", StringComparison.OrdinalIgnoreCase));
+        if (!StartHidden)
+        {
+            using var splash = new SplashWindow();
+            splash.Show();
+            Application.DoEvents();
+            Thread.Sleep(1150);
+            Window = new PixoraWindow();
+            splash.Close();
+        }
+        else Window = new PixoraWindow();
         Application.Run(Window);
     }
 
@@ -160,7 +166,7 @@ internal sealed class PixoraWindow : Form
             }
         };
         Resize += (_, _) => { if (WindowState == FormWindowState.Minimized) Hide(); };
-        Shown += async (_, _) => await InitializeBrowser();
+        Shown += async (_, _) => { if (Program.StartHidden) Hide(); await InitializeBrowser(); };
     }
 
     private void BuildTray()
