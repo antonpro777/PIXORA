@@ -789,31 +789,43 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         let appAudioContext=null;
         window.addEventListener('pointerdown',()=>{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx&&!appAudioContext)appAudioContext=new AudioCtx();if(appAudioContext?.state==='suspended')appAudioContext.resume();},{once:true});
         function playAppNotificationSound(kind) {
-            const selected=localStorage.getItem('notificationSound')||'tone1';
-            if(selected==='off')return;
-            const AudioCtx=window.AudioContext||window.webkitAudioContext;
-            if(!AudioCtx)return;
-            const ctx=appAudioContext||new AudioCtx();appAudioContext=ctx;
-            if(ctx.state==='suspended')ctx.resume();
-            const incoming={
-                tone1:[[784,0,.10],[988,.13,.16]],
-                tone2:[[587,0,.30],[784,.10,.32]],
-                tone3:[[659,0,.11],[880,.16,.18]],
-                tone4:[[1046,0,.10],[1318,.12,.21]],
-                tone5:[[523,0,.17],[659,.16,.20]]
+            const selected = localStorage.getItem('notificationSound') || 'tone1';
+            if (selected === 'off') return;
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = appAudioContext || new AudioCtx();
+            appAudioContext = ctx;
+            if (ctx.state === 'suspended') ctx.resume();
+
+            const profiles = {
+                tone1: { wave: 'sine', notes: [[740,0,.13],[988,.16,.16],[1175,.36,.20]] },
+                tone2: { wave: 'triangle', notes: [[587,0,.18],[740,.20,.18],[880,.42,.24]] },
+                tone3: { wave: 'sine', notes: [[880,0,.10],[1175,.13,.12],[1568,.29,.18]] },
+                tone4: { wave: 'triangle', notes: [[523,0,.20],[659,.22,.20],[784,.45,.28]] },
+                tone5: { wave: 'sine', notes: [[659,0,.14],[831,.18,.14],[1046,.38,.22]] }
             };
-            const notes=kind==='sent'?[[740,0,.055]]:(incoming[selected]||incoming.tone1);
-            notes.forEach(([frequency,offset,duration])=>{
-                const start=ctx.currentTime+offset;
-                const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
-                osc.type=selected==='tone4'?'sine':'triangle';
-                osc.frequency.setValueAtTime(frequency,start);
-                filter.type='lowpass';filter.frequency.setValueAtTime(2600,start);
-                gain.gain.setValueAtTime(.0001,start);
-                gain.gain.exponentialRampToValueAtTime(kind==='sent'?.025:.052,start+.012);
-                gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-                osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
-                osc.start(start);osc.stop(start+duration+.01);
+            const profile = profiles[selected] || profiles.tone1;
+            const notes = kind === 'sent' ? [[1046,0,.045]] :
+                kind === 'call' ? [[659,0,.20],[880,.28,.20],[659,.78,.20],[880,1.06,.24]] :
+                profile.notes;
+            notes.forEach(([frequency, offset, duration]) => {
+                const start = ctx.currentTime + offset;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                const filter = ctx.createBiquadFilter();
+                osc.type = kind === 'sent' ? 'sine' : profile.wave;
+                osc.frequency.setValueAtTime(frequency, start);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(kind === 'call' ? 1900 : 2400, start);
+                gain.gain.setValueAtTime(.0001, start);
+                gain.gain.exponentialRampToValueAtTime(kind === 'sent' ? .018 : (kind === 'call' ? .045 : .032), start + .018);
+                gain.gain.setValueAtTime(kind === 'sent' ? .018 : (kind === 'call' ? .045 : .032), start + Math.max(.025, duration * .55));
+                gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(start);
+                osc.stop(start + duration + .015);
             });
         }
 
