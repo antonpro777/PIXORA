@@ -8,13 +8,12 @@ import android.app.Person
 import android.content.Intent
 import android.media.RingtoneManager
 import android.os.Build
-import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
 class PixoraMessagingService : FirebaseMessagingService() {
     companion object {
-        const val CALL_CHANNEL_ID = "incoming_calls"
+        const val CALL_CHANNEL_ID = "incoming_calls_v2"
     }
 
     override fun onNewToken(token: String) {
@@ -73,20 +72,26 @@ class PixoraMessagingService : FirebaseMessagingService() {
         val person = Person.Builder().setName(callerName).setImportant(true).build()
         val title = if (mode == "video") "Входящий видеозвонок" else "Входящий аудиозвонок"
 
-        val builder = NotificationCompat.Builder(this, CALL_CHANNEL_ID)
+        val builder = Notification.Builder(this, CALL_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
             .setContentTitle(callerName)
             .setContentText(title)
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(Notification.CATEGORY_CALL)
+            .setPriority(Notification.PRIORITY_MAX)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
             .setTimeoutAfter(90_000)
             .setFullScreenIntent(fullScreen, true)
             .setContentIntent(fullScreen)
-            .addAction(android.R.drawable.sym_call_missed, "Отклонить", decline)
-            .addAction(android.R.drawable.sym_action_call, "Ответить", answer)
+            .addAction(Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.sym_call_missed),
+                "Отклонить", decline
+            ).build())
+            .addAction(Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.sym_action_call),
+                "Ответить", answer
+            ).build())
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer))
