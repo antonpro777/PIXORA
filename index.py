@@ -471,7 +471,9 @@ def api_search_users():
     if not current_user:
         return jsonify({"users": []}), 401
 
-    query = request.args.get('q', '').strip()[:64]
+    raw_query = request.args.get('q', '').strip()[:64]
+    # Usernames are stored without @; accept both @name and name.
+    query = raw_query.lstrip('@').strip()
     pattern = f"%{query}%"
 
     conn = get_db_connection()
