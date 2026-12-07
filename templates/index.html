@@ -744,19 +744,27 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             if(selected==='off')return;
             const AudioCtx=window.AudioContext||window.webkitAudioContext;
             if(!AudioCtx)return;
-            const patterns={tone1:[740,520],tone2:[520,660,780],tone3:[660,880],tone4:[880,660,990],tone5:[440,392,523]};
-            const seq=patterns[selected]||patterns.tone1;
-            const ctx=appAudioContext||new AudioCtx();appAudioContext=ctx;if(ctx.state==='suspended')ctx.resume();
-            seq.forEach((freq,i)=>{
-                const start=ctx.currentTime+i*.42;
-                const osc=ctx.createOscillator(),gain=ctx.createGain();
-                osc.type=selected==='tone4'?'triangle':'sine';
-                osc.frequency.setValueAtTime(freq,start);
+            const ctx=appAudioContext||new AudioCtx();appAudioContext=ctx;
+            if(ctx.state==='suspended')ctx.resume();
+            const incoming={
+                tone1:[[784,0,.10],[988,.13,.16]],
+                tone2:[[587,0,.30],[784,.10,.32]],
+                tone3:[[659,0,.11],[880,.16,.18]],
+                tone4:[[1046,0,.10],[1318,.12,.21]],
+                tone5:[[523,0,.17],[659,.16,.20]]
+            };
+            const notes=kind==='sent'?[[740,0,.055]]:(incoming[selected]||incoming.tone1);
+            notes.forEach(([frequency,offset,duration])=>{
+                const start=ctx.currentTime+offset;
+                const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+                osc.type=selected==='tone4'?'sine':'triangle';
+                osc.frequency.setValueAtTime(frequency,start);
+                filter.type='lowpass';filter.frequency.setValueAtTime(2600,start);
                 gain.gain.setValueAtTime(.0001,start);
-                gain.gain.exponentialRampToValueAtTime(kind==='incoming'?.075:.045,start+.035);
-                gain.gain.exponentialRampToValueAtTime(.0001,start+(kind==='incoming'?.34:.16));
-                osc.connect(gain);gain.connect(ctx.destination);
-                osc.start(start);osc.stop(start+(kind==='incoming'?.36:.18));
+                gain.gain.exponentialRampToValueAtTime(kind==='sent'?.025:.052,start+.012);
+                gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+                osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
+                osc.start(start);osc.stop(start+duration+.01);
             });
         }
 
