@@ -4,6 +4,7 @@ from werkzeug.utils import secure_filename
 import os
 import re
 import uuid
+import json
 from datetime import datetime, timezone
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -1209,6 +1210,173 @@ def register():
             return render_template('register.html', error="Не удалось создать аккаунт. Возможно, это имя пользователя уже занято. Проверь данные и попробуй ещё раз."), 400
 
     return render_template('register.html')
+
+
+
+def ensure_call_schema(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS call_sessions (
+            id UUID PRIMARY KEY,
+            caller_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            recipient_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            mode VARCHAR(8) NOT NULL CHECK (mode IN ('audio','video')),
+            status VARCHAR(16) NOT NULL DEFAULT 'ringing',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS call_signals (
+            id BIGSERIAL PRIMARY KEY,
+            call_id UUID NOT NULL REFERENCES call_sessions(id) ON DELETE CASCADE,
+            sender_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            signal_type VARCHAR(16) NOT NULL,
+            payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS call_signals_call_id_id_idx ON call_signals(call_id, id)")
+
+
+@app.route('/api/calls/start', methods=['POST'])
+def api_call_start():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({'error':'Unauthorized'}), 401
+    data = request.get_json(silent=True) or {}
+    try:
+        recipient_id = int(data.get('recipient_id'))
+    except (TypeError, ValueError):
+        return jsonify({'error':'Invalid recipient'}), 400
+    mode = data.get('mode')
+    if mode not in ('audio','video') or recipient_id == int(current_user['id']):
+        return jsonify({'error':'Invalid call'}), 400
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        ensure_call_schema(cur)
+        cur.execute("SELECT id FROM users WHERE id=%s", (recipient_id,))
+        if not cur.fetchone():
+            conn.rollback()
+            return jsonify({'error':'Пользователь не найден'}), 404
+        cur.execute("""
+            SELECT 1 FROM blocks WHERE
+            (blocker_id=%s AND blocked_id=%s) OR (blocker_id=%s AND blocked_id=%s)
+        """, (current_user['id'],recipient_id,recipient_id,current_user['id']))
+        if cur.fetchone():
+            conn.rollback()
+            return jsonify({'error':'Звонок недоступен'}), 403
+        cur.execute("""
+            UPDATE call_sessions SET status='ended', updated_at=NOW()
+            WHERE status IN ('ringing','active')
+              AND (caller_id=%s OR recipient_id=%s OR caller_id=%s OR recipient_id=%s)
+        """, (current_user['id'],current_user['id'],recipient_id,recipient_id))
+        call_id = str(uuid.uuid4())
+        cur.execute("""
+            INSERT INTO call_sessions(id,caller_id,recipient_id,mode)
+            VALUES (%s,%s,%s,%s)
+        """, (call_id,current_user['id'],recipient_id,mode))
+        conn.commit()
+        return jsonify({'success':True,'call_id':call_id,'mode':mode})
+    finally:
+        conn.close()
+
+
+@app.route('/api/calls/incoming', methods=['GET'])
+def api_call_incoming():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({'call':None}), 401
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        ensure_call_schema(cur)
+        cur.execute("""
+            SELECT c.id::text AS id,c.mode,c.caller_id,u.username,u.name,u.avatar_url
+            FROM call_sessions c JOIN users u ON u.id=c.caller_id
+            WHERE c.recipient_id=%s AND c.status='ringing'
+              AND c.created_at > NOW() - INTERVAL '90 seconds'
+            ORDER BY c.created_at DESC LIMIT 1
+        """, (current_user['id'],))
+        row=cur.fetchone()
+        conn.commit()
+        return jsonify({'call':dict(row) if row else None})
+    finally:
+        conn.close()
+
+
+@app.route('/api/calls/<call_id>/signal', methods=['GET','POST'])
+def api_call_signal(call_id):
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({'error':'Unauthorized'}), 401
+    conn = get_db_connection()
+    try:
+        cur=conn.cursor()
+        ensure_call_schema(cur)
+        cur.execute("""
+            SELECT caller_id,recipient_id,status FROM call_sessions WHERE id=%s
+        """, (call_id,))
+        call=cur.fetchone()
+        if not call or int(current_user['id']) not in (int(call['caller_id']),int(call['recipient_id'])):
+            conn.rollback()
+            return jsonify({'error':'Call not found'}),404
+        if request.method == 'POST':
+            data=request.get_json(silent=True) or {}
+            kind=data.get('type')
+            allowed={'offer','answer','candidate','accept','reject','end'}
+            if kind not in allowed:
+                return jsonify({'error':'Invalid signal'}),400
+            payload=data.get('payload') or {}
+            if kind in ('reject','end'):
+                cur.execute("UPDATE call_sessions SET status=%s,updated_at=NOW() WHERE id=%s",
+                            ('rejected' if kind=='reject' else 'ended',call_id))
+            elif kind=='accept':
+                cur.execute("UPDATE call_sessions SET status='active',updated_at=NOW() WHERE id=%s AND status='ringing'",(call_id,))
+            cur.execute("""
+                INSERT INTO call_signals(call_id,sender_id,signal_type,payload)
+                VALUES (%s,%s,%s,%s::jsonb)
+            """,(call_id,current_user['id'],kind,json.dumps(payload)))
+            conn.commit()
+            return jsonify({'success':True})
+        after=request.args.get('after',0,type=int)
+        cur.execute("""
+            SELECT id,signal_type,payload FROM call_signals
+            WHERE call_id=%s AND sender_id<>%s AND id>%s
+            ORDER BY id ASC LIMIT 100
+        """,(call_id,current_user['id'],after))
+        signals=[{'id':r['id'],'type':r['signal_type'],'payload':r['payload']} for r in cur.fetchall()]
+        cur.execute("SELECT status FROM call_sessions WHERE id=%s",(call_id,))
+        status=cur.fetchone()['status']
+        conn.commit()
+        return jsonify({'signals':signals,'status':status})
+    finally:
+        conn.close()
+
+
+@app.route('/api/calls/<call_id>/status', methods=['POST'])
+def api_call_status(call_id):
+    current_user=session.get('user')
+    if not current_user:
+        return jsonify({'error':'Unauthorized'}),401
+    data=request.get_json(silent=True) or {}
+    status=data.get('status')
+    if status not in ('active','rejected','ended'):
+        return jsonify({'error':'Invalid status'}),400
+    conn=get_db_connection()
+    try:
+        cur=conn.cursor()
+        ensure_call_schema(cur)
+        cur.execute("""
+            UPDATE call_sessions SET status=%s,updated_at=NOW()
+            WHERE id=%s AND (caller_id=%s OR recipient_id=%s)
+        """,(status,call_id,current_user['id'],current_user['id']))
+        changed=cur.rowcount
+        conn.commit()
+        return jsonify({'success':bool(changed)})
+    finally:
+        conn.close()
+
 
 @app.route('/send', methods=['POST'])
 def send_message():
