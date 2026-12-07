@@ -39,6 +39,8 @@ class MainActivity : ComponentActivity() {
         if (request != null) {
             val granted = result.values.all { it }
             if (granted) request.grant(request.resources) else request.deny()
+        } else if (Build.VERSION.SDK_INT >= 33 && result[Manifest.permission.POST_NOTIFICATIONS] == true) {
+            requestFullScreenIntentAccess()
         }
     }
 
@@ -138,7 +140,12 @@ class MainActivity : ComponentActivity() {
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             permissionLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+            return
         }
+        requestFullScreenIntentAccess()
+    }
+
+    private fun requestFullScreenIntentAccess() {
         if (Build.VERSION.SDK_INT >= 34 &&
             !getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
         ) {
