@@ -37,6 +37,7 @@
     input:focus{border-color:#8274ff;box-shadow:0 0 0 4px rgba(130,116,255,.13);background:rgba(8,13,30,.72)}
     .hint{font-size:11px;color:#8791b2;margin-top:7px}
     .password-toggle{position:absolute;right:7px;top:6px;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:#9ca5c8;cursor:pointer}
+    .password-checks{list-style:none;margin:9px 0 0;padding:0;display:grid;gap:6px}.password-checks li{font-size:11px;color:#ff9dab;transition:color .15s}.password-checks li:before{content:'×';display:inline-grid;place-items:center;width:16px;height:16px;margin-right:7px;border-radius:50%;background:rgba(255,107,127,.12)}.password-checks li.valid{color:#5ed7bb}.password-checks li.valid:before{content:'✓';background:rgba(94,215,187,.12)}
     .terms-container{display:flex;align-items:flex-start;gap:10px;margin:19px 0 17px;color:#aab1ce;font-size:11px;line-height:1.55}
     .terms-container input{accent-color:#8174ff;width:16px;height:16px;flex:0 0 16px;margin:1px 0 0}
     a{color:#a99fff;text-decoration:none;font-weight:750}a:hover{color:#70dce8}
@@ -66,7 +67,7 @@
         <form method="POST">
           <div class="form-group"><label class="field-label" for="name">Как тебя зовут?</label><input type="text" id="name" name="name" placeholder="Твоё имя" required autocomplete="name"></div>
           <div class="form-group"><label class="field-label" for="username">Имя пользователя</label><input type="text" id="username" name="username" placeholder="Например, anton_01" pattern="[A-Za-z0-9_]+" title="Только латинские буквы, цифры и символ подчеркивания" required autocomplete="username"><div class="hint">Латинские буквы, цифры и символ подчёркивания.</div></div>
-          <div class="form-group"><label class="field-label" for="password">Придумай пароль</label><div class="input-wrap"><input type="password" id="password" name="password" placeholder="Надёжный пароль" required autocomplete="new-password"><button class="password-toggle" type="button" onclick="togglePassword()" aria-label="Показать пароль">◉</button></div></div>
+          <div class="form-group"><label class="field-label" for="password">Придумай надёжный пароль</label><div class="input-wrap"><input type="password" id="password" name="password" placeholder="Минимум 12 символов" required minlength="12" autocomplete="new-password"><button class="password-toggle" type="button" onclick="togglePassword()" aria-label="Показать пароль">◉</button></div><div class="hint" id="passwordRules">Нужно выполнить все условия:</div><ul class="password-checks" id="passwordChecks"><li data-rule="length">12 символов или больше</li><li data-rule="lower">Строчная латинская буква (a–z)</li><li data-rule="upper">Заглавная латинская буква (A–Z)</li><li data-rule="number">Цифра (0–9)</li><li data-rule="symbol">Специальный символ (!@#$…)</li><li data-rule="latin">Без русских и других нелатинских букв</li></ul></div>
           <div class="terms-container"><input type="checkbox" id="terms" name="terms_agree" required><label for="terms">Я согласен(-на) с <a href="{{ url_for('privacy_policy') }}" target="_blank">Политикой конфиденциальности</a> и <a href="{{ url_for('terms') }}" target="_blank">Условиями использования</a>. Понимаю, что при удалении аккаунта валюта GON и имущество не возмещаются.</label></div>
           <button class="submit" type="submit">Создать аккаунт <span aria-hidden="true">→</span></button>
         </form>
@@ -75,6 +76,12 @@
       </div>
     </section>
   </main>
-  <script>function togglePassword(){const input=document.getElementById('password');input.type=input.type==='password'?'text':'password';}</script>
+  <script>
+    function togglePassword(){const input=document.getElementById('password');input.type=input.type==='password'?'text':'password';}
+    const passwordField=document.getElementById('password');
+    const passwordRules={length:v=>v.length>=12,lower:v=>/[a-z]/.test(v),upper:v=>/[A-Z]/.test(v),number:v=>/[0-9]/.test(v),symbol:v=>/[^A-Za-z0-9]/.test(v),latin:v=>/^[\\x00-\\x7F]*$/.test(v)};
+    function updatePasswordRules(){const value=passwordField.value;let valid=true;Object.entries(passwordRules).forEach(([name,test])=>{const item=document.querySelector('[data-rule="'+name+'"]');const ok=test(value);item.classList.toggle('valid',ok);if(!ok)valid=false;});passwordField.setCustomValidity(valid?'':'Пароль пока не соответствует требованиям безопасности.');}
+    passwordField.addEventListener('input',updatePasswordRules);updatePasswordRules();
+  </script>
 </body>
 </html>
