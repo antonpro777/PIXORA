@@ -29,11 +29,35 @@
     }
   };
   const aliases = {ru:"ru",en:"en",zh:"zh",ko:"ko",it:"it",de:"de",ja:"ja",kk:"kk",be:"be",uk:"uk"};
+  const pageTitles={
+    en:{"Вход — mengboost":"Sign in — mengboost","Регистрация — mengboost":"Sign up — mengboost","Поиск пользователей":"Search users","Мой профиль — mengboost":"My profile — mengboost","Настройки — mengboost":"Settings — mengboost"},
+    zh:{"Вход — mengboost":"登录 — mengboost","Регистрация — mengboost":"注册 — mengboost","Поиск пользователей":"搜索用户","Мой профиль — mengboost":"个人资料 — mengboost","Настройки — mengboost":"设置 — mengboost"},
+    ko:{"Вход — mengboost":"로그인 — mengboost","Регистрация — mengboost":"가입 — mengboost","Поиск пользователей":"사용자 검색","Мой профиль — mengboost":"프로필 — mengboost","Настройки — mengboost":"설정 — mengboost"},
+    it:{"Вход — mengboost":"Accesso — mengboost","Регистрация — mengboost":"Registrazione — mengboost","Поиск пользователей":"Cerca utenti","Мой профиль — mengboost":"Profilo — mengboost","Настройки — mengboost":"Impostazioni — mengboost"},
+    de:{"Вход — mengboost":"Anmelden — mengboost","Регистрация — mengboost":"Registrierung — mengboost","Поиск пользователей":"Nutzer suchen","Мой профиль — mengboost":"Profil — mengboost","Настройки — mengboost":"Einstellungen — mengboost"},
+    ja:{"Вход — mengboost":"ログイン — mengboost","Регистрация — mengboost":"登録 — mengboost","Поиск пользователей":"ユーザー検索","Мой профиль — mengboost":"プロフィール — mengboost","Настройки — mengboost":"設定 — mengboost"},
+    kk:{"Вход — mengboost":"Кіру — mengboost","Регистрация — mengboost":"Тіркелу — mengboost","Поиск пользователей":"Пайдаланушыларды іздеу","Мой профиль — mengboost":"Профиль — mengboost","Настройки — mengboost":"Баптаулар — mengboost"},
+    be:{"Вход — mengboost":"Уваход — mengboost","Регистрация — mengboost":"Рэгістрацыя — mengboost","Поиск пользователей":"Пошук карыстальнікаў","Мой профиль — mengboost":"Профіль — mengboost","Настройки — mengboost":"Налады — mengboost"},
+    uk:{"Вход — mengboost":"Вхід — mengboost","Регистрация — mengboost":"Реєстрація — mengboost","Поиск пользователей":"Пошук користувачів","Мой профиль — mengboost":"Профіль — mengboost","Настройки — mengboost":"Налаштування — mengboost"}
+  };
   const original = new WeakMap();
   function current(){return aliases[localStorage.getItem("interfaceLanguage")||"ru"]||"ru";}
   function tr(value,lang=current()){
     const dict=languages[lang]||{};
-    return dict[value]||value;
+    if(Object.prototype.hasOwnProperty.call(dict,value))return dict[value];
+    const prefixMaps={
+      en:[["был(а) в сети ","last seen "],["Файл выбран: ","File selected: "],["Прикреплённый файл: ","Attached file: "]],
+      zh:[["был(а) в сети ","上次在线 "],["Файл выбран: ","已选择文件："],["Прикреплённый файл: ","已附加文件："]],
+      ko:[["был(а) в сети ","마지막 접속 "],["Файл выбран: ","선택한 파일: "],["Прикреплённый файл: ","첨부 파일: "]],
+      it:[["был(а) в сети ","ultimo accesso "],["Файл выбран: ","File selezionato: "],["Прикреплённый файл: ","File allegato: "]],
+      de:[["был(а) в сети ","zuletzt online "],["Файл выбран: ","Datei ausgewählt: "],["Прикреплённый файл: ","Angehängte Datei: "]],
+      ja:[["был(а) в сети ","最終オンライン "],["Файл выбран: ","選択したファイル: "],["Прикреплённый файл: ","添付ファイル: "]],
+      kk:[["был(а) в сети ","соңғы рет желіде "],["Файл выбран: ","Таңдалған файл: "],["Прикреплённый файл: ","Тіркелген файл: "]],
+      be:[["был(а) в сети ","апошні раз у сетцы "],["Файл выбран: ","Выбраны файл: "],["Прикреплённый файл: ","Далучаны файл: "]],
+      uk:[["был(а) в сети ","останній раз у мережі "],["Файл выбран: ","Вибраний файл: "],["Прикреплённый файл: ","Доданий файл: "]]
+    };
+    for(const [prefix,replacement] of (prefixMaps[lang]||[]))if(value.startsWith(prefix))return replacement+value.slice(prefix.length);
+    return value;
   }
   function translateText(node,lang){
     if(!node||node.nodeType!==Node.TEXT_NODE)return;
@@ -67,7 +91,7 @@
     });
     if(document.title&&!document.documentElement.dataset.i18nTitle)document.documentElement.dataset.i18nTitle=document.title;
     const title=document.documentElement.dataset.i18nTitle||"";
-    document.title=tr(title,lang);
+    document.title=(pageTitles[lang]||{})[title]||tr(title,lang);
   }
   window.pixoraTranslate=tr;
   window.applyPixoraLanguage=apply;
