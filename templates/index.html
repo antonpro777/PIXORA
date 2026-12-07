@@ -681,7 +681,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                 <div style="font-size: 10px; text-align: right; margin-top: 2px; color: {% if msg.is_read %}#0088cc{% else %}gray{% endif %};">
                                     {% if msg.sender_id == current_user.id %}
                                         <span onclick="deleteMessage({{ msg.id }})" style="cursor: pointer; margin-right: 5px;" title="Удалить">🗑️</span>
-                                        <span>{% if msg.is_read %}Прочитано{% else %}Отправлено{% endif %}</span>
+                                        <span class="message-delivery" data-message-id="{{ msg.id }}">{% if msg.is_read %}Прочитано{% else %}Отправлено{% endif %}</span>
                                     {% endif %}
                                 </div>
                             {% endif %}
@@ -737,6 +737,8 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
 
     <script>
 
+        let appAudioContext=null;
+        window.addEventListener('pointerdown',()=>{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx&&!appAudioContext)appAudioContext=new AudioCtx();if(appAudioContext?.state==='suspended')appAudioContext.resume();},{once:true});
         function playAppNotificationSound(kind) {
             const selected=localStorage.getItem('notificationSound')||'tone1';
             if(selected==='off')return;
@@ -744,7 +746,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             if(!AudioCtx)return;
             const patterns={tone1:[740,520],tone2:[520,660,780],tone3:[660,880],tone4:[880,660,990],tone5:[440,392,523]};
             const seq=patterns[selected]||patterns.tone1;
-            const ctx=new AudioCtx();
+            const ctx=appAudioContext||new AudioCtx();appAudioContext=ctx;if(ctx.state==='suspended')ctx.resume();
             seq.forEach((freq,i)=>{
                 const start=ctx.currentTime+i*.42;
                 const osc=ctx.createOscillator(),gain=ctx.createGain();
@@ -756,7 +758,6 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                 osc.connect(gain);gain.connect(ctx.destination);
                 osc.start(start);osc.stop(start+(kind==='incoming'?.36:.18));
             });
-            window.setTimeout(()=>ctx.close(),2200);
         }
 
         let peopleSearchTimer = null;
@@ -900,6 +901,8 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
 
         const activeChatId = {{ active_recipient.id if active_recipient else 'null' }};
         let knownUnreadByUser = {};
+        let chatListInitialized = false;
+        if(activeChatId){fetch('/mark_read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sender_id:activeChatId})}).catch(()=>{});}
         async function refreshChatList() {
             try {
                 const response=await fetch('/api/chat_list',{headers:{'Accept':'application/json'},cache:'no-store'});
@@ -910,7 +913,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                 const chats=data.chats||[];
                 chats.forEach(chat=>{
                     const previous=knownUnreadByUser[chat.id]||0;
-                    if(Number(chat.id)!==Number(activeChatId)&&Number(chat.unread_count)>previous)playAppNotificationSound('incoming');
+                    if(chatListInitialized&&Number(chat.id)!==Number(activeChatId)&&Number(chat.unread_count)>previous)playAppNotificationSound('incoming');
                     knownUnreadByUser[chat.id]=Number(chat.unread_count)||0;
                 });
                 const fragment=document.createDocumentFragment();
@@ -939,6 +942,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                     bottom.append(preview,presence);copy.append(top,bottom);link.append(avatarWrap,copy);fragment.appendChild(link);
                 });
                 if(!chats.length){const empty=document.createElement('div');empty.style.cssText='padding:20px;text-align:center;color:var(--text-color);opacity:.55;font-size:13px';empty.textContent='Пока нет чатов. Найди человека через поиск.';fragment.appendChild(empty);}
+                chatListInitialized = true;
                 const oldScroll=list.scrollTop;
                 list.replaceChildren(fragment);
                 list.scrollTop=oldScroll;
@@ -1057,7 +1061,8 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                 if (msg.sender_id != recipientId) {
                                     const meta=document.createElement('div'); meta.style.cssText='font-size:10px;text-align:right;margin-top:2px;color:gray';
                                     const del=document.createElement('span'); del.textContent='Удалить'; del.title='Удалить'; del.style.cursor='pointer'; del.onclick=()=>deleteMessage(msg.id);
-                                    meta.append(del,document.createTextNode(' ✓')); msgDiv.appendChild(meta);
+                                    const delivery=document.createElement('span');delivery.className='message-delivery';delivery.dataset.messageId=msg.id;delivery.textContent=msg.is_read?'Прочитано':'Отправлено';
+                                    meta.append(del,document.createTextNode(' · '),delivery); msgDiv.appendChild(meta);
                                 }
                             }
 
@@ -1067,6 +1072,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                         });
 
                         messagesBox.scrollTop = messagesBox.scrollHeight;
+                        fetch('/mark_read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sender_id:recipientId})}).catch(()=>{});
                     }
                 })
                 .catch(err => console.log('Ошибка получения сообщений:', err));
@@ -1107,6 +1113,22 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             const draw=()=>{voiceAnimation=requestAnimationFrame(draw);voiceAnalyser.getByteFrequencyData(values);ctx.clearRect(0,0,canvas.width,canvas.height);const barWidth=4,gap=3;for(let i=0;i<values.length;i++){const height=Math.max(3,values[i]/255*canvas.height);ctx.fillStyle='#8174ff';ctx.fillRect(i*(barWidth+gap), (canvas.height-height)/2,barWidth,height);}};
             draw();
         }
+
+        async function refreshDeliveryStatuses(){
+            const recipient=document.getElementById('recipientId');
+            if(!recipient)return;
+            try{
+                const response=await fetch('/api/message_statuses?recipient_id='+encodeURIComponent(recipient.value),{cache:'no-store'});
+                if(!response.ok)return;
+                const data=await response.json();
+                (data.messages||[]).forEach(message=>{
+                    const node=document.querySelector('.message-delivery[data-message-id="'+message.id+'"]');
+                    if(node)node.textContent=message.is_read?'Прочитано':'Отправлено';
+                });
+            }catch(_){}
+        }
+        setInterval(refreshDeliveryStatuses,1800);
+        refreshDeliveryStatuses();
 
         function handleFileSelect(input) {
             if (input.files && input.files[0]) {
