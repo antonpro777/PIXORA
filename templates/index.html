@@ -553,6 +553,54 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
  .app-window-backdrop.open .app-window{will-change:transform}
  .message{animation-delay:0s!important}
 }
+
+/* Compact composer, voice notes and call controls */
+.chat-header-actions{position:relative}
+.chat-more-wrap{position:relative}
+.chat-more-menu{display:none;position:absolute;right:0;top:calc(100% + 8px);min-width:190px;padding:7px;border:1px solid var(--sidebar-border);border-radius:15px;background:var(--header-bg);box-shadow:0 16px 42px rgba(0,0,0,.2);z-index:80}
+.chat-more-menu.open{display:grid;gap:5px}
+.chat-more-menu button{border:0;border-radius:10px;background:transparent;color:var(--text-color);padding:10px 12px;text-align:left;cursor:pointer}
+.chat-more-menu button:hover{background:var(--hover-bg)}
+.chat-call-choice{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:82;min-width:190px;padding:7px;border:1px solid var(--sidebar-border);border-radius:15px;background:var(--header-bg);box-shadow:0 16px 42px rgba(0,0,0,.2)}
+.chat-call-choice.open{display:grid;gap:5px}
+.chat-call-choice button{padding:11px;border:0;border-radius:10px;background:var(--chat-bg);color:var(--text-color);cursor:pointer;text-align:left}
+.chat-input-box{gap:9px;position:relative}
+.chat-input-box input[type=text]{flex:1;width:100%;min-width:0}
+.chat-send-btn,.voice-record-btn{width:46px!important;height:46px!important;min-width:46px;padding:0!important;border-radius:50%!important;display:grid;place-items:center;flex-shrink:0}
+.chat-send-btn{font-size:0!important;background:linear-gradient(135deg,#756cff,#4e9fe8)!important}
+.chat-send-btn svg{width:21px;height:21px}
+.voice-record-btn{font-size:0!important;border:0!important;background:var(--accent-soft)!important;color:var(--accent)!important}
+.voice-record-btn svg{width:21px;height:21px}
+.voice-recording{display:none;flex:1;min-width:0;height:46px;padding:0 12px!important;border:0!important;border-radius:14px!important;background:var(--chat-bg)!important;gap:10px!important}
+.voice-recording.active{display:flex}
+.voice-recording>span:first-child,.voice-recording>span:last-child{display:none}
+.voice-recording canvas{width:100%!important;height:34px!important;flex:1}
+.chat-input-box.is-recording #messageInput,.chat-input-box.is-recording .composer-tools,.chat-input-box.is-recording .chat-send-btn{display:none!important}
+.chat-input-box.is-recording .voice-recording{display:flex!important}
+.chat-input-box.is-recording .voice-record-btn{background:var(--accent-soft)!important;color:#ed668d!important}
+.composer-tools{position:relative;display:flex;align-items:center;flex-shrink:0}
+.composer-tools>button{width:38px;height:38px;border:0;border-radius:12px;background:transparent;color:var(--text-color);font-size:20px;cursor:pointer}
+.composer-tools>button:hover{background:var(--hover-bg)}
+.composer-tools-menu{display:none;position:absolute;bottom:calc(100% + 10px);right:0;min-width:175px;padding:7px;border:1px solid var(--sidebar-border);border-radius:14px;background:var(--header-bg);box-shadow:0 14px 35px rgba(0,0,0,.18);z-index:30}
+.composer-tools-menu.open{display:grid;gap:4px}
+.composer-tools-menu button{border:0;background:transparent;color:var(--text-color);padding:10px;text-align:left;border-radius:9px;cursor:pointer}
+.composer-tools-menu button:hover{background:var(--hover-bg)}
+.audio-message-card{display:flex;align-items:center;gap:11px;min-width:min(260px,65vw);padding:10px 12px;border-radius:14px;background:rgba(108,99,255,.10)}
+.audio-message-card button{width:36px;height:36px;border:0;border-radius:50%;background:var(--accent);color:white;cursor:pointer;flex-shrink:0}
+.audio-message-card canvas{width:100px;height:30px;flex:1}
+.audio-message-card small{font-size:10px;opacity:.65}
+.call-overlay{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(5,8,20,.78);padding:18px}
+.call-overlay.open{display:flex}
+.call-window{width:min(440px,100%);min-height:300px;border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:24px;background:#151b31;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:20px;box-shadow:0 25px 90px rgba(0,0,0,.4)}
+.call-video-stage{width:100%;min-height:230px;position:relative;overflow:hidden;border-radius:18px;background:#0b1020;display:grid;place-items:center}
+.call-remote-video{width:100%;height:100%;max-height:55vh;object-fit:cover}
+.call-local-video{position:absolute;right:12px;bottom:12px;width:92px;height:132px;object-fit:cover;border-radius:13px;border:2px solid rgba(255,255,255,.7);background:#252b42}
+.call-controls{display:flex;align-items:center;justify-content:center;gap:18px}
+.call-controls button{width:54px;height:54px;border:0;border-radius:50%;background:#303955;color:white;font-size:20px;cursor:pointer}
+.call-controls .call-end{background:#e34e69}
+.call-overlay audio{display:none}
+@media(max-width:768px){.chat-header{padding:10px 12px}.chat-header-actions .header-tool{padding:8px}.chat-input-box{padding:9px 10px;padding-bottom:max(9px,env(safe-area-inset-bottom))}.messages-box{padding-bottom:16px}.call-window{width:100%;height:100%;border-radius:0;justify-content:center}.call-video-stage{flex:1}.call-local-video{width:82px;height:118px}}
+
 </style>
 </head>
 <body data-theme="light">
@@ -635,8 +683,8 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                     </div>
 
                     <div class="chat-header-actions">
-                        <button type="button" class="header-tool" onclick="toggleWallpaperPanel()">🎨 Обои</button>
-                        <button type="button" class="header-tool" onclick="toggleTheme()">◐ Тема</button>
+                        <div class="chat-more-wrap"><button type="button" class="header-tool" onclick="toggleChatMore(event)" aria-label="Дополнительно">⋯</button><div class="chat-more-menu" id="chatMoreMenu"><button type="button" onclick="toggleWallpaperPanel();toggleChatMore()">Обои чата</button><button type="button" onclick="toggleTheme();toggleChatMore()">Тема оформления</button></div></div>
+                        <div class="chat-more-wrap"><button type="button" class="header-tool" onclick="toggleCallChoices(event)">Позвонить</button><div class="chat-call-choice" id="chatCallChoice"><button type="button" onclick="startMessengerCall('audio')">Аудиозвонок</button><button type="button" onclick="startMessengerCall('video')">Видеозвонок</button></div></div>
                         {% if current_user.is_admin %}
                             <button onclick="adminDeleteUser({{ active_recipient.id }})" class="header-tool">Удалить аккаунт</button>
                         {% endif %}
@@ -663,7 +711,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                     {% if msg.file_type == 'image' %}
                                         <img src="{{ msg.file_url }}" style="max-width: 100%; border-radius: 12px; margin-bottom: 5px; display: block;">
                                     {% elif msg.file_type == 'audio' %}
-                                        <audio controls preload="metadata" src="{{ msg.file_url }}"></audio>
+                                        <div class="audio-message-card"><button type="button" aria-label="Воспроизвести" onclick="toggleAudioCard(this)">▶</button><canvas width="180" height="48"></canvas><small>Голосовое сообщение</small><audio preload="metadata" src="{{ msg.file_url }}"></audio></div>
                                     {% elif msg.file_type == 'video' %}
                                         <video class="message-video-circle" controls playsinline preload="metadata" src="{{ msg.file_url }}"></video>
                                     {% else %}
@@ -697,11 +745,9 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                     <form class="chat-input-box" id="messageForm" onsubmit="sendMessage(event)">
                         <input type="hidden" id="recipientId" value="{{ active_recipient.id }}">
                         
-                        <button type="button" class="voice-record-btn" id="voiceRecordButton" onclick="toggleVoiceRecording()" title="Записать голосовое сообщение" aria-label="Записать голосовое сообщение">●</button><div class="voice-recording" id="voiceRecordingStatus"><span>Запись</span><canvas id="voiceWaveform" width="200" height="52"></canvas><span id="voiceRecordingTimer">00:00</span></div>
-                        <button type="button" class="emoji-btn" onclick="toggleEmojiPicker()">😀</button>
-                        
-                        <label for="fileInput" style="cursor: pointer; font-size: 20px; padding: 0 4px;" title="Прикрепить файл">📎</label>
-                        <input type="file" id="fileInput" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt" style="display: none;" onchange="handleFileSelect(this)">
+                        <button type="button" class="voice-record-btn" id="voiceRecordButton" onclick="toggleVoiceRecording()" title="Записать голосовое сообщение" aria-label="Записать голосовое сообщение"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button><div class="voice-recording" id="voiceRecordingStatus"><span>Запись</span><canvas id="voiceWaveform" width="400" height="80"></canvas><span id="voiceRecordingTimer">00:00</span></div>
+                        <div class="composer-tools"><button type="button" onclick="toggleComposerMenu(event)" aria-label="Вложения">⋯</button><div class="composer-tools-menu" id="composerToolsMenu"><button type="button" onclick="toggleEmojiPicker();toggleComposerMenu()">😀 Смайлики</button><button type="button" onclick="document.getElementById('fileInput').click();toggleComposerMenu()">📎 Прикрепить фото или файл</button></div></div>
+                        <input type="file" id="fileInput" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt" style="display:none" onchange="handleFileSelect(this)">
 
                         <div class="emoji-picker" id="emojiPicker">
                             <span onclick="addEmoji('😊')">😊</span>
@@ -716,8 +762,8 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                             <span onclick="addEmoji('😢')">😢</span>
                         </div>
 
-                        <input type="text" id="messageInput" placeholder="Написать сообщение..." autocomplete="off">
-                        <button type="submit">Отправить</button>
+                        <input type="text" id="messageInput" placeholder="Написать сообщение..." autocomplete="off" oninput="updateComposerState()">
+                        <button type="submit" class="chat-send-btn" aria-label="Отправить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
                     </form>
                 {% endif %}
             {% else %}
@@ -849,6 +895,26 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             }, q ? 120 : 0);
         }
 
+
+        function toggleChatMore(event){event?.stopPropagation();document.getElementById('chatMoreMenu')?.classList.toggle('open');}
+        function toggleCallChoices(event){event?.stopPropagation();document.getElementById('chatCallChoice')?.classList.toggle('open');}
+        function toggleComposerMenu(event){event?.stopPropagation();document.getElementById('composerToolsMenu')?.classList.toggle('open');}
+        document.addEventListener('click',event=>{if(!event.target.closest('.chat-more-wrap')){document.getElementById('chatMoreMenu')?.classList.remove('open');document.getElementById('chatCallChoice')?.classList.remove('open');}if(!event.target.closest('.composer-tools'))document.getElementById('composerToolsMenu')?.classList.remove('open');});
+        function updateComposerState(){
+            const input=document.getElementById('messageInput'),form=document.getElementById('messageForm'),voice=document.getElementById('voiceRecordButton'),send=document.querySelector('.chat-send-btn');
+            if(!input||!form)return;
+            const hasText=!!input.value.trim();
+            if(send)send.style.display=hasText?'grid':'none';
+            if(voice)voice.style.display=hasText?'none':'grid';
+        }
+        function toggleAudioCard(button){
+            const card=button.closest('.audio-message-card'),audio=card?.querySelector('audio');
+            if(!audio)return;
+            document.querySelectorAll('.audio-message-card audio').forEach(other=>{if(other!==audio){other.pause();other.currentTime=0;const b=other.closest('.audio-message-card')?.querySelector('button');if(b)b.textContent='▶';}});
+            if(audio.paused){audio.play().catch(()=>{});button.textContent='Ⅱ';}else{audio.pause();button.textContent='▶';}
+            audio.onended=()=>button.textContent='▶';
+        }
+
         function openAppWindow(url, title) {
             const modal = document.getElementById('appWindow');
             const panel = document.getElementById('appWindowPanel');
@@ -887,6 +953,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             const savedTheme = localStorage.getItem('theme') || 'light';
             document.body.setAttribute('data-theme', savedTheme);
             applySavedWallpaper();
+            updateComposerState();
 
             const box = document.getElementById('messagesBox');
             if (box) {
@@ -1132,7 +1199,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
 
         let voiceRecorder=null,voiceStream=null,voiceAudioContext=null,voiceAnalyser=null,voiceAnimation=null,voiceStartedAt=0,voiceTimer=null,voiceChunks=[];
         async function toggleVoiceRecording(){
-            const button=document.getElementById('voiceRecordButton');
+            const button=document.getElementById('voiceRecordButton'),form=document.getElementById('messageForm');
             if(voiceRecorder&&voiceRecorder.state==='recording'){voiceRecorder.stop();return;}
             if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert('Запись голосовых сообщений не поддерживается этим браузером.');return;}
             try{
@@ -1143,17 +1210,15 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                 voiceChunks=[];voiceRecorder=new MediaRecorder(voiceStream);
                 voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data);};
                 voiceRecorder.onstop=()=>{
-                    const mime=voiceRecorder.mimeType||'audio/webm';
-                    const blob=new Blob(voiceChunks,{type:mime});
-                    voiceStream?.getTracks().forEach(track=>track.stop());
-                    voiceAudioContext?.close();cancelAnimationFrame(voiceAnimation);clearInterval(voiceTimer);
-                    document.getElementById('voiceRecordingStatus')?.classList.remove('active');
-                    button?.classList.remove('recording');button.textContent='●';
+                    const mime=voiceRecorder.mimeType||'audio/webm',blob=new Blob(voiceChunks,{type:mime});
+                    voiceStream?.getTracks().forEach(track=>track.stop());voiceAudioContext?.close();cancelAnimationFrame(voiceAnimation);clearInterval(voiceTimer);
+                    document.getElementById('voiceRecordingStatus')?.classList.remove('active');form?.classList.remove('is-recording');
+                    button?.classList.remove('recording');
                     if(blob.size){window.pendingRecordedFile=new File([blob],'voice-message.webm',{type:mime});sendMessage({preventDefault(){}});}
+                    updateComposerState();
                 };
                 voiceRecorder.start(250);voiceStartedAt=Date.now();
-                document.getElementById('voiceRecordingStatus').classList.add('active');
-                button.classList.add('recording');button.textContent='■';
+                form?.classList.add('is-recording');document.getElementById('voiceRecordingStatus').classList.add('active');
                 voiceTimer=setInterval(()=>{const elapsed=Math.floor((Date.now()-voiceStartedAt)/1000);document.getElementById('voiceRecordingTimer').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0');},250);
                 drawVoiceWaveform();
             }catch(error){alert('Не удалось получить доступ к микрофону. Разреши доступ в браузере и попробуй ещё раз.');}
@@ -1162,7 +1227,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             const canvas=document.getElementById('voiceWaveform'),ctx=canvas?.getContext('2d');
             if(!canvas||!ctx||!voiceAnalyser)return;
             const values=new Uint8Array(voiceAnalyser.frequencyBinCount);
-            const draw=()=>{voiceAnimation=requestAnimationFrame(draw);voiceAnalyser.getByteFrequencyData(values);ctx.clearRect(0,0,canvas.width,canvas.height);const barWidth=4,gap=3;for(let i=0;i<values.length;i++){const height=Math.max(3,values[i]/255*canvas.height);ctx.fillStyle='#8174ff';ctx.fillRect(i*(barWidth+gap), (canvas.height-height)/2,barWidth,height);}};
+            const draw=()=>{voiceAnimation=requestAnimationFrame(draw);voiceAnalyser.getByteFrequencyData(values);ctx.clearRect(0,0,canvas.width,canvas.height);const barWidth=5,gap=4;for(let i=0;i<values.length;i++){const height=Math.max(3,values[i]/255*canvas.height);ctx.fillStyle='#8174ff';ctx.fillRect(i*(barWidth+gap),(canvas.height-height)/2,barWidth,height);}};
             draw();
         }
 
