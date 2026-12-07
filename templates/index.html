@@ -769,40 +769,91 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         }
 
         let peopleSearchTimer = null;
+        let peopleSearchRequest = 0;
         function searchPeople(value) {
-            const q = (value || '').trim().toLowerCase();
-            document.querySelectorAll('.user-item[data-search]').forEach(item => {
-                item.style.display = !q || item.dataset.search.includes(q) ? 'flex' : 'none';
-            });
+            const q = (value || '').trim();
             const panel = document.getElementById('peopleSearchResults');
             if (!panel) return;
+
+            // This field searches the complete users table. It must not filter the chat list.
             clearTimeout(peopleSearchTimer);
-            if (q.length < 2) { panel.classList.remove('open'); panel.innerHTML = ''; return; }
+            if (!q) {
+                panel.classList.remove('open');
+                panel.replaceChildren();
+                return;
+            }
+
+            const requestId = ++peopleSearchRequest;
             peopleSearchTimer = setTimeout(async () => {
+                panel.replaceChildren();
+                const loading = document.createElement('div');
+                loading.className = 'people-result-tag';
+                loading.style.padding = '12px';
+                loading.textContent = 'Поиск пользователей…';
+                panel.appendChild(loading);
+                panel.classList.add('open');
+
                 try {
-                    const response = await fetch('/api/search?q=' + encodeURIComponent(q), {headers:{'Accept':'application/json'}});
+                    const response = await fetch('/api/search?q=' + encodeURIComponent(q), {
+                        headers: {'Accept':'application/json'},
+                        cache: 'no-store'
+                    });
+                    if (!response.ok) throw new Error('search request failed');
                     const data = await response.json();
-                    panel.innerHTML = '';
+                    if (requestId !== peopleSearchRequest) return;
+                    panel.replaceChildren();
+
+                    const heading = document.createElement('div');
+                    heading.className = 'people-result-tag';
+                    heading.style.cssText = 'padding:8px 10px 6px;font-weight:800;letter-spacing:.08em';
+                    heading.textContent = 'ПОЛЬЗОВАТЕЛИ МЕССЕНДЖЕРА';
+                    panel.appendChild(heading);
+
                     (data.users || []).forEach(user => {
                         const link = document.createElement('a');
                         link.className = 'people-result';
                         link.href = '/?to=' + encodeURIComponent(user.id);
                         const avatar = user.avatar_url ? document.createElement('img') : document.createElement('span');
-                        if (user.avatar_url) avatar.src = user.avatar_url;
-                        else { avatar.className = 'result-avatar'; avatar.textContent = (user.name || user.username || '?').slice(0,1).toUpperCase(); }
-                        const copy = document.createElement('span'); copy.className = 'people-result-copy';
-                        const name = document.createElement('strong'); name.textContent = user.name || user.username;
-                        const handle = document.createElement('small'); handle.textContent = '@' + user.username;
+                        if (user.avatar_url) {
+                            avatar.src = user.avatar_url;
+                            avatar.alt = user.name || user.username || 'Аватар';
+                        } else {
+                            avatar.className = 'result-avatar';
+                            avatar.textContent = (user.name || user.username || '?').slice(0,1).toUpperCase();
+                        }
+                        const copy = document.createElement('span');
+                        copy.className = 'people-result-copy';
+                        const name = document.createElement('strong');
+                        name.textContent = user.name || user.username || 'Пользователь';
+                        const handle = document.createElement('small');
+                        handle.textContent = '@' + (user.username || '');
                         copy.append(name, handle);
-                        const tag = document.createElement('span'); tag.className = 'people-result-tag'; tag.textContent = user.has_chat ? 'Чат' : 'Найти';
-                        link.append(avatar, copy, tag); panel.appendChild(link);
+                        const tag = document.createElement('span');
+                        tag.className = 'people-result-tag';
+                        tag.textContent = user.has_chat ? 'Открыть чат' : 'Написать';
+                        link.append(avatar, copy, tag);
+                        panel.appendChild(link);
                     });
+
                     if (!(data.users || []).length) {
-                        const empty = document.createElement('div'); empty.className='people-result-tag'; empty.style.padding='12px'; empty.textContent='Никого не найдено'; panel.appendChild(empty);
+                        const empty = document.createElement('div');
+                        empty.className = 'people-result-tag';
+                        empty.style.padding = '12px';
+                        empty.textContent = 'Пользователи не найдены';
+                        panel.appendChild(empty);
                     }
                     panel.classList.add('open');
-                } catch (_) { panel.classList.remove('open'); }
-            }, 160);
+                } catch (_) {
+                    if (requestId !== peopleSearchRequest) return;
+                    panel.replaceChildren();
+                    const error = document.createElement('div');
+                    error.className = 'people-result-tag';
+                    error.style.padding = '12px';
+                    error.textContent = 'Не удалось выполнить поиск. Попробуйте ещё раз.';
+                    panel.appendChild(error);
+                    panel.classList.add('open');
+                }
+            }, 180);
         }
 
         function openAppWindow(url, title) {
