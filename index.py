@@ -10,6 +10,7 @@ from psycopg2.extras import RealDictCursor
 from supabase import create_client, Client
 
 app = Flask(__name__)
+_preferences_schema_ready = False
 SECRET_KEY = os.environ.get('SECRET_KEY')
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY is not configured in the deployment environment.")
@@ -110,10 +111,14 @@ def api_preferences():
     if not current_user:
         return jsonify({'error': 'Unauthorized'}), 401
 
+    global _preferences_schema_ready
     conn = get_db_connection()
     cur = conn.cursor()
-    cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(5) NOT NULL DEFAULT 'ru'")
-    cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS notification_sound VARCHAR(16) NOT NULL DEFAULT 'tone1'")
+    if not _preferences_schema_ready:
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(5) NOT NULL DEFAULT 'ru'")
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS notification_sound VARCHAR(16) NOT NULL DEFAULT 'tone1'")
+        conn.commit()
+        _preferences_schema_ready = True
 
     if request.method == 'POST':
         data = request.get_json(silent=True) or {}
