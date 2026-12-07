@@ -466,37 +466,53 @@ def go_offline():
 
 @app.route('/api/search')
 def api_search_users():
+    """Global people search: search every account, not just existing conversations."""
     current_user = session.get('user')
     if not current_user:
         return jsonify({"users": []}), 401
+
     query = request.args.get('q', '').strip()
     if not query:
         return jsonify({"users": []})
+    query = query[:64]
+    pattern = f"%{query}%"
+
     conn = get_db_connection()
-    cur = conn.cursor()
-    cur.execute("""
-        SELECT u.id, u.username, u.name, u.status, u.avatar_url,
-          EXISTS (
-            SELECT 1 FROM messages m
-            WHERE (m.sender_id = %s AND m.recipient_id = u.id)
-               OR (m.sender_id = u.id AND m.recipient_id = %s)
-          ) AS has_chat
-        FROM users u
-        WHERE u.id != %s
-          AND (u.username ILIKE %s OR u.name ILIKE %s)
-          AND NOT EXISTS (
-            SELECT 1 FROM blocks b
-            WHERE (b.blocker_id = %s AND b.blocked_id = u.id)
-               OR (b.blocker_id = u.id AND b.blocked_id = %s)
-          )
-        ORDER BY has_chat DESC, u.username ASC
-        LIMIT 30
-    """, (current_user['id'], current_user['id'], current_user['id'],
-          f"%{query}%", f"%{query}%", current_user['id'], current_user['id']))
-    users = cur.fetchall()
-    cur.close()
-    conn.close()
-    return jsonify({"users": users})
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT u.id, u.username, u.name, u.status, u.avatar_url,
+                EXISTS (
+                    SELECT 1 FROM messages m
+                    WHERE (m.sender_id = %s AND m.recipient_id = u.id)
+                       OR (m.sender_id = u.id AND m.recipient_id = %s)
+                ) AS has_chat
+            FROM users u
+            WHERE u.id != %s
+              AND (
+                    COALESCE(u.username, '') ILIKE %s
+                 OR COALESCE(u.name, '') ILIKE %s
+              )
+              AND NOT EXISTS (
+                    SELECT 1 FROM blocks b
+                    WHERE (b.blocker_id = %s AND b.blocked_id = u.id)
+                       OR (b.blocker_id = u.id AND b.blocked_id = %s)
+              )
+            ORDER BY
+                CASE WHEN lower(COALESCE(u.username, '')) = lower(%s) THEN 0 ELSE 1 END,
+                has_chat DESC,
+                lower(COALESCE(u.name, '')),
+                lower(COALESCE(u.username, ''))
+            LIMIT 50
+        """, (
+            current_user['id'], current_user['id'], current_user['id'],
+            pattern, pattern, current_user['id'], current_user['id'], query
+        ))
+        users = cur.fetchall()
+        cur.close()
+        return jsonify({"users": users})
+    finally:
+        conn.close()
 
 
 @app.route('/search')
