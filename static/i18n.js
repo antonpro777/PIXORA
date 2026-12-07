@@ -98,6 +98,11 @@
   window.addEventListener("storage",e=>{if(e.key==="interfaceLanguage")apply();});
   document.addEventListener("DOMContentLoaded",()=>{
     apply();
+    fetch("/api/preferences",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(prefs=>{
+      if(!prefs)return;
+      if(aliases[prefs.language]){localStorage.setItem("interfaceLanguage",prefs.language);apply(prefs.language);}
+      if(["tone1","tone2","tone3","tone4","tone5","off"].includes(prefs.sound))localStorage.setItem("notificationSound",prefs.sound);
+    }).catch(()=>{});
     const observer=new MutationObserver(records=>{
       const lang=current();
       records.forEach(record=>{
