@@ -79,7 +79,7 @@
   <script>
     function togglePassword(){const input=document.getElementById('password');input.type=input.type==='password'?'text':'password';}
     const passwordField=document.getElementById('password');
-    const passwordRules={length:v=>v.length>=12,lower:v=>/[a-z]/.test(v),upper:v=>/[A-Z]/.test(v),number:v=>/[0-9]/.test(v),symbol:v=>/[^A-Za-z0-9]/.test(v),latin:v=>/^[\\x00-\\x7F]*$/.test(v)};
+    const passwordRules={length:v=>v.length>=12,lower:v=>/[a-z]/.test(v),upper:v=>/[A-Z]/.test(v),number:v=>/[0-9]/.test(v),symbol:v=>/[^A-Za-z0-9]/.test(v),latin:v=>/^[\x00-\x7F]*$/.test(v)};
     function updatePasswordRules(){const value=passwordField.value;let valid=true;Object.entries(passwordRules).forEach(([name,test])=>{const item=document.querySelector('[data-rule="'+name+'"]');const ok=test(value);item.classList.toggle('valid',ok);if(!ok)valid=false;});passwordField.setCustomValidity(valid?'':'Пароль пока не соответствует требованиям безопасности.');}
     passwordField.addEventListener('input',updatePasswordRules);updatePasswordRules();
   </script>
