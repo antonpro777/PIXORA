@@ -155,6 +155,27 @@ def api_chat_list():
     return jsonify({'chats': chats})
 
 
+@app.route('/api/message_statuses', methods=['GET'])
+def api_message_statuses():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({'error': 'Unauthorized'}), 401
+    recipient_id = request.args.get('recipient_id', type=int)
+    if not recipient_id:
+        return jsonify({'messages': []})
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT id, is_read FROM messages
+        WHERE sender_id = %s AND recipient_id = %s AND is_deleted = FALSE
+        ORDER BY id DESC LIMIT 200
+    """, (current_user['id'], recipient_id))
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+    return jsonify({'messages': [{'id': row['id'], 'is_read': row['is_read']} for row in rows]})
+
+
 @app.route('/unread_count', methods=['GET'])
 def unread_count():
     current_user = session.get('user')
