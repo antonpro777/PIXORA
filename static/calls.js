@@ -17,6 +17,28 @@ async function endMessengerCall(){try{await signal('end');}catch(_){}cleanup();}
 function cleanup(){clearInterval(pollTimer);pollTimer=null;pc?.close();pc=null;local?.getTracks().forEach(t=>t.stop());local=null;remote=null;callId=null;lastId=0;busy=false;caller=false;hide();}
 function toggleCallMute(){const t=local?.getAudioTracks()[0];if(t){t.enabled=!t.enabled;el('callMuteButton').style.opacity=t.enabled?'1':'.45';}}
 function toggleCallVideo(){const t=local?.getVideoTracks()[0];if(t){t.enabled=!t.enabled;el('callVideoButton').style.opacity=t.enabled?'1':'.45';}}
-Object.assign(window,{startMessengerCall,acceptMessengerCall,rejectMessengerCall,endMessengerCall,toggleCallMute,toggleCallVideo});
+
+function openIncomingCallFromNative(id,mode,name){
+if(callId&&callId!==id)cleanup();
+callId=id;callMode=mode==='video'?'video':'audio';caller=false;lastId=0;busy=true;
+show(name||'Входящий звонок',callMode==='video'?'Входящий видеозвонок':'Входящий аудиозвонок');
+el('callAcceptButton').style.display='';
+el('callRejectButton').style.display='';
+el('callMuteButton').style.display='none';
+el('callVideoButton').style.display='none';
+if(typeof window.playAppNotificationSound==='function')window.playAppNotificationSound('call');
+if(navigator.vibrate)navigator.vibrate([180,90,180]);
+}
+async function handleNativeCallAction(id,action,mode,name){
+if(action==='ring'){openIncomingCallFromNative(id,mode,name);return;}
+if(action==='accept'){openIncomingCallFromNative(id,mode,name);await acceptMessengerCall();return;}
+if(action==='decline'){callId=id;callMode=mode==='video'?'video':'audio';caller=false;busy=true;await rejectMessengerCall();}
+}
+window.registerNativePushToken=async function(token){
+if(!token)return;
+try{await fetch('/api/push/register',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});}catch(_){}
+};
+
+Object.assign(window,{startMessengerCall,acceptMessengerCall,rejectMessengerCall,endMessengerCall,toggleCallMute,toggleCallVideo,handleNativeCallAction});
 setInterval(pollIncoming,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollIncoming();});
 })();
