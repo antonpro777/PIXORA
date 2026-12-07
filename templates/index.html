@@ -713,7 +713,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                     {% if msg.file_type == 'image' %}
                                         <img src="{{ msg.file_url }}" style="max-width: 100%; border-radius: 12px; margin-bottom: 5px; display: block;">
                                     {% elif msg.file_type == 'audio' %}
-                                        <div class="audio-message-card"><button type="button" aria-label="Воспроизвести" onclick="toggleAudioCard(this)">▶</button><canvas width="180" height="48"></canvas><small>Голосовое сообщение</small><audio preload="metadata" src="{{ msg.file_url }}"></audio></div>
+                                        <div class="audio-message-card"><button type="button" aria-label="Воспроизвести" onclick="toggleAudioCard(this)">▶</button><canvas width="180" height="48"></canvas><small>Прикреплённый файл · голосовое</small><audio preload="metadata" src="{{ msg.file_url }}"></audio></div>
                                     {% elif msg.file_type == 'video' %}
                                         <video class="message-video-circle" controls playsinline preload="metadata" src="{{ msg.file_url }}"></video>
                                     {% else %}
@@ -967,6 +967,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             document.body.setAttribute('data-theme', savedTheme);
             applySavedWallpaper();
             updateComposerState();
+            paintAudioMessageWaves();
 
             const box = document.getElementById('messagesBox');
             if (box) {
@@ -1186,7 +1187,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                         if (msg.file_type === 'image') {
                                             const img=document.createElement('img'); img.src=msg.file_url; img.style.maxWidth='100%'; img.style.borderRadius='12px'; img.style.display='block'; msgDiv.appendChild(img);
                                         } else if (msg.file_type === 'audio') {
-                                            const card=document.createElement('div');card.className='audio-message-card';const play=document.createElement('button');play.type='button';play.textContent='▶';play.setAttribute('aria-label','Воспроизвести');play.onclick=()=>toggleAudioCard(play);const wave=document.createElement('canvas');wave.width=180;wave.height=48;const label=document.createElement('small');label.textContent='Голосовое сообщение';const audio=document.createElement('audio');audio.preload='metadata';audio.src=msg.file_url;card.append(play,wave,label,audio);msgDiv.appendChild(card);
+                                            const card=document.createElement('div');card.className='audio-message-card';const play=document.createElement('button');play.type='button';play.textContent='▶';play.setAttribute('aria-label','Воспроизвести');play.onclick=()=>toggleAudioCard(play);const wave=document.createElement('canvas');wave.width=180;wave.height=48;const label=document.createElement('small');label.textContent='Прикреплённый файл · голосовое';const audio=document.createElement('audio');audio.preload='metadata';audio.src=msg.file_url;card.append(play,wave,label,audio);msgDiv.appendChild(card);
                                         } else if (msg.file_type === 'video') {
                                             const video=document.createElement('video'); video.className='message-video-circle'; video.controls=true; video.playsInline=true; video.preload='metadata'; video.src=msg.file_url; msgDiv.appendChild(video);
                                         } else {
