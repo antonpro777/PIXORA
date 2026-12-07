@@ -104,6 +104,57 @@ def index():
         is_blocked=is_blocked
     )
 
+@app.route('/api/chat_list', methods=['GET'])
+def api_chat_list():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({'error': 'Unauthorized'}), 401
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT DISTINCT u.id, u.username, u.name, u.status, u.avatar_url, u.last_active,
+            (SELECT COUNT(*) FROM messages unread
+             WHERE unread.sender_id = u.id AND unread.recipient_id = %s
+               AND unread.is_read = FALSE AND unread.is_deleted = FALSE) AS unread_count,
+            (SELECT last.content FROM messages last
+             WHERE (last.sender_id = u.id AND last.recipient_id = %s)
+                OR (last.sender_id = %s AND last.recipient_id = u.id)
+             ORDER BY last.id DESC LIMIT 1) AS last_message,
+            (SELECT last.id FROM messages last
+             WHERE (last.sender_id = u.id AND last.recipient_id = %s)
+                OR (last.sender_id = %s AND last.recipient_id = u.id)
+             ORDER BY last.id DESC LIMIT 1) AS last_message_id
+        FROM users u
+        JOIN messages m ON (u.id = m.sender_id OR u.id = m.recipient_id)
+        WHERE (m.sender_id = %s OR m.recipient_id = %s) AND u.id != %s
+          AND u.id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = %s)
+          AND %s NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = u.id)
+        ORDER BY last_message_id DESC NULLS LAST
+    """, (current_user['id'], current_user['id'], current_user['id'],
+          current_user['id'], current_user['id'], current_user['id'],
+          current_user['id'], current_user['id'], current_user['id'], current_user['id']))
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+
+    chats = []
+    for row in rows:
+        last_active = row.get('last_active')
+        chats.append({
+            'id': row['id'],
+            'username': row['username'],
+            'name': row['name'],
+            'status': row['status'],
+            'avatar_url': row.get('avatar_url') or '',
+            'last_active': last_active.isoformat() if last_active else None,
+            'unread_count': int(row.get('unread_count') or 0),
+            'last_message': row.get('last_message') or '',
+            'last_message_id': row.get('last_message_id')
+        })
+    return jsonify({'chats': chats})
+
+
 @app.route('/unread_count', methods=['GET'])
 def unread_count():
     current_user = session.get('user')
