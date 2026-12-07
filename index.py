@@ -1151,8 +1151,13 @@ def send_message():
         except Exception as e:
             print(f"Ошибка загрузки файла в Supabase: {e}")
 
-        if file_ext in ['png', 'jpg', 'jpeg', 'gif']:
+        mime_type = (file.content_type or '').lower()
+        if file_ext in ['png', 'jpg', 'jpeg', 'gif', 'webp'] or mime_type.startswith('image/'):
             file_type = 'image'
+        elif mime_type.startswith('audio/') or file_ext in ['mp3', 'wav', 'm4a', 'ogg', 'aac']:
+            file_type = 'audio'
+        elif mime_type.startswith('video/') or file_ext in ['mp4', 'mov', 'm4v', 'avi']:
+            file_type = 'video'
         else:
             file_type = 'document'
 
