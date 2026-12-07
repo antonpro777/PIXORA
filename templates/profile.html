@@ -137,21 +137,6 @@ body{min-height:100%!important;height:100%!important;padding:0!important;margin:
             </div>
 
         </section>
-        {% if profile_gifts %}
-        <section class="profile-collectibles">
-          <div class="collectible-head"><h2>Коллекция подарков</h2><span>{{ profile_gifts|length }} экземпляров</span></div>
-          <div class="collectible-grid">
-            {% for gift in profile_gifts %}
-            <article class="collectible-card" style="--gift-accent:{{ gift.accent or '#8174ff' }};background:{{ gift.background_css or gift.background or 'var(--panel)' }};">
-              <span>{{ gift.emoji or '🎁' }}</span>
-              <b>{{ gift.title }}</b>
-              <small>{{ gift.rarity }}</small>
-              {% if gift.listed_price %}<em>На продаже · {{ gift.listed_price }} GUN</em>{% endif %}
-            </article>
-            {% endfor %}
-          </div>
-        </section>
-        {% endif %}
     </main>
     <script>
       (() => {
