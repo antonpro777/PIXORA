@@ -1117,7 +1117,7 @@ def register():
             password_error = "Добавь хотя бы одну заглавную латинскую букву (A–Z)."
         elif not re.search(r"[0-9]", password):
             password_error = "Добавь хотя бы одну цифру (0–9)."
-        elif not re.search(r"[^A-Za-z0-9]", password):
+        elif not re.search(r"[^A-Za-z0-9\\s]", password):
             password_error = "Добавь хотя бы один специальный символ, например !, @, # или _."
         if password_error:
             return render_template('register.html', error=password_error), 400
