@@ -555,6 +555,8 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
 }
 
 /* Compact composer, voice notes and call controls */
+.messenger-container,.chat-area{height:100dvh;min-height:0}.messages-box{min-height:0}.chat-input-box{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+@media(max-width:768px){.messenger-container,.sidebar,.chat-area{height:100dvh;min-height:0}.chat-area{inset:0}.messages-box{overscroll-behavior:contain}}
 .chat-header-actions{position:relative}
 .chat-more-wrap{position:relative}
 .chat-more-menu{display:none;position:absolute;right:0;top:calc(100% + 8px);min-width:190px;padding:7px;border:1px solid var(--sidebar-border);border-radius:15px;background:var(--header-bg);box-shadow:0 16px 42px rgba(0,0,0,.2);z-index:80}
@@ -1023,7 +1025,12 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         let knownUnreadByUser = {};
         let chatListInitialized = false;
         if(activeChatId){fetch('/mark_read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sender_id:activeChatId})}).catch(()=>{});}
+        let chatListPointerActive = false;
+        const chatListNode = document.getElementById('userList');
+        chatListNode?.addEventListener('pointerdown',()=>{chatListPointerActive=true;});
+        window.addEventListener('pointerup',()=>{setTimeout(()=>{chatListPointerActive=false;},350);});
         async function refreshChatList() {
+            if(chatListPointerActive)return;
             try {
                 const response=await fetch('/api/chat_list',{headers:{'Accept':'application/json'},cache:'no-store'});
                 if(!response.ok)return;
@@ -1070,7 +1077,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             }catch(error){console.debug('Не удалось обновить список чатов',error);}
         }
         refreshChatList();
-        setInterval(refreshChatList,2000);
+        setInterval(refreshChatList,3500);
 
         function checkUnreadNotifications() {
             fetch('/unread_count')
@@ -1169,7 +1176,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                         if (msg.file_type === 'image') {
                                             const img=document.createElement('img'); img.src=msg.file_url; img.style.maxWidth='100%'; img.style.borderRadius='12px'; img.style.display='block'; msgDiv.appendChild(img);
                                         } else if (msg.file_type === 'audio') {
-                                            const audio=document.createElement('audio'); audio.controls=true; audio.preload='metadata'; audio.src=msg.file_url; msgDiv.appendChild(audio);
+                                            const card=document.createElement('div');card.className='audio-message-card';const play=document.createElement('button');play.type='button';play.textContent='▶';play.setAttribute('aria-label','Воспроизвести');play.onclick=()=>toggleAudioCard(play);const wave=document.createElement('canvas');wave.width=180;wave.height=48;const label=document.createElement('small');label.textContent='Голосовое сообщение';const audio=document.createElement('audio');audio.preload='metadata';audio.src=msg.file_url;card.append(play,wave,label,audio);msgDiv.appendChild(card);
                                         } else if (msg.file_type === 'video') {
                                             const video=document.createElement('video'); video.className='message-video-circle'; video.controls=true; video.playsInline=true; video.preload='metadata'; video.src=msg.file_url; msgDiv.appendChild(video);
                                         } else {
