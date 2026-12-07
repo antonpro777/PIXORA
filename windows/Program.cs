@@ -5,7 +5,6 @@ using System.Text.Json;
 using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
-using Microsoft.Toolkit.Uwp.Notifications;
 
 namespace Pixora.Windows;
 
@@ -22,18 +21,6 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         SetCurrentProcessExplicitAppUserModelID(AppId);
         EnsureStartMenuShortcut();
-
-        ToastNotificationManagerCompat.OnActivated += toastArgs =>
-        {
-            var values = ToastArguments.Parse(toastArgs.Argument);
-            if (values.TryGetValue("action", out var action) && action == "reply" &&
-                values.TryGetValue("recipientId", out var recipientId))
-            {
-                var name = values.TryGetValue("senderName", out var senderName) ? senderName : "mengboost";
-                foreach (Form form in Application.OpenForms)
-                    form.BeginInvoke(new Action(() => Window?.OpenChat(recipientId, name)));
-            }
-        };
 
         using var mutex = new Mutex(true, "Local\\mengboost.Desktop.SingleInstance", out var created);
         if (!created) return;
@@ -288,29 +275,22 @@ internal sealed class PixoraWindow : Form
 
     private async Task ShowMessageToast(string senderId, string senderName, string message, string avatarUrl)
     {
-        string? avatarPath = null;
+        Image? avatar = null;
         if (Uri.TryCreate(avatarUrl, UriKind.Absolute, out var avatarUri) && avatarUri.Scheme == Uri.UriSchemeHttps)
         {
             try
             {
                 var bytes = await http.GetByteArrayAsync(avatarUri);
-                avatarPath = Path.Combine(dataFolder, "avatar-" + senderId + ".png");
-                await File.WriteAllBytesAsync(avatarPath, bytes);
+                using var stream = new MemoryStream(bytes);
+                using var source = Image.FromStream(stream);
+                avatar = new Bitmap(source);
             }
             catch { }
         }
-        var toast = new ToastContentBuilder()
-            .AddText(senderName)
-            .AddText(message.Length > 180 ? message[..180] + "…" : message)
-            .AddButton(new ToastButton()
-                .SetContent("Ответить")
-                .AddArgument("action", "reply")
-                .AddArgument("recipientId", senderId)
-                .AddArgument("senderName", senderName));
-        if (avatarPath is not null)
-            toast.AddAppLogoOverride(new Uri(avatarPath), ToastGenericAppLogoCrop.Circle);
-        toast.Show();
+        var popup = new DesktopToastWindow(senderName, message, avatar, () => OpenChat(senderId, senderName));
+        popup.Show();
     }
+
 
     public void OpenChat(string recipientId, string senderName)
     {
@@ -382,5 +362,153 @@ internal sealed class PixoraWindow : Form
         tray.Visible = false;
         tray.Dispose();
         base.OnFormClosed(e);
+    }
+}
+
+
+internal sealed class DesktopToastWindow : Form
+{
+    private readonly System.Windows.Forms.Timer lifetime = new() { Interval = 7800 };
+    private readonly Image? avatar;
+    private readonly Action reply;
+    private bool closing;
+
+    public DesktopToastWindow(string sender, string message, Image? avatarImage, Action onReply)
+    {
+        avatar = avatarImage;
+        reply = onReply;
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        TopMost = true;
+        StartPosition = FormStartPosition.Manual;
+        ClientSize = new Size(390, 132);
+        BackColor = Color.FromArgb(23, 29, 51);
+        DoubleBuffered = true;
+
+        var avatarBox = new PictureBox
+        {
+            Location = new Point(17, 25),
+            Size = new Size(54, 54),
+            SizeMode = PictureBoxSizeMode.Zoom,
+            BackColor = Color.FromArgb(65, 74, 116),
+            Image = avatar ?? MakeFallbackAvatar()
+        };
+        using (var circle = new GraphicsPath())
+        {
+            circle.AddEllipse(0, 0, 54, 54);
+            avatarBox.Region = new Region(circle);
+        }
+
+        var name = new Label
+        {
+            Text = sender,
+            Location = new Point(84, 17),
+            Size = new Size(265, 23),
+            ForeColor = Color.White,
+            Font = new Font("Segoe UI", 10, FontStyle.Bold),
+            AutoEllipsis = true
+        };
+        var preview = new Label
+        {
+            Text = message.Length > 100 ? message[..100] + "…" : message,
+            Location = new Point(84, 43),
+            Size = new Size(285, 34),
+            ForeColor = Color.FromArgb(190, 201, 224),
+            Font = new Font("Segoe UI", 9, FontStyle.Regular),
+            AutoEllipsis = true
+        };
+        var answer = new Button
+        {
+            Text = "Ответить",
+            Location = new Point(265, 86),
+            Size = new Size(105, 31),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(105, 98, 245),
+            ForeColor = Color.White,
+            Font = new Font("Segoe UI", 9, FontStyle.Bold),
+            Cursor = Cursors.Hand
+        };
+        answer.FlatAppearance.BorderSize = 0;
+        answer.Click += (_, _) => ActivateReply();
+
+        var close = new Label
+        {
+            Text = "×",
+            Location = new Point(360, 5),
+            Size = new Size(22, 22),
+            ForeColor = Color.FromArgb(145, 157, 190),
+            Font = new Font("Segoe UI", 15, FontStyle.Regular),
+            TextAlign = ContentAlignment.MiddleCenter,
+            Cursor = Cursors.Hand
+        };
+        close.Click += (_, _) => ClosePopup();
+
+        Controls.Add(avatarBox);
+        Controls.Add(name);
+        Controls.Add(preview);
+        Controls.Add(answer);
+        Controls.Add(close);
+        foreach (Control control in Controls)
+            if (control != answer && control != close) control.Click += (_, _) => ActivateReply();
+
+        lifetime.Tick += (_, _) => ClosePopup();
+        Shown += (_, _) =>
+        {
+            var area = Screen.FromPoint(Cursor.Position).WorkingArea;
+            Location = new Point(area.Right - Width - 18, area.Bottom - Height - 18);
+            lifetime.Start();
+        };
+        FormClosed += (_, _) =>
+        {
+            lifetime.Dispose();
+            if (avatar is not null) avatar.Dispose();
+        };
+    }
+
+    private void ActivateReply()
+    {
+        if (closing) return;
+        closing = true;
+        lifetime.Stop();
+        reply();
+        Close();
+    }
+
+    private void ClosePopup()
+    {
+        if (closing) return;
+        closing = true;
+        lifetime.Stop();
+        Close();
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        using var path = new GraphicsPath();
+        var r = 18;
+        path.AddArc(0, 0, r, r, 180, 90);
+        path.AddArc(Width-r-1, 0, r, r, 270, 90);
+        path.AddArc(Width-r-1, Height-r-1, r, r, 0, 90);
+        path.AddArc(0, Height-r-1, r, r, 90, 90);
+        path.CloseFigure();
+        Region = new Region(path);
+        using var pen = new Pen(Color.FromArgb(65, 83, 130), 1);
+        e.Graphics.DrawPath(pen, path);
+    }
+
+    private static Image MakeFallbackAvatar()
+    {
+        var bitmap = new Bitmap(54, 54);
+        using var g = Graphics.FromImage(bitmap);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using var brush = new LinearGradientBrush(new Rectangle(0, 0, 54, 54),
+            Color.FromArgb(122, 105, 255), Color.FromArgb(35, 190, 220), 45f);
+        g.FillEllipse(brush, 0, 0, 54, 54);
+        using var font = new Font("Segoe UI", 23, FontStyle.Bold);
+        using var white = new SolidBrush(Color.White);
+        g.DrawString("m", font, white, 12, 8);
+        return bitmap;
     }
 }
