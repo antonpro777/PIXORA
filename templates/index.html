@@ -571,7 +571,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         <div class="sidebar">
             <div class="chat-panel-heading"><div><strong>Сообщения</strong><span>Ваши диалоги</span></div><span class="online-indicator"></span></div>
 
-            <div class="sidebar-search"><div class="sidebar-search-wrap"><input id="peopleSearch" type="search" placeholder="Люди и чаты..." autocomplete="off" aria-label="Поиск людей и чатов" oninput="searchPeople(this.value)"></div><div class="people-search-results" id="peopleSearchResults"></div></div>
+            <div class="sidebar-search"><div class="sidebar-search-wrap"><input id="peopleSearch" type="search" placeholder="Поиск пользователей..." autocomplete="off" aria-label="Глобальный поиск пользователей" onfocus="searchPeople(this.value)" oninput="searchPeople(this.value)"></div><div class="people-search-results" id="peopleSearchResults"></div></div>
             <div class="list-heading"><span>ЧАТЫ</span><span>mengboost</span></div>
             <div class="user-list" id="userList">
                 {% for user in users %}
@@ -597,7 +597,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                     </a>
                 {% else %}
                     <div style="padding: 20px; text-align: center; color: gray; font-size: 14px;">
-                        У вас пока нет активных чатов.<br>Нажмите значок поиска слева, чтобы найти людей.
+                        У вас пока нет активных чатов.
                     </div>
                 {% endfor %}
             </div>
@@ -722,7 +722,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                 {% endif %}
             {% else %}
                 <div class="no-chat-selected">
-                    Выберите чат слева или найдите пользователя через поиск
+                    Выберите чат слева или откройте список пользователей через поиск
                 </div>
             {% endif %}
         </div>
@@ -775,26 +775,19 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             const panel = document.getElementById('peopleSearchResults');
             if (!panel) return;
 
-            // This field searches the complete users table. It must not filter the chat list.
             clearTimeout(peopleSearchTimer);
-            if (!q) {
-                panel.classList.remove('open');
-                panel.replaceChildren();
-                return;
-            }
-
             const requestId = ++peopleSearchRequest;
             peopleSearchTimer = setTimeout(async () => {
                 panel.replaceChildren();
                 const loading = document.createElement('div');
                 loading.className = 'people-result-tag';
                 loading.style.padding = '12px';
-                loading.textContent = 'Поиск пользователей…';
+                loading.textContent = q ? 'Ищем пользователей…' : 'Загружаем пользователей…';
                 panel.appendChild(loading);
                 panel.classList.add('open');
 
                 try {
-                    const response = await fetch('/api/search?q=' + encodeURIComponent(q), {
+                    const response = await fetch('/api/search' + (q ? '?q=' + encodeURIComponent(q) : ''), {
                         headers: {'Accept':'application/json'},
                         cache: 'no-store'
                     });
@@ -806,7 +799,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                     const heading = document.createElement('div');
                     heading.className = 'people-result-tag';
                     heading.style.cssText = 'padding:8px 10px 6px;font-weight:800;letter-spacing:.08em';
-                    heading.textContent = 'ПОЛЬЗОВАТЕЛИ МЕССЕНДЖЕРА';
+                    heading.textContent = q ? 'НАЙДЕННЫЕ ПОЛЬЗОВАТЕЛИ' : 'ПОЛЬЗОВАТЕЛИ МЕССЕНДЖЕРА';
                     panel.appendChild(heading);
 
                     (data.users || []).forEach(user => {
@@ -839,7 +832,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                         const empty = document.createElement('div');
                         empty.className = 'people-result-tag';
                         empty.style.padding = '12px';
-                        empty.textContent = 'Пользователи не найдены';
+                        empty.textContent = q ? 'Совпадений не найдено' : 'Пока нет других пользователей';
                         panel.appendChild(empty);
                     }
                     panel.classList.add('open');
@@ -849,11 +842,11 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                     const error = document.createElement('div');
                     error.className = 'people-result-tag';
                     error.style.padding = '12px';
-                    error.textContent = 'Не удалось выполнить поиск. Попробуйте ещё раз.';
+                    error.textContent = 'Не удалось загрузить пользователей. Попробуйте ещё раз.';
                     panel.appendChild(error);
                     panel.classList.add('open');
                 }
-            }, 180);
+            }, q ? 120 : 0);
         }
 
         function openAppWindow(url, title) {
@@ -1000,7 +993,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                     else presence.textContent='не в сети';
                     bottom.append(preview,presence);copy.append(top,bottom);link.append(avatarWrap,copy);fragment.appendChild(link);
                 });
-                if(!chats.length){const empty=document.createElement('div');empty.style.cssText='padding:20px;text-align:center;color:var(--text-color);opacity:.55;font-size:13px';empty.textContent='Пока нет чатов. Найди человека через поиск.';fragment.appendChild(empty);}
+                if(!chats.length){const empty=document.createElement('div');empty.style.cssText='padding:20px;text-align:center;color:var(--text-color);opacity:.55;font-size:13px';empty.textContent='Пока нет активных чатов.';fragment.appendChild(empty);}
                 chatListInitialized = true;
                 const oldScroll=list.scrollTop;
                 list.replaceChildren(fragment);
