@@ -31,7 +31,7 @@ internal static class Program
             {
                 var name = values.TryGetValue("senderName", out var senderName) ? senderName : "mengboost";
                 foreach (Form form in Application.OpenForms)
-                    form.BeginInvoke(() => Window?.OpenChat(recipientId, name));
+                    form.BeginInvoke(new Action(() => Window?.OpenChat(recipientId, name)));
             }
         };
 
@@ -253,7 +253,7 @@ internal sealed class PixoraWindow : Form
           if (!response.ok) return;
           const data = await response.json();
           for (const item of (data.notifications || [])) {
-            window.chrome.webview.postMessage(JSON.stringify({type:'message', item}));
+            window.chrome.webview.postMessage({type:'message', item});
             since = String(Math.max(Number(since || 0), Number(item.id || 0)));
           }
           localStorage.setItem(key, since);
