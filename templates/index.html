@@ -292,26 +292,6 @@
             transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease;
         }
         .modal.open .modal-content{opacity:1;transform:translateY(0) scale(1)}
-#snakeModal .modal-content{will-change:transform,opacity}
-#snakeCanvas{box-shadow:0 10px 28px rgba(0,0,0,.22);transition:box-shadow .2s ease}
-#snakeModal.open #snakeCanvas{box-shadow:0 14px 38px rgba(65,115,255,.2)}
-        canvas {
-            background: #111;
-            display: block;
-            margin: 10px auto;
-            border-radius: 6px;
-        }
-        .close-game {
-            background: #ff4d4d;
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            margin-top: 10px;
-            font-weight: 500;
-        }
-
         @media (max-width: 768px) {
             .messenger-container {
                 position: relative;
@@ -464,7 +444,7 @@ body{background:var(--bg-color);color:var(--text-color)}
 /* New three-column layout: icon rail / conversations / active chat */
 .messenger-container{display:flex;min-width:0}
 .app-rail{width:72px;flex:0 0 72px;height:100vh;padding:17px 10px;display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--sidebar-bg);border-right:1px solid var(--sidebar-border);z-index:8}
-.rail-logo{width:46px;height:46px;display:grid;place-items:center;margin-bottom:15px;border-radius:16px;background:linear-gradient(135deg,#776bff,#28b9d5);color:#fff!important;font-size:22px;font-weight:900;box-shadow:0 8px 22px rgba(108,99,255,.25)}
+.rail-logo{width:46px;height:46px;display:grid;place-items:center;margin-bottom:15px;border-radius:16px;background:linear-gradient(135deg,#776bff,#28b9d5);color:#fff!important;font-size:22px;font-weight:900;text-decoration:none!important;box-shadow:0 8px 22px rgba(108,99,255,.25)}.rail-logo::before,.rail-logo::after{content:none!important;display:none!important}
 .rail-link{width:46px;height:46px;display:grid;place-items:center;border:0;border-radius:15px;background:transparent;color:var(--text-color)!important;cursor:pointer;transition:background .18s,transform .18s}
 .rail-link:hover{background:var(--accent-soft);transform:translateY(-1px)}
 .rail-link svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -579,12 +559,9 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
     <div class="messenger-container">
         <!-- Постоянная компактная навигация -->
         <nav class="app-rail" aria-label="Навигация">
-            <span id="userBalance" hidden>{{ current_user.balance }}</span>
             <a class="rail-logo" href="{{ url_for('index') }}" title="mengboost" aria-label="mengboost">M</a>
             <a class="rail-link" href="{{ url_for('view_profile', user_id=current_user.id) }}" data-modal-url="{{ url_for('view_profile', user_id=current_user.id) }}" title="Мой профиль" aria-label="Мой профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6.3 8-6.3s7.2 2.1 8 6.3"/></svg></a>
             <a class="rail-link" href="{{ url_for('settings') }}" data-modal-url="{{ url_for('settings') }}" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.8 3.1-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3.6l-.2-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.8-3.1 1.1-.9a7.4 7.4 0 0 1 0-2l-1.1-.9 1.8-3.1 1.4.5a7.8 7.8 0 0 1 1.7-1l.2-1.5h3.6l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.8 3.1-1.1.9a7.4 7.4 0 0 1 0 2Z"/></svg></a>
-            <a class="rail-link" href="{{ url_for('shop') }}" data-modal-url="{{ url_for('shop') }}" title="Подарки" aria-label="Подарки"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg></a>
-            <button class="rail-link" type="button" onclick="openSnakeGame()" title="Игра" aria-label="Игра"><svg viewBox="0 0 24 24"><path d="M7 9h10a4 4 0 0 1 3.8 5l-.8 3a2 2 0 0 1-3.2 1l-2.3-2H9.5l-2.3 2a2 2 0 0 1-3.2-1l-.8-3A4 4 0 0 1 7 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></button>
             <span class="rail-spacer"></span>
             <a class="rail-link rail-logout" href="{{ url_for('logout') }}" title="Выйти" aria-label="Выйти"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></a>
         </nav>
@@ -699,7 +676,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                 <div style="font-size: 10px; text-align: right; margin-top: 2px; color: {% if msg.is_read %}#0088cc{% else %}gray{% endif %};">
                                     {% if msg.sender_id == current_user.id %}
                                         <span onclick="deleteMessage({{ msg.id }})" style="cursor: pointer; margin-right: 5px;" title="Удалить">🗑️</span>
-                                        <span>{% if msg.is_read %}✓✓{% else %}✓{% endif %}</span>
+                                        <span>{% if msg.is_read %}Прочитано{% else %}Отправлено{% endif %}</span>
                                     {% endif %}
                                 </div>
                             {% endif %}
@@ -752,19 +729,29 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         </section>
     </div>
 
-    <!-- Модальное окно игры "Змейка" -->
-    <div class="modal" id="snakeModal" aria-hidden="true">
-        <div class="modal-content">
-            <h3 style="margin-bottom: 5px;">Игра «Змейка»</h3>
-            <p style="font-size: 13px; color: gray; margin-bottom: 10px;">Каждые 10 очков = 1 GUN 🪙</p>
-            <div style="font-size: 15px; font-weight: bold; margin-bottom: 5px;">Очки: <span id="snakeScore">0</span></div>
-            <canvas id="snakeCanvas" width="300" height="300"></canvas>
-            <br>
-            <button class="close-game" onclick="closeSnakeGame()">Закрыть игру</button>
-        </div>
-    </div>
-
     <script>
+
+        function playAppNotificationSound(kind) {
+            const selected=localStorage.getItem('notificationSound')||'tone1';
+            if(selected==='off')return;
+            const AudioCtx=window.AudioContext||window.webkitAudioContext;
+            if(!AudioCtx)return;
+            const patterns={tone1:[740,520],tone2:[520,660,780],tone3:[660,880],tone4:[880,660,990],tone5:[440,392,523]};
+            const seq=patterns[selected]||patterns.tone1;
+            const ctx=new AudioCtx();
+            seq.forEach((freq,i)=>{
+                const start=ctx.currentTime+i*.42;
+                const osc=ctx.createOscillator(),gain=ctx.createGain();
+                osc.type=selected==='tone4'?'triangle':'sine';
+                osc.frequency.setValueAtTime(freq,start);
+                gain.gain.setValueAtTime(.0001,start);
+                gain.gain.exponentialRampToValueAtTime(kind==='incoming'?.075:.045,start+.035);
+                gain.gain.exponentialRampToValueAtTime(.0001,start+(kind==='incoming'?.34:.16));
+                osc.connect(gain);gain.connect(ctx.destination);
+                osc.start(start);osc.stop(start+(kind==='incoming'?.36:.18));
+            });
+            window.setTimeout(()=>ctx.close(),2200);
+        }
 
         let peopleSearchTimer = null;
         function searchPeople(value) {
@@ -1015,6 +1002,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                             }
 
                             messagesBox.appendChild(msgDiv);
+                            if (Number(msg.sender_id) === Number(recipientId)) playAppNotificationSound('incoming');
                             lastMsgId = msg.id;
                         });
 
@@ -1060,11 +1048,14 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                 optimistic.id = 'msg-' + data.id;
                 optimistic.classList.remove('message-pending');
                 optimistic.classList.add('message-confirmed');
+                const delivery=document.createElement('small');delivery.className='message-delivery';delivery.textContent='Отправлено';optimistic.appendChild(delivery);
+                playAppNotificationSound('sent');
                 /* lastMsgId advances when the polling response confirms this message */
               })
               .catch(() => {
                 optimistic.classList.add('message-failed');
                 optimistic.title = 'Не отправлено';
+                const failed=document.createElement('small');failed.className='message-delivery';failed.textContent='Не отправлено';optimistic.appendChild(failed);
                 input.value = content;
               })
               .finally(() => { if (submit) submit.disabled = false; });
@@ -1087,129 +1078,6 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                 }
             });
         }
-
-        let snakeInterval = null;
-        const canvas = document.getElementById('snakeCanvas');
-        const ctx = canvas.getContext('2d');
-        let grid = 15;
-        let count = 0;
-        let score = 0;
-
-        let snake = { x: 150, y: 150, dx: grid, dy: 0, cells: [], maxCells: 4 };
-        let apple = { x: 90, y: 90 };
-
-        function getRandomInt(min, max) {
-            return Math.floor(Math.random() * (max - min)) + min;
-        }
-
-        function openSnakeGame() {
-            const modal=document.getElementById('snakeModal');
-            if(modal.classList.contains('open'))return;
-            modal.classList.add('open');
-            modal.setAttribute('aria-hidden','false');
-            resetGame();
-            cancelAnimationFrame(snakeInterval);
-            snakeInterval = requestAnimationFrame(gameLoop);
-        }
-
-        function closeSnakeGame() {
-            const modal=document.getElementById('snakeModal');
-            modal.classList.remove('open');
-            modal.setAttribute('aria-hidden','true');
-            cancelAnimationFrame(snakeInterval);
-            if (score > 0) {
-                saveScore(score);
-            }
-        }
-
-        function resetGame() {
-            score = 0;
-            document.getElementById('snakeScore').textContent = score;
-            snake.x = 150;
-            snake.y = 150;
-            snake.cells = [];
-            snake.maxCells = 4;
-            snake.dx = grid;
-            snake.dy = 0;
-            apple.x = getRandomInt(0, 20) * grid;
-            apple.y = getRandomInt(0, 20) * grid;
-        }
-
-        function gameLoop() {
-            snakeInterval = requestAnimationFrame(gameLoop);
-
-            if (++count < 12) { return; }
-            count = 0;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            snake.x += snake.dx;
-            snake.y += snake.dy;
-
-            if (snake.x < 0) { snake.x = canvas.width - grid; }
-            else if (snake.x >= canvas.width) { snake.x = 0; }
-            if (snake.y < 0) { snake.y = canvas.height - grid; }
-            else if (snake.y >= canvas.height) { snake.y = 0; }
-
-            snake.cells.unshift({x: snake.x, y: snake.y});
-
-            if (snake.cells.length > snake.maxCells) {
-                snake.cells.pop();
-            }
-
-            ctx.fillStyle = 'red';
-            ctx.fillRect(apple.x, apple.y, grid-1, grid-1);
-
-            ctx.fillStyle = '#0088cc';
-            snake.cells.forEach(function(cell, index) {
-                ctx.fillRect(cell.x, cell.y, grid-1, grid-1);
-
-                if (cell.x === apple.x && cell.y === apple.y) {
-                    snake.maxCells++;
-                    score += 5;
-                    document.getElementById('snakeScore').textContent = score;
-                    apple.x = getRandomInt(0, 20) * grid;
-                    apple.y = getRandomInt(0, 20) * grid;
-                }
-
-                for (let i = index + 1; i < snake.cells.length; i++) {
-                    if (cell.x === snake.cells[i].x && cell.y === snake.cells[i].y) {
-                        saveScore(score);
-                        resetGame();
-                    }
-                }
-            });
-        }
-
-        function saveScore(finalScore) {
-            if (finalScore <= 0) return;
-            fetch('/earn_gon', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ score: finalScore })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success && data.earned > 0) {
-                    document.getElementById('userBalance').textContent = data.new_balance;
-                    alert(`Игра окончена! Вы заработали ${data.earned} GUN (Ваш счет: ${finalScore})`);
-                    score = 0; 
-                }
-            });
-        }
-
-        document.addEventListener('keydown', function(e) {
-            if (!document.getElementById('snakeModal').classList.contains('open')) return;
-
-            if (e.key === 'ArrowLeft' && snake.dx === 0) {
-                snake.dx = -grid; snake.dy = 0;
-            } else if (e.key === 'ArrowUp' && snake.dy === 0) {
-                snake.dy = -grid; snake.dx = 0;
-            } else if (e.key === 'ArrowRight' && snake.dx === 0) {
-                snake.dx = grid; snake.dy = 0;
-            } else if (e.key === 'ArrowDown' && snake.dy === 0) {
-                snake.dy = grid; snake.dx = 0;
-            }
-        });
 
         setInterval(() => {
             if (document.visibilityState === 'visible') {
