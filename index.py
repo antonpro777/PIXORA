@@ -206,6 +206,50 @@ def api_chat_list():
     return jsonify({'chats': chats})
 
 
+
+@app.route('/api/desktop_notifications', methods=['GET'])
+def api_desktop_notifications():
+    """Unread message feed for the signed-in desktop client; session cookie is required."""
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({'error': 'Unauthorized'}), 401
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        if request.args.get('baseline') == '1':
+            cur.execute("SELECT COALESCE(MAX(id), 0) AS last_id FROM messages WHERE recipient_id=%s",
+                        (current_user['id'],))
+            row = cur.fetchone() or {}
+            return jsonify({'user_id': current_user['id'], 'last_id': int(row.get('last_id') or 0), 'notifications': []})
+        since_id = max(0, request.args.get('since_id', 0, type=int))
+        cur.execute("""
+            SELECT m.id, m.content, m.file_type, m.file_url, m.created_at,
+                   u.id AS sender_id, u.username, u.name, u.avatar_url
+            FROM messages m
+            JOIN users u ON u.id=m.sender_id
+            WHERE m.recipient_id=%s AND m.id>%s
+              AND m.is_read=FALSE AND m.is_deleted=FALSE
+            ORDER BY m.id ASC LIMIT 40
+        """, (current_user['id'], since_id))
+        rows = cur.fetchall()
+        notifications = []
+        for row in rows:
+            created = row.get('created_at')
+            notifications.append({
+                'id': int(row['id']),
+                'sender_id': int(row['sender_id']),
+                'username': row.get('username') or '',
+                'name': row.get('name') or row.get('username') or 'Новое сообщение',
+                'avatar_url': row.get('avatar_url') or '',
+                'content': row.get('content') or '',
+                'file_type': row.get('file_type') or 'text',
+                'file_url': row.get('file_url') or '',
+                'created_at': created.isoformat() if created else None
+            })
+        return jsonify({'user_id': current_user['id'], 'notifications': notifications})
+    finally:
+        conn.close()
+
 @app.route('/api/message_statuses', methods=['GET'])
 def api_message_statuses():
     current_user = session.get('user')
