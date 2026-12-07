@@ -8,7 +8,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="PIXORA"
+        android:label="mengboost"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:supportsRtl="true">
