@@ -199,7 +199,7 @@ class MainActivity : ComponentActivity() {
             val app = FirebaseApp.getApps(this).firstOrNull()
                 ?: FirebaseApp.initializeApp(this, options)
                 ?: return
-            FirebaseMessaging.getInstance(app).token.addOnSuccessListener { token ->
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
                 nativePushToken = token
                 registerPushTokenInWeb()
             }
