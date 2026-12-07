@@ -774,6 +774,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         </div>
     </div>
 
+    <div class="call-overlay" id="callOverlay" aria-hidden="true"><section class="call-window" role="dialog" aria-modal="true" aria-label="Звонок"><div style="text-align:center"><strong id="callTitle">Звонок</strong><div id="callStatus" style="opacity:.7;margin-top:7px;font-size:13px">Подключение…</div></div><div class="call-video-stage" id="callVideoStage"><div id="callAvatar" style="font-size:54px">◉</div><video id="callRemoteVideo" class="call-remote-video" autoplay playsinline></video><video id="callLocalVideo" class="call-local-video" autoplay muted playsinline></video></div><audio id="callRemoteAudio" autoplay></audio><div class="call-controls"><button type="button" id="callMuteButton" onclick="toggleCallMute()">🎙</button><button type="button" id="callVideoButton" onclick="toggleCallVideo()">▣</button><button type="button" class="call-end" onclick="endMessengerCall()">☎</button><button type="button" id="callAcceptButton" onclick="acceptMessengerCall()" style="display:none;background:#27a879">✓</button><button type="button" id="callRejectButton" onclick="rejectMessengerCall()" style="display:none;background:#e34e69">✕</button></div></section></div>
     <div class="app-window-backdrop" id="appWindow" aria-hidden="true">
         <section class="app-window" id="appWindowPanel" role="dialog" aria-modal="true" aria-label="Окно mengboost">
             <header class="app-window-bar"><span class="app-window-title" id="appWindowTitle">mengboost</span><button type="button" class="app-window-close" onclick="closeAppWindow()" aria-label="Закрыть">×</button></header>
@@ -1329,6 +1330,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             navigator.serviceWorker.register('/sw.js');
         }
     </script>
+    <script src="{{ url_for('static', filename='calls.js') }}"></script>
     <script src="{{ url_for('static', filename='i18n.js') }}"></script>
 </body>
 </html>
