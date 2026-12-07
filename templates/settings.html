@@ -97,6 +97,7 @@ body.in-modal .settings-mark{width:42px;height:42px}
 .theme-check{position:absolute;right:13px;bottom:11px;display:none;width:20px;height:20px;border-radius:50%;background:#7668f5;color:white;font-style:normal;text-align:center;line-height:20px;font-size:12px}
 .theme-option.selected .theme-check{display:block}
 .settings-note{margin-top:22px;color:var(--muted);font-size:11px;line-height:1.5}
+.settings-select-label{display:block;margin-top:16px;font-size:12px;color:var(--muted)}.settings-select{width:100%;min-height:44px;margin-top:8px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg-color);color:var(--ink);font:inherit}.settings-toggle{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--ink);font-size:13px}.settings-toggle input{width:17px;height:17px;accent-color:#7668f5}.settings-test{margin-top:14px;padding:10px 15px;border:0;border-radius:11px;background:linear-gradient(105deg,#7668f5,#36bdce);color:#fff;font-weight:800;cursor:pointer}
 @media(max-width:520px){.settings-card{padding:24px}.settings-card h1{font-size:28px}.theme-preview{height:65px}}
 
     </style>
@@ -116,7 +117,18 @@ body.in-modal .settings-mark{width:42px;height:42px}
                     <button type="button" class="theme-option" data-choice="dark" onclick="setTheme('dark')"><span class="theme-preview dark-preview"></span><b>Тёмная</b><i class="theme-check">✓</i></button>
                 </div>
             </div>
-            <div class="settings-note">Изменения сохраняются автоматически на этом устройстве.</div>
+            <div class="setting-group">
+                <div><strong>Звук уведомлений</strong><span>Выбери один из пяти звуков или полностью отключи звук</span></div>
+                <label class="settings-select-label" for="notificationSound">Мелодия уведомления</label>
+                <select id="notificationSound" class="settings-select" onchange="saveNotificationSound()"><option value="tone1">Звук 1 — Короткий щелчок</option><option value="tone2">Звук 2 — Мягкий сигнал</option><option value="tone3">Звук 3 — Двойной тон</option><option value="tone4">Звук 4 — Стеклянный</option><option value="tone5">Звук 5 — Низкий сигнал</option></select>
+                <label class="settings-toggle"><input type="checkbox" id="muteNotifications" onchange="saveNotificationSound()"><span>Отключить звук уведомлений</span></label>
+                <button type="button" class="settings-test" onclick="previewNotificationSound()">Прослушать</button>
+            </div>
+            <div class="setting-group">
+                <div><strong>Язык интерфейса</strong><span>Выбери язык для будущих локализованных экранов</span></div>
+                <select id="interfaceLanguage" class="settings-select" onchange="saveLanguage()"><option value="ru">Русский</option><option value="en">English</option><option value="zh">中文 — Китайский</option><option value="ko">한국어 — Корейский</option><option value="it">Italiano — Итальянский</option><option value="de">Deutsch — Немецкий</option><option value="ja">日本語 — Японский</option><option value="kk">Қазақша — Казахский</option><option value="be">Беларуская — Белорусский</option><option value="uk">Українська — Украинский</option></select>
+            </div>
+            <div class="settings-note">Настройки сохраняются на этом устройстве. Звук в веб-версии работает, пока страница открыта; системные фоновые уведомления будут настроены отдельно в приложениях.</div>
         </section>
     </main>
     <script>
@@ -128,6 +140,16 @@ body.in-modal .settings-mark{width:42px;height:42px}
       }
       const savedTheme=localStorage.getItem('theme')||'light';
       setTheme(savedTheme);
+      const soundSelect=document.getElementById('notificationSound');
+      const muteToggle=document.getElementById('muteNotifications');
+      const savedSound=localStorage.getItem('notificationSound')||'tone1';
+      soundSelect.value=savedSound==='off'?'tone1':savedSound;
+      muteToggle.checked=savedSound==='off';
+      document.getElementById('interfaceLanguage').value=localStorage.getItem('interfaceLanguage')||'ru';
+      function saveNotificationSound(){localStorage.setItem('notificationSound',muteToggle.checked?'off':soundSelect.value);}
+      function saveLanguage(){localStorage.setItem('interfaceLanguage',document.getElementById('interfaceLanguage').value);}
+      function previewNotificationSound(){if(muteToggle.checked)return;playSettingsTone(soundSelect.value);}
+      function playSettingsTone(kind){const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;const ctx=new AudioCtx();const patterns={tone1:[740,0,520],tone2:[520,660,780],tone3:[660,0,880],tone4:[880,660,990],tone5:[440,392,523]};const seq=patterns[kind]||patterns.tone1;seq.forEach((freq,i)=>{if(!freq)return;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,ctx.currentTime+i*.42);gain.gain.exponentialRampToValueAtTime(.10,ctx.currentTime+i*.42+.04);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*.42+.34);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+i*.42);osc.stop(ctx.currentTime+i*.42+.36);});setTimeout(()=>ctx.close(),2200);}
     </script>
 </body>
 </html>
