@@ -125,7 +125,7 @@ body.in-modal .settings-mark{width:42px;height:42px}
                 <button type="button" class="settings-test" onclick="previewNotificationSound()">Прослушать</button>
             </div>
             <div class="setting-group">
-                <div><strong>Язык интерфейса</strong><span>Выбери язык для будущих локализованных экранов</span></div>
+                <div><strong>Язык интерфейса</strong><span>Выбранный язык применяется ко всему мессенджеру</span></div>
                 <select id="interfaceLanguage" class="settings-select" onchange="saveLanguage()"><option value="ru">Русский</option><option value="en">English</option><option value="zh">中文 — Китайский</option><option value="ko">한국어 — Корейский</option><option value="it">Italiano — Итальянский</option><option value="de">Deutsch — Немецкий</option><option value="ja">日本語 — Японский</option><option value="kk">Қазақша — Казахский</option><option value="be">Беларуская — Белорусский</option><option value="uk">Українська — Украинский</option></select>
             </div>
             <div class="settings-note">Настройки сохраняются на этом устройстве. Звук в веб-версии работает, пока страница открыта; системные фоновые уведомления будут настроены отдельно в приложениях.</div>
@@ -147,9 +147,33 @@ body.in-modal .settings-mark{width:42px;height:42px}
       muteToggle.checked=savedSound==='off';
       document.getElementById('interfaceLanguage').value=localStorage.getItem('interfaceLanguage')||'ru';
       function saveNotificationSound(){localStorage.setItem('notificationSound',muteToggle.checked?'off':soundSelect.value);}
-      function saveLanguage(){localStorage.setItem('interfaceLanguage',document.getElementById('interfaceLanguage').value);}
+      function saveLanguage(){const language=document.getElementById('interfaceLanguage').value;localStorage.setItem('interfaceLanguage',language);window.applyPixoraLanguage?.(language);try{window.parent.applyPixoraLanguage?.(language);}catch(_){}}
       function previewNotificationSound(){if(muteToggle.checked)return;playSettingsTone(soundSelect.value);}
-      function playSettingsTone(kind){const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;const ctx=new AudioCtx();const patterns={tone1:[740,0,520],tone2:[520,660,780],tone3:[660,0,880],tone4:[880,660,990],tone5:[440,392,523]};const seq=patterns[kind]||patterns.tone1;seq.forEach((freq,i)=>{if(!freq)return;const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,ctx.currentTime+i*.42);gain.gain.exponentialRampToValueAtTime(.10,ctx.currentTime+i*.42+.04);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+i*.42+.34);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+i*.42);osc.stop(ctx.currentTime+i*.42+.36);});setTimeout(()=>ctx.close(),2200);}
+      let settingsAudioContext=null;
+      function playSettingsTone(kind){
+        const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+        const ctx=settingsAudioContext||new AudioCtx();settingsAudioContext=ctx;if(ctx.state==='suspended')ctx.resume();
+        const incoming={
+          tone1:[[784,0,.11],[988,.13,.17]],
+          tone2:[[587,0,.32],[784,.10,.34]],
+          tone3:[[659,0,.12],[880,.17,.20]],
+          tone4:[[1046,0,.10],[1318,.12,.22]],
+          tone5:[[523,0,.18],[659,.17,.20]]
+        };
+        const outgoing=[[740,0,.055]];
+        const notes=kind==='sent'?outgoing:(incoming[kind]||incoming.tone1);
+        notes.forEach(([frequency,offset,duration])=>{
+          const start=ctx.currentTime+offset;
+          const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+          osc.type=kind==='tone4'?'sine':'triangle';osc.frequency.setValueAtTime(frequency,start);
+          filter.type='lowpass';filter.frequency.setValueAtTime(2600,start);
+          gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.052,start+.012);
+          gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+          osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
+          osc.start(start);osc.stop(start+duration+.01);
+        });
+      }
     </script>
+    <script src="{{ url_for('static', filename='i18n.js') }}"></script>
 </body>
 </html>
