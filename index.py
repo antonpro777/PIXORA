@@ -115,11 +115,8 @@ def api_preferences():
     global _preferences_schema_ready
     conn = get_db_connection()
     cur = conn.cursor()
-    if not _preferences_schema_ready:
-        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(5) NOT NULL DEFAULT 'ru'")
-        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS notification_sound VARCHAR(16) NOT NULL DEFAULT 'tone1'")
-        conn.commit()
-        _preferences_schema_ready = True
+    # Columns are managed by the Supabase migration, not by the web runtime.
+    _preferences_schema_ready = True
 
     if request.method == 'POST':
         data = request.get_json(silent=True) or {}
@@ -1214,28 +1211,8 @@ def register():
 
 
 def ensure_call_schema(cur):
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS call_sessions (
-            id UUID PRIMARY KEY,
-            caller_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            recipient_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            mode VARCHAR(8) NOT NULL CHECK (mode IN ('audio','video')),
-            status VARCHAR(16) NOT NULL DEFAULT 'ringing',
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-    """)
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS call_signals (
-            id BIGSERIAL PRIMARY KEY,
-            call_id UUID NOT NULL REFERENCES call_sessions(id) ON DELETE CASCADE,
-            sender_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            signal_type VARCHAR(16) NOT NULL,
-            payload JSONB NOT NULL DEFAULT '{}'::jsonb,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-    """)
-    cur.execute("CREATE INDEX IF NOT EXISTS call_signals_call_id_id_idx ON call_signals(call_id, id)")
+    # Call tables are provisioned by the Supabase migration.
+    return None
 
 
 @app.route('/api/calls/start', methods=['POST'])
@@ -1267,13 +1244,13 @@ def api_call_start():
             conn.rollback()
             return jsonify({'error':'Звонок недоступен'}), 403
         cur.execute("""
-            UPDATE call_sessions SET status='ended', updated_at=NOW()
+            UPDATE app_private.call_sessions SET status='ended', updated_at=NOW()
             WHERE status IN ('ringing','active')
               AND (caller_id=%s OR recipient_id=%s OR caller_id=%s OR recipient_id=%s)
         """, (current_user['id'],current_user['id'],recipient_id,recipient_id))
         call_id = str(uuid.uuid4())
         cur.execute("""
-            INSERT INTO call_sessions(id,caller_id,recipient_id,mode)
+            INSERT INTO app_private.call_sessions(id,caller_id,recipient_id,mode)
             VALUES (%s,%s,%s,%s)
         """, (call_id,current_user['id'],recipient_id,mode))
         conn.commit()
@@ -1293,7 +1270,7 @@ def api_call_incoming():
         ensure_call_schema(cur)
         cur.execute("""
             SELECT c.id::text AS id,c.mode,c.caller_id,u.username,u.name,u.avatar_url
-            FROM call_sessions c JOIN users u ON u.id=c.caller_id
+            FROM app_private.call_sessions c JOIN users u ON u.id=c.caller_id
             WHERE c.recipient_id=%s AND c.status='ringing'
               AND c.created_at > NOW() - INTERVAL '90 seconds'
             ORDER BY c.created_at DESC LIMIT 1
@@ -1315,7 +1292,7 @@ def api_call_signal(call_id):
         cur=conn.cursor()
         ensure_call_schema(cur)
         cur.execute("""
-            SELECT caller_id,recipient_id,status FROM call_sessions WHERE id=%s
+            SELECT caller_id,recipient_id,status FROM app_private.call_sessions WHERE id=%s
         """, (call_id,))
         call=cur.fetchone()
         if not call or int(current_user['id']) not in (int(call['caller_id']),int(call['recipient_id'])):
@@ -1329,24 +1306,24 @@ def api_call_signal(call_id):
                 return jsonify({'error':'Invalid signal'}),400
             payload=data.get('payload') or {}
             if kind in ('reject','end'):
-                cur.execute("UPDATE call_sessions SET status=%s,updated_at=NOW() WHERE id=%s",
+                cur.execute("UPDATE app_private.call_sessions SET status=%s,updated_at=NOW() WHERE id=%s",
                             ('rejected' if kind=='reject' else 'ended',call_id))
             elif kind=='accept':
-                cur.execute("UPDATE call_sessions SET status='active',updated_at=NOW() WHERE id=%s AND status='ringing'",(call_id,))
+                cur.execute("UPDATE app_private.call_sessions SET status='active',updated_at=NOW() WHERE id=%s AND status='ringing'",(call_id,))
             cur.execute("""
-                INSERT INTO call_signals(call_id,sender_id,signal_type,payload)
+                INSERT INTO app_private.call_signals(call_id,sender_id,signal_type,payload)
                 VALUES (%s,%s,%s,%s::jsonb)
             """,(call_id,current_user['id'],kind,json.dumps(payload)))
             conn.commit()
             return jsonify({'success':True})
         after=request.args.get('after',0,type=int)
         cur.execute("""
-            SELECT id,signal_type,payload FROM call_signals
+            SELECT id,signal_type,payload FROM app_private.call_signals
             WHERE call_id=%s AND sender_id<>%s AND id>%s
             ORDER BY id ASC LIMIT 100
         """,(call_id,current_user['id'],after))
         signals=[{'id':r['id'],'type':r['signal_type'],'payload':r['payload']} for r in cur.fetchall()]
-        cur.execute("SELECT status FROM call_sessions WHERE id=%s",(call_id,))
+        cur.execute("SELECT status FROM app_private.call_sessions WHERE id=%s",(call_id,))
         status=cur.fetchone()['status']
         conn.commit()
         return jsonify({'signals':signals,'status':status})
@@ -1368,7 +1345,7 @@ def api_call_status(call_id):
         cur=conn.cursor()
         ensure_call_schema(cur)
         cur.execute("""
-            UPDATE call_sessions SET status=%s,updated_at=NOW()
+            UPDATE app_private.call_sessions SET status=%s,updated_at=NOW()
             WHERE id=%s AND (caller_id=%s OR recipient_id=%s)
         """,(status,call_id,current_user['id'],current_user['id']))
         changed=cur.rowcount
