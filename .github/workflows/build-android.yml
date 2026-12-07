@@ -21,6 +21,11 @@ jobs:
           gradle-version: "8.7"
       - name: Build debug APK
         working-directory: android
+        env:
+          FCM_PROJECT_ID: ${{ secrets.FCM_PROJECT_ID }}
+          FCM_APPLICATION_ID: ${{ secrets.FCM_APPLICATION_ID }}
+          FCM_API_KEY: ${{ secrets.FCM_API_KEY }}
+          FCM_SENDER_ID: ${{ secrets.FCM_SENDER_ID }}
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
