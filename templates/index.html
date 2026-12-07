@@ -910,6 +910,16 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             if(send)send.style.display=hasText?'grid':'none';
             if(voice)voice.style.display=hasText?'none':'grid';
         }
+
+        function paintAudioMessageWaves(root=document){
+            root.querySelectorAll('.audio-message-card canvas').forEach(canvas=>{
+                if(canvas.dataset.painted)return;canvas.dataset.painted='1';
+                const ctx=canvas.getContext('2d');if(!ctx)return;
+                const count=28,width=canvas.width/count;
+                for(let i=0;i<count;i++){const value=7+((i*17+Math.floor(i/3)*11)%25);ctx.fillStyle='rgba(129,116,255,.82)';ctx.fillRect(i*width+1,(canvas.height-value)/2,Math.max(2,width-3),value);}
+            });
+        }
+
         function toggleAudioCard(button){
             const card=button.closest('.audio-message-card'),audio=card?.querySelector('audio');
             if(!audio)return;
@@ -1193,7 +1203,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                 }
                             }
 
-                            messagesBox.appendChild(msgDiv);
+                            messagesBox.appendChild(msgDiv);paintAudioMessageWaves(msgDiv);
                             if (Number(msg.sender_id) === Number(recipientId)) playAppNotificationSound('incoming');
                             lastMsgId = msg.id;
                         });
@@ -1281,7 +1291,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             formData.append('recipient_id', recipientId);
             formData.append('content', content);
             if (file) formData.append('file', file);
-            input.value = ''; fileInput.value = ''; window.pendingRecordedFile = null; input.placeholder = 'Написать сообщение...';
+            input.value = ''; fileInput.value = ''; window.pendingRecordedFile = null; input.placeholder = 'Написать сообщение...'; updateComposerState();
             const submit = document.querySelector('#messageForm button[type="submit"]');
             if (submit) submit.disabled = true;
             fetch('/send', {method:'POST', body:formData})
