@@ -6,7 +6,7 @@ import re
 import uuid
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from supabase import create_client, Client
@@ -1272,8 +1272,7 @@ def send_android_call_push(recipient_id, call_id, mode, caller):
                 },
                 android=messaging.AndroidConfig(
                     priority='high',
-                    ttl=90,
-                    notification=messaging.AndroidNotification(channel_id='incoming_calls')
+                    ttl=timedelta(seconds=90)
                 )
             )
             try:
