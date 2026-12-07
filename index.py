@@ -104,6 +104,53 @@ def index():
         is_blocked=is_blocked
     )
 
+@app.route('/api/preferences', methods=['GET', 'POST'])
+def api_preferences():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({'error': 'Unauthorized'}), 401
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(5) NOT NULL DEFAULT 'ru'")
+    cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS notification_sound VARCHAR(16) NOT NULL DEFAULT 'tone1'")
+
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        language = data.get('language')
+        sound = data.get('sound')
+        allowed_languages = {'ru', 'en', 'zh', 'ko', 'it', 'de', 'ja', 'kk', 'be', 'uk'}
+        allowed_sounds = {'tone1', 'tone2', 'tone3', 'tone4', 'tone5', 'off'}
+        if language is not None and language not in allowed_languages:
+            cur.close()
+            conn.close()
+            return jsonify({'error': 'Unsupported language'}), 400
+        if sound is not None and sound not in allowed_sounds:
+            cur.close()
+            conn.close()
+            return jsonify({'error': 'Unsupported notification sound'}), 400
+        if language is not None and sound is not None:
+            cur.execute("UPDATE users SET preferred_language = %s, notification_sound = %s WHERE id = %s",
+                        (language, sound, current_user['id']))
+        elif language is not None:
+            cur.execute("UPDATE users SET preferred_language = %s WHERE id = %s",
+                        (language, current_user['id']))
+        elif sound is not None:
+            cur.execute("UPDATE users SET notification_sound = %s WHERE id = %s",
+                        (sound, current_user['id']))
+        conn.commit()
+
+    cur.execute("SELECT preferred_language, notification_sound FROM users WHERE id = %s",
+                (current_user['id'],))
+    prefs = cur.fetchone() or {}
+    cur.close()
+    conn.close()
+    return jsonify({
+        'language': prefs.get('preferred_language') or 'ru',
+        'sound': prefs.get('notification_sound') or 'tone1'
+    })
+
+
 @app.route('/api/chat_list', methods=['GET'])
 def api_chat_list():
     current_user = session.get('user')
