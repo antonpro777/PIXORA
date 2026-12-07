@@ -83,5 +83,6 @@
     function updatePasswordRules(){const value=passwordField.value;let valid=true;Object.entries(passwordRules).forEach(([name,test])=>{const item=document.querySelector('[data-rule="'+name+'"]');const ok=test(value);item.classList.toggle('valid',ok);if(!ok)valid=false;});passwordField.setCustomValidity(valid?'':'Пароль пока не соответствует требованиям безопасности.');}
     passwordField.addEventListener('input',updatePasswordRules);updatePasswordRules();
   </script>
+    <script src="{{ url_for('static', filename='i18n.js') }}"></script>
 </body>
 </html>
