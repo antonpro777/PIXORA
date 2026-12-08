@@ -139,7 +139,6 @@ class PixoraMessagingService : FirebaseMessagingService() {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setTimeoutAfter(90_000)
             .setFullScreenIntent(fullScreen, true)
             .setContentIntent(fullScreen)
             .addAction(Notification.Action.Builder(
