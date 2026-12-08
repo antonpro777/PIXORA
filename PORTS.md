@@ -13,12 +13,12 @@ GitHub Actions builds the Android debug APK and Windows x64 self-contained appli
 
 These are native application shells around the existing web client, not independent native rewrites. Accounts, messages and chat UI continue to use the deployed Flask application and its database.
 
-Background push delivery, custom Android notification-channel audio, native incoming-call UI, and WebRTC calling still require their server-side push/signalling services and platform credentials. They are not represented as complete by these shell projects. A signed Android release also requires an application signing key; the CI workflow currently produces a debug APK.
+The Android client uses a full-screen Android call notification (CallStyle on Android 12+) rather than integrating calls into the phone dialer's Telecom call log. Call signalling and WebRTC media still run through the web client after the native notification opens the app. Firebase credentials and real two-device tests are required before push delivery can be considered active. A signed Android release also requires an application signing key; CI produces a debug APK.
 
 
 ## Android incoming calls and push setup
 
-The Android shell now includes Firebase Cloud Messaging client support and native Android incoming-call notifications (Android CallStyle, ringtone channel, vibration, and full-screen intent permission handling). When a user signs in, the Android WebView registers its FCM device token with the Flask backend. The backend sends high-priority data-only call events so the native service can display the system call notification even when the app is backgrounded.
+The Android shell includes Firebase Cloud Messaging client support and native Android notifications for incoming messages and calls. Calls use Android CallStyle on Android 12+ and a high-priority full-screen call notification on older versions, with ringtone, vibration, lock-screen display, and caller avatar when available. The Android WebView registers its FCM device token with the Flask backend after sign-in. The Flask backend sends high-priority data-only FCM events; Android then builds the visible notification locally.
 
 To activate delivery, configure these GitHub Actions repository secrets for the Android build:
 
@@ -32,4 +32,4 @@ And these Vercel Production environment variables for server-side sending:
 - `FIREBASE_PROJECT_ID`
 - `FIREBASE_SERVICE_ACCOUNT_JSON` (the complete Firebase service-account JSON; keep it secret)
 
-Without these Firebase project credentials, the Android project still builds, but it cannot obtain FCM tokens or deliver calls while the app is closed. The web call signalling still requires a foreground session, and real two-device WebRTC testing plus TURN relay configuration remain separate validation tasks.
+Without these Firebase project credentials, the APK can build but FCM tokens and background notifications will not work. The Firebase project ID, application ID, API key, and sender ID must all belong to the same Firebase Android app/package. The backend service-account JSON must belong to that same Firebase project. Real two-device testing is still required; reliable WebRTC connectivity across restrictive networks may also require a TURN relay.
