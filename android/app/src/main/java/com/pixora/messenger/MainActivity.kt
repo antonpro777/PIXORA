@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
                 super.onPageFinished(view, url)
                 applyPerformanceProfile()
                 registerPushTokenInWeb()
+                dispatchPendingChat()
                 dispatchPendingCallAction()
             }
         }
@@ -281,7 +282,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        dispatchPendingChat()
         dispatchPendingCallAction()
+    }
+
+    private fun dispatchPendingChat() {
+        if (!::webView.isInitialized) return
+        val senderId = intent.getStringExtra("open_chat_user_id") ?: return
+        intent.removeExtra("open_chat_user_id")
+        webView.loadUrl("https://pixora-rho-eight.vercel.app/?to=" + Uri.encode(senderId))
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
