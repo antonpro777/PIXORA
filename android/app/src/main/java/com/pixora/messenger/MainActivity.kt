@@ -3,6 +3,7 @@ package com.pixora.messenger
 import android.Manifest
 import androidx.activity.ComponentActivity
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
@@ -70,6 +71,9 @@ class MainActivity : ComponentActivity() {
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.settings.databaseEnabled = true
+        webView.settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
+        webView.settings.loadsImagesAutomatically = true
+        webView.settings.setSupportZoom(false)
         webView.settings.allowFileAccess = true
         webView.settings.mediaPlaybackRequiresUserGesture = false
         webView.settings.javaScriptCanOpenWindowsAutomatically = false
@@ -83,6 +87,7 @@ class MainActivity : ComponentActivity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
+                applyPerformanceProfile()
                 registerPushTokenInWeb()
                 dispatchPendingCallAction()
             }
@@ -133,6 +138,47 @@ class MainActivity : ComponentActivity() {
         })
         if (savedInstanceState == null) webView.loadUrl("https://pixora-rho-eight.vercel.app")
         else webView.restoreState(savedInstanceState)
+    }
+
+    /**
+     * Preserve all app features while reducing expensive visual effects on older phones.
+     */
+    private fun applyPerformanceProfile() {
+        if (!::webView.isInitialized) return
+        val activityManager = getSystemService(ActivityManager::class.java)
+        val memory = ActivityManager.MemoryInfo()
+        activityManager.getMemoryInfo(memory)
+        val cores = Runtime.getRuntime().availableProcessors()
+        val totalRamMb = memory.totalMem / (1024L * 1024L)
+        val lowEnd = activityManager.isLowRamDevice ||
+            totalRamMb < 3072L ||
+            cores <= 4 ||
+            Build.VERSION.SDK_INT <= 26
+        val script = """
+            (function () {
+                var root = document.documentElement;
+                root.classList.toggle('pixora-low-end', ${lowEnd});
+                window.PIXORA_DEVICE_PROFILE = {
+                    lowEnd: ${lowEnd},
+                    androidApi: ${Build.VERSION.SDK_INT},
+                    cpuCores: ${cores},
+                    totalRamMb: ${totalRamMb}
+                };
+                if (${lowEnd} && !document.getElementById('pixora-low-end-style')) {
+                    var style = document.createElement('style');
+                    style.id = 'pixora-low-end-style';
+                    style.textContent =
+                        'html.pixora-low-end *, html.pixora-low-end *::before, html.pixora-low-end *::after {' +
+                        'animation-duration:0.001ms !important; animation-iteration-count:1 !important;' +
+                        'transition-duration:0.001ms !important; scroll-behavior:auto !important;' +
+                        'backdrop-filter:none !important; -webkit-backdrop-filter:none !important;' +
+                        'box-shadow:none !important; text-shadow:none !important; will-change:auto !important;' +
+                        '}';
+                    (document.head || root).appendChild(style);
+                }
+            })();
+        """.trimIndent()
+        webView.evaluateJavascript(script, null)
     }
 
     private fun requestNotificationPermissions() {
