@@ -69,10 +69,14 @@ class PixoraMessagingService : FirebaseMessagingService() {
         val answer = callIntent(callId, "accept", mode, callerName)
         val decline = callIntent(callId, "decline", mode, callerName)
         val fullScreen = callIntent(callId, "ring", mode, callerName)
-        val person = Person.Builder().setName(callerName).setImportant(true).build()
         val title = if (mode == "video") "Входящий видеозвонок" else "Входящий аудиозвонок"
 
-        val builder = Notification.Builder(this, CALL_CHANNEL_ID)
+        // Android 7.x does not have notification channels; use the legacy builder there.
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, CALL_CHANNEL_ID)
+        } else {
+            Notification.Builder(this)
+        }
             .setSmallIcon(android.R.drawable.sym_call_incoming)
             .setContentTitle(callerName)
             .setContentText(title)
@@ -93,7 +97,11 @@ class PixoraMessagingService : FirebaseMessagingService() {
                 "Ответить", answer
             ).build())
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            builder.setTimeoutAfter(90_000)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val person = Person.Builder().setName(callerName).setImportant(true).build()
             builder.setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer))
         }
         manager.notify(callId.hashCode(), builder.build())
