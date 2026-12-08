@@ -1313,6 +1313,7 @@ def send_android_call_push(recipient_id, call_id, mode, caller):
                     'mode': str(mode),
                     'caller_name': str(caller.get('name') or caller.get('username') or 'Новый звонок'),
                     'caller_username': str(caller.get('username') or ''),
+                    'caller_avatar_url': str(caller.get('avatar_url') or ''),
                 },
                 android=messaging.AndroidConfig(
                     priority='high',
@@ -1332,6 +1333,51 @@ def send_android_call_push(recipient_id, call_id, mode, caller):
                     cleanup.close()
     except Exception:
         app.logger.exception("Unable to deliver Android incoming-call push")
+
+
+def send_android_message_push(recipient_id, message_id, sender, body):
+    """Send an Android FCM data notification for a newly stored chat message."""
+    firebase_app = get_firebase_admin_app()
+    if firebase_app is None:
+        app.logger.info("Message push skipped: Firebase credentials are not configured")
+        return
+    try:
+        from firebase_admin import messaging
+        conn = get_db_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT token FROM app_private.device_push_tokens WHERE user_id=%s", (recipient_id,))
+            tokens = [row['token'] for row in cur.fetchall()]
+        finally:
+            conn.close()
+        for token in tokens:
+            message = messaging.Message(
+                token=token,
+                data={
+                    'type': 'incoming_message',
+                    'message_id': str(message_id),
+                    'sender_id': str(sender.get('id') or ''),
+                    'sender_name': str(sender.get('name') or sender.get('username') or 'Новое сообщение')[:100],
+                    'sender_avatar_url': str(sender.get('avatar_url') or ''),
+                    'body': str(body or 'Вам пришло новое сообщение')[:500],
+                },
+                android=messaging.AndroidConfig(
+                    priority='high',
+                    ttl=timedelta(hours=24)
+                )
+            )
+            try:
+                messaging.send(message, app=firebase_app)
+            except messaging.UnregisteredError:
+                cleanup = get_db_connection()
+                try:
+                    cur = cleanup.cursor()
+                    cur.execute("DELETE FROM app_private.device_push_tokens WHERE token=%s", (token,))
+                    cleanup.commit()
+                finally:
+                    cleanup.close()
+    except Exception:
+        app.logger.exception("Unable to deliver Android message push")
 
 
 @app.route('/api/push/register', methods=['POST', 'DELETE'])
@@ -1568,9 +1614,19 @@ def send_message():
         (current_user['id'], recipient_id, content, file_url, file_type)
     )
     message_row = cur.fetchone()
+    cur.execute("SELECT id, username, name, avatar_url FROM users WHERE id = %s", (current_user['id'],))
+    sender_row = cur.fetchone() or current_user
     conn.commit()
     cur.close()
     conn.close()
+
+    notification_body = content.strip() or {
+        'image': 'Отправлено фото',
+        'video': 'Отправлено видео',
+        'audio': 'Отправлено аудио',
+        'document': 'Отправлен файл',
+    }.get(file_type, 'Вам пришло новое сообщение')
+    send_android_message_push(recipient_id, message_row['id'], sender_row, notification_body)
 
     return jsonify({"success": True, "id": message_row['id']}), 200
 
