@@ -3,98 +3,74 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f1efe8">
+  <meta name="theme-color" content="#0d1124">
   <title>Вход — mengboost</title>
   <style>
-    :root{color-scheme:light;--paper:#f1efe8;--ink:#202a24;--muted:#777d76;--line:#e4e3dc;--green:#253b30;--lime:#d8f18a;--coral:#f0785d}
+    :root{color-scheme:dark;--bg:#0b0e19;--card:#141a2b;--field:#0d1222;--ink:#f6f7ff;--muted:#aab1ce;--line:rgba(191,199,255,.16);--violet:#8274ff;--cyan:#4dd7e8}
     *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:0 28px 32px}
-    .topbar{max-width:1120px;height:82px;margin:auto;display:flex;align-items:center;justify-content:space-between}
-    .brand{display:inline-flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;font-size:19px;font-weight:850;letter-spacing:-.055em}
-    .brand-mark{width:38px;height:38px;border-radius:12px;background:var(--coral);display:grid;place-items:center;color:#fff;font-size:24px;font-weight:900;line-height:1;transform:rotate(-5deg)}
-    .top-note{font-size:13px;color:var(--muted)}.top-note a{color:var(--green);font-weight:800;text-decoration:none;margin-left:7px}
-    .layout{max-width:1120px;min-height:680px;margin:12px auto 0;display:grid;grid-template-columns: .94fr 1.06fr;background:#fff;border:1px solid #e8e6df;border-radius:26px;overflow:hidden;box-shadow:0 24px 70px rgba(36,43,35,.08)}
-    .story{position:relative;overflow:hidden;background:var(--green);color:#fff;padding:56px 52px 42px;display:flex;flex-direction:column;justify-content:space-between;min-height:680px}
-    .story:before{content:"";position:absolute;width:420px;height:420px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-200px;top:170px;box-shadow:0 0 0 38px rgba(255,255,255,.035),0 0 0 78px rgba(255,255,255,.025)}
-    .story-tag{position:relative;z-index:1;display:flex;align-items:center;gap:9px;color:#d9e7d8;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
-    .story-tag:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lime)}
-    .story-copy{position:relative;z-index:1;margin:62px 0 30px}
-    h1{max-width:430px;margin:0;font-size:clamp(43px,5.1vw,64px);line-height:.98;letter-spacing:-.075em;font-weight:850}
-    h1 em{font-style:normal;color:var(--lime)}
-    .story-copy p{max-width:360px;margin:24px 0 0;color:#d0d9d0;font-size:15px;line-height:1.75}
-    .story-art{position:relative;z-index:1;height:145px;margin-top:8px}
-    .bubble{position:absolute;border-radius:17px;padding:15px 18px;font-size:12px;font-weight:650;box-shadow:0 12px 26px rgba(0,0,0,.13)}
-    .bubble-one{left:0;top:8px;background:#f8f6ee;color:#27342c;width:205px;transform:rotate(-3deg)}
-    .bubble-two{left:155px;top:66px;background:var(--lime);color:#253b30;width:190px;transform:rotate(3deg)}
-    .bubble-dots{display:flex;gap:5px;margin-bottom:9px}.bubble-dots i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.5}
-    .story-foot{position:relative;z-index:1;color:#aebdb1;font-size:11px;letter-spacing:.04em}
-    .auth-panel{display:flex;align-items:center;justify-content:center;padding:56px 64px}
-    .form-card{width:100%;max-width:390px}
-    .eyebrow{font-size:10px;font-weight:850;letter-spacing:.19em;text-transform:uppercase;color:var(--coral)}
-    h2{margin:13px 0 9px;font-size:35px;line-height:1.08;letter-spacing:-.065em}
-    .intro{margin:0 0 31px;color:var(--muted);font-size:14px;line-height:1.65}
-    .error-message{margin:0 0 19px;padding:12px 14px;border:1px solid #f1c7bb;border-radius:11px;background:#fff3ef;color:#a64632;font-size:13px;line-height:1.5}
-    .form-group{margin:0 0 19px}
-    label{display:block;margin-bottom:8px;font-size:12px;font-weight:800;color:#39443c}
+    body{margin:0;min-height:100vh;padding:28px 20px 42px;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body:before,body:after{content:"";position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(3px)}
+    body:before{width:430px;height:430px;left:-250px;top:-230px;background:radial-gradient(circle,rgba(101,86,255,.16),transparent 70%)}
+    body:after{width:430px;height:430px;right:-260px;bottom:-260px;background:radial-gradient(circle,rgba(45,180,205,.12),transparent 70%)}
+    .topbar{position:relative;z-index:1;width:min(1080px,100%);height:48px;margin:0 auto 30px;display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;font-size:19px;font-weight:900;letter-spacing:-.04em}
+    .brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,#8174ff,#39bfd1);color:white;font-weight:900;font-size:21px;box-shadow:0 7px 20px rgba(104,104,245,.2)}
+    .top-link{font-size:13px;color:var(--muted)}a{color:#aaa0ff;text-decoration:none;font-weight:750}.top-link a{margin-left:5px}.top-link a:hover,a:hover{color:var(--cyan)}
+    .stage{position:relative;z-index:1;flex:1;display:grid;place-items:center}
+    .auth-frame{width:min(510px,100%);padding:38px 42px 32px;border:1px solid var(--line);border-radius:24px;background:rgba(20,26,43,.96);box-shadow:0 28px 90px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.025)}
+    .frame-top{display:flex;align-items:center;gap:13px;margin-bottom:27px}
+    .frame-symbol{width:49px;height:49px;flex:0 0 49px;border-radius:16px;display:grid;place-items:center;background:rgba(130,116,255,.13);border:1px solid rgba(151,139,255,.22);color:#c3bcff;font-size:23px}
+    .eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:850;color:#9c91ff}
+    h1{margin:5px 0 0;font-size:29px;letter-spacing:-.055em;line-height:1.12}
+    .intro{margin:0 0 24px;color:var(--muted);font-size:13px;line-height:1.65}
+    .error-message{margin:0 0 18px;padding:12px 14px;border:1px solid rgba(255,107,127,.28);border-radius:12px;background:rgba(255,91,117,.09);color:#ff9dab;font-size:13px;line-height:1.5}
+    .form-group{margin:0 0 17px}
+    label{display:block;margin-bottom:8px;color:#d8dcf2;font-size:12px;font-weight:750}
     .input-wrap{position:relative}
-    input{width:100%;height:54px;border:1px solid #dcded7;border-radius:12px;padding:0 15px;background:#fbfbf8;color:var(--ink);font-size:14px;outline:none;transition:border-color .18s,box-shadow .18s}
-    input::placeholder{color:#a5aaa2}
-    input:focus{border-color:#5a7963;box-shadow:0 0 0 4px rgba(83,119,91,.12);background:#fff}
-    .password-toggle{position:absolute;right:9px;top:8px;height:38px;width:38px;border:0;border-radius:9px;background:transparent;color:#727b72;cursor:pointer;font-size:16px}
-    .password-toggle:hover{background:#f0f1eb;color:var(--ink)}
-    .submit{width:100%;height:55px;margin-top:5px;border:0;border-radius:12px;background:var(--green);color:#fff;font-size:14px;font-weight:800;cursor:pointer;transition:transform .18s,background .18s}
-    .submit:hover{background:#344e3e;transform:translateY(-1px)}.submit:active{transform:translateY(0)}
-    .submit span{margin-left:8px;color:var(--lime);font-size:18px;vertical-align:-1px}
-    .auth-footer{margin-top:24px;text-align:center;color:var(--muted);font-size:13px}
-    .auth-footer a{color:var(--green);font-weight:850;text-decoration:none;margin-left:4px}.auth-footer a:hover,.top-note a:hover{text-decoration:underline}
-    .secure-note{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:34px;color:#92988f;font-size:11px}
-    .secure-note:before{content:"";width:6px;height:6px;border-radius:50%;background:#79a07b}
-    @media(max-width:850px){body{padding:0 14px 20px}.topbar{height:68px}.layout{grid-template-columns:1fr;max-width:560px;margin-top:5px}.story{min-height:0;padding:30px 30px 20px}.story-copy{margin:30px 0 14px}.story-copy h1{font-size:43px}.story-copy p{font-size:13px;margin-top:14px}.story-art{height:90px;max-width:390px}.bubble-one{top:0}.bubble-two{top:38px}.story-foot{display:none}.auth-panel{padding:38px 30px 42px}}
-    @media(max-width:420px){body{padding:0 9px 12px}.topbar{padding:0 5px}.top-note{font-size:11px}.brand{font-size:17px}.layout{border-radius:19px}.story{padding:25px 23px 15px}.story-copy h1{font-size:37px}.story-art{height:85px}.bubble{font-size:10px;padding:12px 14px}.bubble-one{width:175px}.bubble-two{left:125px;width:165px}.auth-panel{padding:32px 22px 35px}h2{font-size:31px}}
+    input[type=text],input[type=password]{width:100%;height:52px;padding:0 15px;border:1px solid rgba(180,190,235,.18);border-radius:12px;background:var(--field);color:#fff;font-size:14px;outline:none;transition:border-color .18s,box-shadow .18s}
+    input::placeholder{color:#747e9f}
+    input:focus{border-color:var(--violet);box-shadow:0 0 0 4px rgba(130,116,255,.13)}
+    .password-toggle{position:absolute;right:8px;top:7px;width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:#9ca5c8;cursor:pointer;font-size:16px}
+    .password-toggle:hover{background:rgba(255,255,255,.07);color:#fff}
+    .submit{width:100%;height:53px;margin-top:5px;border:0;border-radius:12px;background:linear-gradient(105deg,#7668f5,#4c9fe2 72%,#36bdce);color:white;font-size:14px;font-weight:850;cursor:pointer;box-shadow:0 11px 26px rgba(91,106,238,.2);transition:transform .18s,filter .18s}
+    .submit:hover{transform:translateY(-1px);filter:brightness(1.08)}.submit:active{transform:translateY(0)}
+    .submit span{margin-left:8px;font-size:18px;vertical-align:-1px}
+    .auth-footer{margin-top:22px;text-align:center;color:var(--muted);font-size:13px}
+    .secure-note{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:26px;color:#7782a5;font-size:11px}
+    .secure-note:before{content:"";width:6px;height:6px;border-radius:50%;background:#5ed7bb;box-shadow:0 0 9px rgba(94,215,187,.5)}
+    @media(max-width:520px){body{padding:17px 13px 28px}.topbar{margin-bottom:20px}.auth-frame{padding:28px 22px 25px;border-radius:19px}.frame-top{margin-bottom:23px}h1{font-size:26px}.intro{font-size:12px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
   </style>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/"><span class="brand-mark">m.</span><span>mengboost</span></a>
-    <div class="top-note">Новый здесь? <a href="{{ url_for('register') }}">Создать аккаунт</a></div>
+    <a class="brand" href="/"><span class="brand-mark">M</span><span>mengboost</span></a>
+    <div class="top-link">Новый здесь? <a href="{{ url_for('register') }}">Создать аккаунт</a></div>
   </header>
-  <main class="layout">
-    <section class="story">
-      <div class="story-tag">Место для твоих разговоров</div>
-      <div class="story-copy">
-        <h1>Слова находят <em>своих людей.</em></h1>
-        <p>Личные беседы, общие моменты и люди, с которыми всегда есть о чём поговорить.</p>
+  <main class="stage">
+    <section class="auth-frame">
+      <div class="frame-top">
+        <div class="frame-symbol" aria-hidden="true">↗</div>
+        <div><div class="eyebrow">С возвращением</div><h1>Войти в аккаунт</h1></div>
       </div>
-      <div class="story-art" aria-hidden="true">
-        <div class="bubble bubble-one"><div class="bubble-dots"><i></i><i></i><i></i></div>Ну что, на связи?</div>
-        <div class="bubble bubble-two">Конечно. Я уже здесь :)</div>
-      </div>
-      <div class="story-foot">mengboost · общение начинается с простого «привет»</div>
-    </section>
-    <section class="auth-panel">
-      <div class="form-card">
-        <div class="eyebrow">С возвращением</div>
-        <h2>Войти в аккаунт</h2>
-        <p class="intro">Введи имя пользователя и пароль, чтобы продолжить разговоры.</p>
-        {% if error %}<div class="error-message" role="alert">{{ error }}</div>{% endif %}
-        <form method="POST">
-          <div class="form-group">
-            <label for="username">Имя пользователя</label>
-            <input type="text" id="username" name="username" placeholder="Например, anton_01" required autocomplete="username" autocapitalize="none" spellcheck="false">
+      <p class="intro">Введи данные своего аккаунта, чтобы продолжить общение.</p>
+      {% if error %}<div class="error-message" role="alert">{{ error }}</div>{% endif %}
+      <form method="POST">
+        <div class="form-group">
+          <label for="username">Имя пользователя</label>
+          <input type="text" id="username" name="username" placeholder="Например, anton_01" required autocomplete="username" autocapitalize="none" spellcheck="false">
+        </div>
+        <div class="form-group">
+          <label for="password">Пароль</label>
+          <div class="input-wrap">
+            <input type="password" id="password" name="password" placeholder="Твой пароль" required autocomplete="current-password">
+            <button class="password-toggle" type="button" onclick="togglePassword()" aria-label="Показать пароль">◉</button>
           </div>
-          <div class="form-group">
-            <label for="password">Пароль</label>
-            <div class="input-wrap">
-              <input type="password" id="password" name="password" placeholder="Твой пароль" required autocomplete="current-password">
-              <button class="password-toggle" type="button" onclick="togglePassword()" aria-label="Показать пароль">◉</button>
-            </div>
-          </div>
-          <button class="submit" type="submit">Войти <span aria-hidden="true">→</span></button>
-        </form>
-        <div class="auth-footer">Впервые здесь? <a href="{{ url_for('register') }}">Создать аккаунт</a></div>
-        <div class="secure-note">Твои разговоры остаются твоими</div>
-      </div>
+        </div>
+        <button class="submit" type="submit">Войти в mengboost <span aria-hidden="true">→</span></button>
+      </form>
+      <div class="auth-footer">Впервые здесь? <a href="{{ url_for('register') }}">Создать аккаунт</a></div>
+      <div class="secure-note">Защищённое подключение mengboost</div>
     </section>
   </main>
   <script>function togglePassword(){const input=document.getElementById('password');input.type=input.type==='password'?'text':'password';}</script>
