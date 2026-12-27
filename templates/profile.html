@@ -96,6 +96,7 @@ body{min-height:100%!important;height:100%!important;padding:0!important;margin:
 .collectible-card em{margin-top:7px;font-size:9px;color:#b87932;font-style:normal}
 @keyframes collectibleFloat{50%{transform:translateY(-4px) rotate(4deg)}}
 
+.handle-field{display:flex;align-items:center;border:1px solid var(--px-border,var(--border,#3b4056));border-radius:10px;background:var(--px-field,var(--surface,#171c2d));overflow:hidden}.handle-field span{padding-left:12px;color:#a99fff;font-weight:750}.handle-field input{border:0!important;background:transparent!important;min-width:0;flex:1}
 </style>
 </head>
 <body data-theme="light">
@@ -118,7 +119,7 @@ body{min-height:100%!important;height:100%!important;padding:0!important;margin:
                         <label for="profileName">Имя</label>
                         <input id="profileName" type="text" name="name" value="{{ profile_user.name }}" maxlength="60" required>
                         <label for="profileUsername">Username</label>
-                        <input id="profileUsername" type="text" name="username" value="{{ profile_user.username }}" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]{3,30}" required>
+                        <div class="handle-field"><span>@</span><input id="profileUsername" type="text" name="username" value="{{ profile_user.username }}" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]{3,30}" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
                         <label for="profileBio">О себе</label>
                         <textarea id="profileBio" name="bio" rows="3" placeholder="Расскажите о себе...">{{ profile_user.bio or '' }}</textarea>
                         <label for="profileAvatar">Аватар</label>
@@ -145,5 +146,6 @@ body{min-height:100%!important;height:100%!important;padding:0!important;margin:
       })();
     </script>
     <script src="{{ url_for('static', filename='i18n.js') }}"></script>
+<script>const profileHandle=document.getElementById('profileUsername');if(profileHandle)profileHandle.addEventListener('input',()=>{profileHandle.value=profileHandle.value.replace(/^@+/, '').replace(/[^A-Za-z0-9_]/g,'');});</script>
 </body>
 </html>

@@ -1,79 +1,37 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0d1124">
-  <title>Вход — mengboost</title>
-  <style>
-    :root{color-scheme:dark;--bg:#0b0e19;--card:#141a2b;--field:#0d1222;--ink:#f6f7ff;--muted:#aab1ce;--line:rgba(191,199,255,.16);--violet:#8274ff;--cyan:#4dd7e8}
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;padding:28px 20px 42px;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    body:before,body:after{content:"";position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(3px)}
-    body:before{width:430px;height:430px;left:-250px;top:-230px;background:radial-gradient(circle,rgba(101,86,255,.16),transparent 70%)}
-    body:after{width:430px;height:430px;right:-260px;bottom:-260px;background:radial-gradient(circle,rgba(45,180,205,.12),transparent 70%)}
-    .topbar{position:relative;z-index:1;width:min(1080px,100%);height:48px;margin:0 auto 30px;display:flex;align-items:center;justify-content:space-between}
-    .brand{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;font-size:19px;font-weight:900;letter-spacing:-.04em}
-    .brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,#8174ff,#39bfd1);color:white;font-weight:900;font-size:21px;box-shadow:0 7px 20px rgba(104,104,245,.2)}
-    .top-link{font-size:13px;color:var(--muted)}a{color:#aaa0ff;text-decoration:none;font-weight:750}.top-link a{margin-left:5px}.top-link a:hover,a:hover{color:var(--cyan)}
-    .stage{position:relative;z-index:1;flex:1;display:grid;place-items:center}
-    .auth-frame{width:min(510px,100%);padding:38px 42px 32px;border:1px solid var(--line);border-radius:24px;background:rgba(20,26,43,.96);box-shadow:0 28px 90px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.025)}
-    .frame-top{display:flex;align-items:center;gap:13px;margin-bottom:27px}
-    .frame-symbol{width:49px;height:49px;flex:0 0 49px;border-radius:16px;display:grid;place-items:center;background:rgba(130,116,255,.13);border:1px solid rgba(151,139,255,.22);color:#c3bcff;font-size:23px}
-    .eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:850;color:#9c91ff}
-    h1{margin:5px 0 0;font-size:29px;letter-spacing:-.055em;line-height:1.12}
-    .intro{margin:0 0 24px;color:var(--muted);font-size:13px;line-height:1.65}
-    .error-message{margin:0 0 18px;padding:12px 14px;border:1px solid rgba(255,107,127,.28);border-radius:12px;background:rgba(255,91,117,.09);color:#ff9dab;font-size:13px;line-height:1.5}
-    .form-group{margin:0 0 17px}
-    label{display:block;margin-bottom:8px;color:#d8dcf2;font-size:12px;font-weight:750}
-    .input-wrap{position:relative}
-    input[type=text],input[type=password]{width:100%;height:52px;padding:0 15px;border:1px solid rgba(180,190,235,.18);border-radius:12px;background:var(--field);color:#fff;font-size:14px;outline:none;transition:border-color .18s,box-shadow .18s}
-    input::placeholder{color:#747e9f}
-    input:focus{border-color:var(--violet);box-shadow:0 0 0 4px rgba(130,116,255,.13)}
-    .password-toggle{position:absolute;right:8px;top:7px;width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:#9ca5c8;cursor:pointer;font-size:16px}
-    .password-toggle:hover{background:rgba(255,255,255,.07);color:#fff}
-    .submit{width:100%;height:53px;margin-top:5px;border:0;border-radius:12px;background:linear-gradient(105deg,#7668f5,#4c9fe2 72%,#36bdce);color:white;font-size:14px;font-weight:850;cursor:pointer;box-shadow:0 11px 26px rgba(91,106,238,.2);transition:transform .18s,filter .18s}
-    .submit:hover{transform:translateY(-1px);filter:brightness(1.08)}.submit:active{transform:translateY(0)}
-    .submit span{margin-left:8px;font-size:18px;vertical-align:-1px}
-    .auth-footer{margin-top:22px;text-align:center;color:var(--muted);font-size:13px}
-    .secure-note{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:26px;color:#7782a5;font-size:11px}
-    .secure-note:before{content:"";width:6px;height:6px;border-radius:50%;background:#5ed7bb;box-shadow:0 0 9px rgba(94,215,187,.5)}
-    @media(max-width:520px){body{padding:17px 13px 28px}.topbar{margin-bottom:20px}.auth-frame{padding:28px 22px 25px;border-radius:19px}.frame-top{margin-bottom:23px}h1{font-size:26px}.intro{font-size:12px}}
-    @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="/"><span class="brand-mark">M</span><span>mengboost</span></a>
-    <div class="top-link">Новый здесь? <a href="{{ url_for('register') }}">Создать аккаунт</a></div>
-  </header>
-  <main class="stage">
-    <section class="auth-frame">
-      <div class="frame-top">
-        <div class="frame-symbol" aria-hidden="true">↗</div>
-        <div><div class="eyebrow">С возвращением</div><h1>Войти в аккаунт</h1></div>
-      </div>
-      <p class="intro">Введи данные своего аккаунта, чтобы продолжить общение.</p>
-      {% if error %}<div class="error-message" role="alert">{{ error }}</div>{% endif %}
-      <form method="POST">
-        <div class="form-group">
-          <label for="username">Имя пользователя</label>
-          <input type="text" id="username" name="username" placeholder="Например, anton_01" required autocomplete="username" autocapitalize="none" spellcheck="false">
-        </div>
-        <div class="form-group">
-          <label for="password">Пароль</label>
-          <div class="input-wrap">
-            <input type="password" id="password" name="password" placeholder="Твой пароль" required autocomplete="current-password">
-            <button class="password-toggle" type="button" onclick="togglePassword()" aria-label="Показать пароль">◉</button>
-          </div>
-        </div>
-        <button class="submit" type="submit">Войти в mengboost <span aria-hidden="true">→</span></button>
-      </form>
-      <div class="auth-footer">Впервые здесь? <a href="{{ url_for('register') }}">Создать аккаунт</a></div>
-      <div class="secure-note">Защищённое подключение mengboost</div>
-    </section>
-  </main>
-  <script>function togglePassword(){const input=document.getElementById('password');input.type=input.type==='password'?'text':'password';}</script>
-  <script src="{{ url_for('static', filename='i18n.js') }}"></script>
-</body>
-</html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#0d1124"><title>Вход — mengboost</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1124;--field:#151c31;--ink:#f6f7ff;--muted:#9da6c3;--line:rgba(191,199,255,.17);--accent:#8174ff;--cyan:#4dd7e8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:0 24px}
+.topbar{width:min(1040px,100%);height:78px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;font-size:19px;font-weight:850;letter-spacing:-.04em}
+.brand-mark{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--accent);color:white;font-size:20px;font-weight:900}
+.top-note{font-size:13px;color:var(--muted)}a{color:#aaa0ff;text-decoration:none;font-weight:750}.top-note a{margin-left:5px}
+.main{width:min(420px,100%);margin:clamp(62px,13vh,130px) auto 70px}
+.kicker{display:flex;align-items:center;gap:9px;color:#a89eff;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}.kicker:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cyan)}
+h1{margin:16px 0 34px;font-size:36px;line-height:1.05;letter-spacing:-.055em;font-weight:800}
+.error-message{margin:0 0 19px;padding:12px 14px;border:1px solid rgba(255,107,127,.3);border-radius:10px;background:rgba(255,91,117,.08);color:#ff9dab;font-size:13px;line-height:1.5}
+.form-group{margin:0 0 20px}label{display:block;margin-bottom:8px;color:#d7dcf2;font-size:12px;font-weight:700}
+.field{height:52px;display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--field);transition:border-color .18s,box-shadow .18s}.field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(129,116,255,.13)}
+.at-prefix{padding-left:15px;color:#a99fff;font-size:15px;font-weight:700}
+input{width:100%;height:100%;min-width:0;padding:0 14px;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:14px}input::placeholder{color:#707b9d}
+.input-wrap{position:relative}.input-wrap input{padding-right:52px}
+.password-toggle{position:absolute;right:7px;top:7px;width:38px;height:38px;border:0;border-radius:8px;background:transparent;color:#9ca5c8;cursor:pointer;font-size:16px}.password-toggle:hover{background:rgba(255,255,255,.06);color:#fff}
+.submit{width:100%;height:52px;margin-top:8px;border:0;border-radius:10px;background:var(--accent);color:white;font-size:14px;font-weight:800;cursor:pointer;transition:background .18s,transform .18s}
+.submit:hover{background:#7164ed;transform:translateY(-1px)}.submit span{padding-left:8px;font-size:18px}
+.auth-footer{margin-top:24px;color:var(--muted);font-size:13px;text-align:center}.auth-footer a{margin-left:5px}
+.secure-note{margin-top:42px;text-align:center;color:#697493;font-size:11px}
+@media(max-width:520px){body{padding:0 18px}.topbar{height:68px}.brand{font-size:17px}.top-note{font-size:11px}.main{margin:clamp(48px,10vh,90px) auto 48px}h1{font-size:32px;margin-bottom:29px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
+</style></head>
+<body><header class="topbar"><a class="brand" href="/"><span class="brand-mark">M</span><span>mengboost</span></a><div class="top-note">Впервые здесь? <a href="{{ url_for('register') }}">Создать аккаунт</a></div></header>
+<main class="main"><div class="kicker">С возвращением</div><h1>Рады снова видеть тебя.</h1>
+{% if error %}<div class="error-message" role="alert">{{ error }}</div>{% endif %}
+<form method="POST">
+<div class="form-group"><label for="username">Имя пользователя</label><div class="field"><span class="at-prefix">@</span><input type="text" id="username" name="username" placeholder="твой_логин" required autocomplete="username" autocapitalize="none" spellcheck="false"></div></div>
+<div class="form-group"><label for="password">Пароль</label><div class="field input-wrap"><input type="password" id="password" name="password" placeholder="Твой пароль" required autocomplete="current-password"><button class="password-toggle" type="button" onclick="togglePassword()" aria-label="Показать пароль">◉</button></div></div>
+<button class="submit" type="submit">Продолжить <span aria-hidden="true">→</span></button></form>
+<div class="auth-footer">Нет аккаунта? <a href="{{ url_for('register') }}">Создать аккаунт</a></div>
+<div class="secure-note">mengboost · личные разговоры, без лишних шагов</div></main>
+<script>function togglePassword(){const input=document.getElementById('password');input.type=input.type==='password'?'text':'password';}const usernameField=document.getElementById('username');usernameField.addEventListener('input',()=>{usernameField.value=usernameField.value.replace(/^@+/, '').replace(/[^A-Za-z0-9_]/g,'');});</script>
+<script src="{{ url_for('static', filename='i18n.js') }}"></script></body></html>

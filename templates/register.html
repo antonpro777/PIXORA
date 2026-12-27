@@ -1,119 +1,56 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0d1124">
-  <title>Создать аккаунт — mengboost</title>
-  <style>
-    :root{color-scheme:dark;--bg:#0b0e19;--card:#141a2b;--field:#0d1222;--ink:#f6f7ff;--muted:#aab1ce;--line:rgba(191,199,255,.16);--violet:#8274ff;--cyan:#4dd7e8}
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;padding:22px 20px 34px;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    body:before,body:after{content:"";position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(3px)}
-    body:before{width:430px;height:430px;left:-250px;top:-230px;background:radial-gradient(circle,rgba(101,86,255,.16),transparent 70%)}
-    body:after{width:430px;height:430px;right:-260px;bottom:-260px;background:radial-gradient(circle,rgba(45,180,205,.12),transparent 70%)}
-    .topbar{position:relative;z-index:1;width:min(1080px,100%);height:46px;margin:0 auto 20px;display:flex;align-items:center;justify-content:space-between}
-    .brand{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;font-size:19px;font-weight:900;letter-spacing:-.04em}
-    .brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,#8174ff,#39bfd1);color:white;font-weight:900;font-size:21px;box-shadow:0 7px 20px rgba(104,104,245,.2)}
-    .top-link{font-size:13px;color:var(--muted)}a{color:#aaa0ff;text-decoration:none;font-weight:750}.top-link a{margin-left:5px}.top-link a:hover,a:hover{color:var(--cyan)}
-    .stage{position:relative;z-index:1;flex:1;display:grid;place-items:center}
-    .auth-frame{width:min(760px,100%);padding:34px 42px 29px;border:1px solid var(--line);border-radius:24px;background:rgba(20,26,43,.97);box-shadow:0 28px 90px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.025)}
-    .frame-top{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}
-    .heading-side{display:flex;align-items:center;gap:13px}
-    .frame-symbol{width:49px;height:49px;flex:0 0 49px;border-radius:16px;display:grid;place-items:center;background:rgba(130,116,255,.13);border:1px solid rgba(151,139,255,.22);color:#c3bcff;font-size:24px}
-    .eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:850;color:#9c91ff}
-    h1{margin:5px 0 0;font-size:29px;letter-spacing:-.055em;line-height:1.12}
-    .intro{margin:0 0 25px;color:var(--muted);font-size:13px;line-height:1.65}
-    .error-message{margin:0 0 18px;padding:12px 14px;border:1px solid rgba(255,107,127,.28);border-radius:12px;background:rgba(255,91,117,.09);color:#ff9dab;font-size:13px;line-height:1.5}
-    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-    .form-group{margin:0 0 17px;min-width:0}.full-width{grid-column:1/-1}
-    label.field-label{display:block;margin-bottom:8px;color:#d8dcf2;font-size:12px;font-weight:750}
-    .input-wrap{position:relative}
-    input[type=text],input[type=password]{width:100%;height:51px;padding:0 15px;border:1px solid rgba(180,190,235,.18);border-radius:12px;background:var(--field);color:#fff;font-size:14px;outline:none;transition:border-color .18s,box-shadow .18s}
-    input::placeholder{color:#747e9f}
-    input:focus{border-color:var(--violet);box-shadow:0 0 0 4px rgba(130,116,255,.13)}
-    .hint{font-size:11px;color:#8791b2;margin-top:7px}
-    .password-toggle{position:absolute;right:8px;top:6px;width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:#9ca5c8;cursor:pointer}
-    .password-toggle:hover{background:rgba(255,255,255,.07);color:#fff}
-    .password-checks{list-style:none;margin:9px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 10px}
-    .password-checks li{font-size:11px;color:#ff9dab;white-space:normal;line-height:1.35}
-    .password-checks li:before{content:"×";display:inline-grid;place-items:center;width:16px;height:16px;margin-right:6px;border-radius:50%;background:rgba(255,107,127,.12)}
-    .password-checks li.valid{color:#5ed7bb}.password-checks li.valid:before{content:"✓";background:rgba(94,215,187,.12)}
-    .terms-container{display:flex;align-items:flex-start;gap:10px;margin:1px 0 17px;color:var(--muted);font-size:11px;line-height:1.55}
-    .terms-container input{accent-color:#8174ff;width:16px;height:16px;flex:0 0 16px;margin:1px 0 0}
-    .terms-container label{margin:0;font-size:11px;font-weight:500;line-height:1.55;color:var(--muted)}
-    a.policy{color:#b4adff;font-weight:750}
-    .submit{width:100%;height:53px;border:0;border-radius:12px;background:linear-gradient(105deg,#7668f5,#4c9fe2 72%,#36bdce);color:white;font-size:14px;font-weight:850;cursor:pointer;box-shadow:0 11px 26px rgba(91,106,238,.2);transition:transform .18s,filter .18s}
-    .submit:hover{transform:translateY(-1px);filter:brightness(1.08)}.submit:active{transform:translateY(0)}
-    .submit span{margin-left:8px;font-size:18px;vertical-align:-1px}
-    .auth-footer{text-align:center;color:var(--muted);font-size:13px;margin-top:19px}
-    .secure-note{display:flex;justify-content:center;align-items:center;gap:8px;color:#7782a5;font-size:11px;margin-top:22px}
-    .secure-note:before{content:"";width:6px;height:6px;border-radius:50%;background:#5ed7bb;box-shadow:0 0 9px rgba(94,215,187,.5)}
-    @media(max-width:640px){body{padding:15px 12px 25px}.topbar{margin-bottom:17px}.auth-frame{padding:27px 22px 24px;border-radius:19px}.frame-top{margin-bottom:19px}h1{font-size:26px}.form-grid{grid-template-columns:1fr}.full-width{grid-column:auto}.password-checks{grid-template-columns:1fr 1fr}}
-    @media(max-width:390px){.topbar{align-items:flex-start}.brand{font-size:17px}.top-link{font-size:11px}.auth-frame{padding:24px 17px 22px}.password-checks{grid-template-columns:1fr}}
-    @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="/"><span class="brand-mark">M</span><span>mengboost</span></a>
-    <div class="top-link">Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></div>
-  </header>
-  <main class="stage">
-    <section class="auth-frame">
-      <div class="frame-top">
-        <div class="heading-side">
-          <div class="frame-symbol" aria-hidden="true">✦</div>
-          <div><div class="eyebrow">Новый аккаунт</div><h1>Создать аккаунт</h1></div>
-        </div>
-      </div>
-      <p class="intro">Заполни данные — после регистрации ты сразу попадёшь в мессенджер.</p>
-      {% if error %}<div class="error-message" role="alert">{{ error }}</div>{% endif %}
-      <form method="POST">
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="field-label" for="name">Как тебя зовут?</label>
-            <input type="text" id="name" name="name" placeholder="Твоё имя" required maxlength="80" autocomplete="name">
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="username">Имя пользователя</label>
-            <input type="text" id="username" name="username" placeholder="Например, anton_01" pattern="[A-Za-z0-9_]+" title="Только латинские буквы, цифры и символ подчёркивания" required maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false">
-            <div class="hint">Латинские буквы, цифры и подчёркивание.</div>
-          </div>
-          <div class="form-group full-width">
-            <label class="field-label" for="password">Пароль</label>
-            <div class="input-wrap">
-              <input type="password" id="password" name="password" placeholder="Не менее 12 символов" required minlength="12" autocomplete="new-password">
-              <button class="password-toggle" type="button" onclick="togglePassword()" aria-label="Показать пароль">◉</button>
-            </div>
-            <div class="hint" id="passwordRules">Пароль должен содержать:</div>
-            <ul class="password-checks" id="passwordChecks">
-              <li data-rule="length">12 символов или больше</li>
-              <li data-rule="lower">Строчную латинскую букву</li>
-              <li data-rule="upper">Заглавную латинскую букву</li>
-              <li data-rule="number">Хотя бы одну цифру</li>
-              <li data-rule="symbol">Специальный символ</li>
-              <li data-rule="latin">Только латиница</li>
-            </ul>
-          </div>
-        </div>
-        <div class="terms-container">
-          <input type="checkbox" id="terms" name="terms_agree" required>
-          <label for="terms">Я согласен(-на) с <a class="policy" href="{{ url_for('privacy_policy') }}" target="_blank" rel="noopener">Политикой конфиденциальности</a> и <a class="policy" href="{{ url_for('terms') }}" target="_blank" rel="noopener">Условиями использования</a>.</label>
-        </div>
-        <button class="submit" type="submit">Создать аккаунт <span aria-hidden="true">→</span></button>
-      </form>
-      <div class="auth-footer">Уже зарегистрирован? <a href="{{ url_for('login') }}">Войти</a></div>
-      <div class="secure-note">После регистрации вход выполнится автоматически</div>
-    </section>
-  </main>
-  <script>
-    function togglePassword(){const input=document.getElementById('password');input.type=input.type==='password'?'text':'password';}
-    const passwordField=document.getElementById('password');
-    const passwordRules={length:v=>v.length>=12,lower:v=>/[a-z]/.test(v),upper:v=>/[A-Z]/.test(v),number:v=>/[0-9]/.test(v),symbol:v=>/[^A-Za-z0-9\s]/.test(v),latin:v=>/^[\x00-\x7F]*$/.test(v)};
-    function updatePasswordRules(){const value=passwordField.value;let valid=true;Object.entries(passwordRules).forEach(([name,test])=>{const item=document.querySelector('[data-rule="'+name+'"]');const ok=test(value);item.classList.toggle('valid',ok);if(!ok)valid=false;});passwordField.setCustomValidity(valid?'':'Пароль пока не соответствует требованиям безопасности.');}
-    passwordField.addEventListener('input',updatePasswordRules);updatePasswordRules();
-  </script>
-  <script src="{{ url_for('static', filename='i18n.js') }}"></script>
-</body>
-</html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#0d1124"><title>Создать аккаунт — mengboost</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1124;--field:#151c31;--ink:#f6f7ff;--muted:#9da6c3;--line:rgba(191,199,255,.17);--accent:#8174ff;--cyan:#4dd7e8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:0 24px}
+.topbar{width:min(1040px,100%);height:78px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;font-size:19px;font-weight:850;letter-spacing:-.04em}
+.brand-mark{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--accent);color:white;font-size:20px;font-weight:900}
+.top-note{font-size:13px;color:var(--muted)}a{color:#aaa0ff;text-decoration:none;font-weight:750}.top-note a{margin-left:5px}
+.main{width:min(620px,100%);margin:clamp(25px,7vh,65px) auto 55px}
+.kicker{display:flex;align-items:center;gap:9px;color:#a89eff;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}.kicker:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cyan)}
+h1{margin:14px 0 28px;font-size:34px;line-height:1.08;letter-spacing:-.055em;font-weight:800}
+.error-message{margin:0 0 18px;padding:12px 14px;border:1px solid rgba(255,107,127,.3);border-radius:10px;background:rgba(255,91,117,.08);color:#ff9dab;font-size:13px;line-height:1.5}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.form-group{margin:0 0 19px;min-width:0}
+label.field-label{display:block;margin-bottom:8px;color:#d7dcf2;font-size:12px;font-weight:700}
+.field{height:50px;display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--field);transition:border-color .18s,box-shadow .18s}.field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(129,116,255,.13)}
+.at-prefix{padding-left:15px;color:#a99fff;font-size:15px;font-weight:700}
+input[type=text],input[type=password]{width:100%;height:100%;min-width:0;padding:0 14px;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:14px}
+input::placeholder{color:#707b9d}.input-wrap{position:relative}.input-wrap input{padding-right:50px}
+.password-toggle{position:absolute;right:7px;top:6px;width:38px;height:38px;border:0;border-radius:8px;background:transparent;color:#9ca5c8;cursor:pointer}
+.password-toggle:hover{background:rgba(255,255,255,.06);color:#fff}
+.hint{font-size:11px;color:#808bab;margin-top:7px;line-height:1.45}
+.password-checks{list-style:none;margin:9px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px}
+.password-checks li{font-size:11px;color:#ff9dab;line-height:1.4}.password-checks li:before{content:"×";display:inline-grid;place-items:center;width:15px;height:15px;margin-right:6px;border-radius:50%;background:rgba(255,107,127,.12)}
+.password-checks li.valid{color:#5ed7bb}.password-checks li.valid:before{content:"✓";background:rgba(94,215,187,.12)}
+.terms-container{display:flex;align-items:flex-start;gap:10px;margin:5px 0 18px;color:var(--muted);font-size:11px;line-height:1.55}
+.terms-container input{accent-color:var(--accent);width:16px;height:16px;flex:0 0 16px;margin:1px 0 0}
+.terms-container label{margin:0;font-size:11px;font-weight:500;line-height:1.55;color:var(--muted)}.policy{color:#b4adff;font-weight:750}
+.submit{width:100%;height:52px;border:0;border-radius:10px;background:var(--accent);color:white;font-size:14px;font-weight:800;cursor:pointer;transition:background .18s,transform .18s}
+.submit:hover{background:#7164ed;transform:translateY(-1px)}.submit span{padding-left:8px;font-size:18px}
+.auth-footer{margin-top:23px;color:var(--muted);font-size:13px;text-align:center}.auth-footer a{margin-left:5px}
+@media(max-width:620px){body{padding:0 18px}.topbar{height:68px}.topbar .brand{font-size:17px}.top-note{font-size:11px}.main{margin:35px auto 42px}.form-grid{grid-template-columns:1fr;gap:0}h1{font-size:30px;margin-bottom:25px}}
+@media(max-width:390px){.password-checks{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
+</style></head>
+<body><header class="topbar"><a class="brand" href="/"><span class="brand-mark">M</span><span>mengboost</span></a><div class="top-note">Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></div></header>
+<main class="main"><div class="kicker">Новый аккаунт</div><h1>Создать аккаунт</h1>
+{% if error %}<div class="error-message" role="alert">{{ error }}</div>{% endif %}
+<form method="POST"><div class="form-grid">
+<div class="form-group"><label class="field-label" for="name">Как тебя зовут?</label><div class="field"><input type="text" id="name" name="name" placeholder="Твоё имя" required maxlength="80" autocomplete="name"></div></div>
+<div class="form-group"><label class="field-label" for="username">Имя пользователя</label><div class="field"><span class="at-prefix">@</span><input type="text" id="username" name="username" placeholder="твой_логин" pattern="[A-Za-z0-9_]{3,30}" title="3–30 латинских букв, цифр или подчёркиваний" required maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false"></div><div class="hint">3–30 символов: латиница, цифры и подчёркивание.</div></div>
+<div class="form-group" style="grid-column:1/-1"><label class="field-label" for="password">Пароль</label><div class="field input-wrap"><input type="password" id="password" name="password" placeholder="Не менее 12 символов" required minlength="12" autocomplete="new-password"><button class="password-toggle" type="button" onclick="togglePassword()" aria-label="Показать пароль">◉</button></div>
+<div class="hint">Добавь заглавную и строчную букву, цифру и специальный символ.</div>
+<ul class="password-checks" id="passwordChecks"><li data-rule="length">12 символов или больше</li><li data-rule="lower">Строчную латинскую букву</li><li data-rule="upper">Заглавную латинскую букву</li><li data-rule="number">Хотя бы одну цифру</li><li data-rule="symbol">Специальный символ</li><li data-rule="latin">Только латиница</li></ul></div></div>
+<div class="terms-container"><input type="checkbox" id="terms" name="terms_agree" required><label for="terms">Я согласен(-на) с <a class="policy" href="{{ url_for('privacy_policy') }}" target="_blank" rel="noopener">Политикой конфиденциальности</a> и <a class="policy" href="{{ url_for('terms') }}" target="_blank" rel="noopener">Условиями использования</a>.</label></div>
+<button class="submit" type="submit">Создать аккаунт <span aria-hidden="true">→</span></button></form>
+<div class="auth-footer">После создания аккаунта вход выполнится автоматически.</div></main>
+<script>
+function togglePassword(){const input=document.getElementById('password');input.type=input.type==='password'?'text':'password';}
+const usernameField=document.getElementById('username');usernameField.addEventListener('input',()=>{usernameField.value=usernameField.value.replace(/^@+/, '').replace(/[^A-Za-z0-9_]/g,'');});
+const passwordField=document.getElementById('password');
+const passwordRules={length:v=>v.length>=12,lower:v=>/[a-z]/.test(v),upper:v=>/[A-Z]/.test(v),number:v=>/[0-9]/.test(v),symbol:v=>/[^A-Za-z0-9\s]/.test(v),latin:v=>/^[\x00-\x7F]*$/.test(v)};
+function updatePasswordRules(){const value=passwordField.value;let valid=true;Object.entries(passwordRules).forEach(([name,test])=>{const item=document.querySelector('[data-rule="'+name+'"]');const ok=test(value);item.classList.toggle('valid',ok);if(!ok)valid=false;});passwordField.setCustomValidity(valid?'':'Пароль пока не соответствует требованиям безопасности.');}
+passwordField.addEventListener('input',updatePasswordRules);updatePasswordRules();
+</script><script src="{{ url_for('static', filename='i18n.js') }}"></script>
+</body></html>

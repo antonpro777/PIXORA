@@ -516,8 +516,8 @@ def api_search_users():
         return jsonify({"users": []}), 401
 
     raw_query = request.args.get('q', '').strip()[:64]
-    # Usernames are stored without @; accept both @name and name.
-    query = raw_query.lstrip('@').strip()
+    query = raw_query[1:] if raw_query.startswith('@') else raw_query
+    query = query.strip()
     pattern = f"%{query}%"
 
     conn = get_db_connection()
@@ -568,6 +568,7 @@ def search_users():
         return redirect(url_for('login'))
 
     query = request.args.get('q', '').strip()
+    query = query[1:] if query.startswith('@') else query
     users = []
 
     if query:
@@ -1061,6 +1062,8 @@ def view_profile(user_id):
             return "Forbidden", 403
         new_name = (request.form.get('name') or '').strip()[:60]
         new_username = (request.form.get('username') or '').strip()
+        if new_username.startswith('@'):
+            new_username = new_username[1:]
         new_bio = (request.form.get('bio') or '').strip()[:500]
         if not new_name:
             cur.close()
@@ -1178,37 +1181,32 @@ def toggle_block(user_id):
 def login():
     if session.get('user'):
         return redirect(url_for('index'))
-
     if request.method == 'POST':
         username = (request.form.get('username') or '').strip()
+        if username.startswith('@'):
+            username = username[1:]
         password = request.form.get('password') or ''
-
+        if not re.fullmatch(r'[A-Za-z0-9_]{3,30}', username):
+            return render_template('login.html', error="Проверь имя пользователя."), 400
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute("SELECT * FROM users WHERE username = %s", (username,))
+        cur.execute("SELECT * FROM users WHERE lower(username) = lower(%s)", (username,))
         user = cur.fetchone()
-
         if user and check_password_hash(user['password_hash'], password):
             cur.execute("UPDATE users SET status = 'В сети', last_active = CURRENT_TIMESTAMP WHERE id = %s", (user['id'],))
             conn.commit()
-
             session['user'] = {
-                'id': user['id'],
-                'name': user['name'],
-                'username': user['username'],
-                'balance': user.get('balance', 0),
-                'is_admin': user.get('is_admin', False),
+                'id': user['id'], 'name': user['name'], 'username': user['username'],
+                'balance': user.get('balance', 0), 'is_admin': user.get('is_admin', False),
                 'avatar_url': user.get('avatar_url', '')
             }
             session['show_welcome'] = True
             cur.close()
             conn.close()
             return redirect(url_for('index'))
-
         cur.close()
         conn.close()
         return render_template('login.html', error="Неверное имя пользователя или пароль."), 401
-
     return render_template('login.html')
 
 
@@ -1216,21 +1214,18 @@ def login():
 def register():
     if session.get('user'):
         return redirect(url_for('index'))
-
     if request.method == 'POST':
         if 'terms_agree' not in request.form:
             return render_template('register.html', error="Нужно принять политику конфиденциальности и условия использования."), 400
-
         name = (request.form.get('name') or '').strip()
         username = (request.form.get('username') or '').strip()
+        if username.startswith('@'):
+            username = username[1:]
         password = request.form.get('password') or ''
-
         if not name:
             return render_template('register.html', error="Укажи своё имя."), 400
-
-        if not re.match(r"^[A-Za-z0-9_]+$", username):
-            return render_template('register.html', error="Имя пользователя может содержать только латинские буквы, цифры и подчёркивание."), 400
-
+        if not re.fullmatch(r'[A-Za-z0-9_]{3,30}', username):
+            return render_template('register.html', error="Имя пользователя должно содержать 3–30 латинских букв, цифр или подчёркиваний."), 400
         password_error = None
         if len(password) < 12:
             password_error = "Пароль должен содержать минимум 12 символов."
@@ -1242,9 +1237,8 @@ def register():
             password_error = "Добавь хотя бы одну заглавную латинскую букву (A–Z)."
         elif not re.search(r"[0-9]", password):
             password_error = "Добавь хотя бы одну цифру (0–9)."
-        elif not re.search(r"[^A-Za-z0-9\s]", password):
+        elif not re.search(r"[^A-Za-z0-9\\s]", password):
             password_error = "Добавь хотя бы один специальный символ, например !, @, # или _."
-
         if password_error:
             return render_template('register.html', error=password_error), 400
 
@@ -1254,6 +1248,10 @@ def register():
         try:
             conn = get_db_connection()
             cur = conn.cursor()
+            cur.execute("SELECT id FROM users WHERE lower(username) = lower(%s) LIMIT 1", (username,))
+            if cur.fetchone():
+                conn.rollback()
+                return render_template('register.html', error="Это имя пользователя уже занято. Придумай другое."), 409
             cur.execute(
                 """INSERT INTO users
                    (name, username, password_hash, status, balance, bio, last_active, is_admin, avatar_url)
@@ -1263,27 +1261,27 @@ def register():
             )
             created_user = cur.fetchone()
             conn.commit()
-
             session['user'] = {
-                'id': created_user['id'],
-                'name': created_user['name'],
-                'username': created_user['username'],
-                'balance': created_user.get('balance', 0),
-                'is_admin': created_user.get('is_admin', False),
+                'id': created_user['id'], 'name': created_user['name'], 'username': created_user['username'],
+                'balance': created_user.get('balance', 0), 'is_admin': created_user.get('is_admin', False),
                 'avatar_url': created_user.get('avatar_url', '')
             }
             session['show_welcome'] = True
             return redirect(url_for('index'))
-        except Exception:
+        except Exception as exc:
             if conn:
                 conn.rollback()
-            return render_template('register.html', error="Не удалось создать аккаунт. Возможно, это имя пользователя уже занято. Проверь данные и попробуй ещё раз."), 400
+            if getattr(exc, 'pgcode', None) == '23505':
+                return render_template('register.html', error="Это имя пользователя уже занято. Придумай другое."), 409
+            app.logger.exception("Account registration failed")
+            if isinstance(exc, psycopg2.OperationalError):
+                return render_template('register.html', error="Регистрация временно недоступна: база данных не отвечает. Попробуй позже."), 503
+            return render_template('register.html', error="Не удалось создать аккаунт из-за ошибки сервера. Попробуй ещё раз."), 500
         finally:
             if cur:
                 cur.close()
             if conn:
                 conn.close()
-
     return render_template('register.html')
 
 
@@ -1465,8 +1463,9 @@ def api_call_start():
     try:
         cur = conn.cursor()
         ensure_call_schema(cur)
-        cur.execute("SELECT id FROM users WHERE id=%s", (recipient_id,))
-        if not cur.fetchone():
+        cur.execute("SELECT id, name, username, avatar_url FROM users WHERE id=%s", (recipient_id,))
+        recipient = cur.fetchone()
+        if not recipient:
             conn.rollback()
             return jsonify({'error':'Пользователь не найден'}), 404
         cur.execute("""
@@ -1488,7 +1487,7 @@ def api_call_start():
         """, (call_id,current_user['id'],recipient_id,mode))
         conn.commit()
         send_android_call_push(recipient_id, call_id, mode, current_user)
-        return jsonify({'success':True,'call_id':call_id,'mode':mode})
+        return jsonify({'success':True,'call_id':call_id,'mode':mode,'recipient':{'name':recipient.get('name') or recipient.get('username'),'username':recipient.get('username'),'avatar_url':recipient.get('avatar_url') or ''}})
     finally:
         conn.close()
 
