@@ -104,7 +104,8 @@ def index():
         users=users,
         active_recipient=active_recipient,
         messages=messages,
-        is_blocked=is_blocked
+        is_blocked=is_blocked,
+        show_welcome=session.pop('show_welcome', False)
     )
 
 @app.route('/api/preferences', methods=['GET', 'POST'])
@@ -1175,19 +1176,22 @@ def toggle_block(user_id):
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    if session.get('user'):
+        return redirect(url_for('index'))
+
     if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
+        username = (request.form.get('username') or '').strip()
+        password = request.form.get('password') or ''
 
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute("SELECT * FROM users WHERE username = %s", (username,))
         user = cur.fetchone()
-        
+
         if user and check_password_hash(user['password_hash'], password):
             cur.execute("UPDATE users SET status = 'В сети', last_active = CURRENT_TIMESTAMP WHERE id = %s", (user['id'],))
             conn.commit()
-            
+
             session['user'] = {
                 'id': user['id'],
                 'name': user['name'],
@@ -1196,31 +1200,39 @@ def login():
                 'is_admin': user.get('is_admin', False),
                 'avatar_url': user.get('avatar_url', '')
             }
+            session['show_welcome'] = True
             cur.close()
             conn.close()
             return redirect(url_for('index'))
-            
+
         cur.close()
         conn.close()
         return render_template('login.html', error="Неверное имя пользователя или пароль."), 401
 
     return render_template('login.html')
 
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
+    if session.get('user'):
+        return redirect(url_for('index'))
+
     if request.method == 'POST':
         if 'terms_agree' not in request.form:
-            return "Ошибка: Вы должны согласиться с Политикой конфиденциальности и Условиями использования.", 400
+            return render_template('register.html', error="Нужно принять политику конфиденциальности и условия использования."), 400
 
-        name = request.form.get('name')
-        username = request.form.get('username')
-        password = request.form.get('password')
+        name = (request.form.get('name') or '').strip()
+        username = (request.form.get('username') or '').strip()
+        password = request.form.get('password') or ''
 
-        if not re.match("^[A-Za-z0-9_]+$", username):
+        if not name:
+            return render_template('register.html', error="Укажи своё имя."), 400
+
+        if not re.match(r"^[A-Za-z0-9_]+$", username):
             return render_template('register.html', error="Имя пользователя может содержать только латинские буквы, цифры и подчёркивание."), 400
 
         password_error = None
-        if not password or len(password) < 12:
+        if len(password) < 12:
             password_error = "Пароль должен содержать минимум 12 символов."
         elif not password.isascii():
             password_error = "Используй только латинские буквы, цифры и специальные символы. Русские буквы запрещены."
@@ -1232,27 +1244,47 @@ def register():
             password_error = "Добавь хотя бы одну цифру (0–9)."
         elif not re.search(r"[^A-Za-z0-9\s]", password):
             password_error = "Добавь хотя бы один специальный символ, например !, @, # или _."
+
         if password_error:
             return render_template('register.html', error=password_error), 400
 
         password_hash = generate_password_hash(password)
-
+        conn = None
+        cur = None
         try:
             conn = get_db_connection()
             cur = conn.cursor()
             cur.execute(
-                "INSERT INTO users (name, username, password_hash, status, balance, bio, last_active, is_admin, avatar_url) VALUES (%s, %s, %s, 'В сети', 0, '', CURRENT_TIMESTAMP, FALSE, '')",
+                """INSERT INTO users
+                   (name, username, password_hash, status, balance, bio, last_active, is_admin, avatar_url)
+                   VALUES (%s, %s, %s, 'В сети', 0, '', CURRENT_TIMESTAMP, FALSE, '')
+                   RETURNING id, name, username, balance, is_admin, avatar_url""",
                 (name, username, password_hash)
             )
+            created_user = cur.fetchone()
             conn.commit()
-            cur.close()
-            conn.close()
-            return redirect(url_for('login'))
+
+            session['user'] = {
+                'id': created_user['id'],
+                'name': created_user['name'],
+                'username': created_user['username'],
+                'balance': created_user.get('balance', 0),
+                'is_admin': created_user.get('is_admin', False),
+                'avatar_url': created_user.get('avatar_url', '')
+            }
+            session['show_welcome'] = True
+            return redirect(url_for('index'))
         except Exception:
+            if conn:
+                conn.rollback()
             return render_template('register.html', error="Не удалось создать аккаунт. Возможно, это имя пользователя уже занято. Проверь данные и попробуй ещё раз."), 400
+        finally:
+            if cur:
+                cur.close()
+            if conn:
+                conn.close()
 
     return render_template('register.html')
-
 
 
 
