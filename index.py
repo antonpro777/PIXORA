@@ -57,7 +57,9 @@ def index():
     conn.commit()
 
     cur.execute("""
-        SELECT DISTINCT u.id, u.username, u.name, u.status, u.is_admin, u.avatar_url,
+        SELECT DISTINCT u.id, u.username, u.name,
+            CASE WHEN u.last_active > NOW() - INTERVAL '15 seconds' THEN 'В сети' ELSE 'Не в сети' END AS status,
+            u.is_admin, u.avatar_url, u.last_active,
             (SELECT COUNT(*) FROM messages unread
              WHERE unread.sender_id = u.id AND unread.recipient_id = %s
                AND unread.is_read = FALSE AND unread.is_deleted = FALSE) AS unread_count,
@@ -79,7 +81,7 @@ def index():
     is_blocked = False
 
     if active_recipient_id:
-        cur.execute("SELECT id, username, name, status, bio, is_admin, avatar_url FROM users WHERE id = %s", (active_recipient_id,))
+        cur.execute("SELECT id, username, name, status, bio, is_admin, avatar_url, last_active FROM users WHERE id = %s", (active_recipient_id,))
         active_recipient = cur.fetchone()
 
         if active_recipient:
@@ -94,6 +96,7 @@ def index():
                 ORDER BY id ASC
             """, (current_user['id'], active_recipient_id, active_recipient_id, current_user['id']))
             messages = cur.fetchall()
+            messages = [msg for msg in messages if int(current_user['id']) not in (msg.get('deleted_for') or [])]
 
     cur.close()
     conn.close()
@@ -165,7 +168,9 @@ def api_chat_list():
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute("""
-        SELECT DISTINCT u.id, u.username, u.name, u.status, u.avatar_url, u.last_active,
+        SELECT DISTINCT u.id, u.username, u.name,
+            CASE WHEN u.last_active > NOW() - INTERVAL '15 seconds' THEN 'В сети' ELSE 'Не в сети' END AS status,
+            u.avatar_url, u.last_active,
             (SELECT COUNT(*) FROM messages unread
              WHERE unread.sender_id = u.id AND unread.recipient_id = %s
                AND unread.is_read = FALSE AND unread.is_deleted = FALSE) AS unread_count,
@@ -206,6 +211,27 @@ def api_chat_list():
         })
     return jsonify({'chats': chats})
 
+
+
+@app.route('/api/presence/<int:user_id>', methods=['GET'])
+def api_presence(user_id):
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({'error': 'Unauthorized'}), 401
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT name, (last_active > NOW() - INTERVAL '15 seconds') AS is_online,
+                   last_active::text AS last_active
+            FROM users WHERE id=%s
+        """, (user_id,))
+        row = cur.fetchone()
+        if not row:
+            return jsonify({'error': 'Пользователь не найден'}), 404
+        return jsonify({'is_online': bool(row['is_online']), 'last_active': row.get('last_active')})
+    finally:
+        conn.close()
 
 
 @app.route('/api/desktop_notifications', methods=['GET'])
@@ -250,6 +276,33 @@ def api_desktop_notifications():
         return jsonify({'user_id': current_user['id'], 'notifications': notifications})
     finally:
         conn.close()
+
+@app.route('/api/message_visibility', methods=['GET'])
+def api_message_visibility():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({'error': 'Unauthorized'}), 401
+    recipient_id = request.args.get('recipient_id', type=int)
+    if not recipient_id:
+        return jsonify({'messages': []})
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT id, is_deleted,
+                   (%s = ANY(COALESCE(deleted_for, ARRAY[]::bigint[]))) AS hidden_for_me
+            FROM messages
+            WHERE (sender_id=%s AND recipient_id=%s) OR (sender_id=%s AND recipient_id=%s)
+            ORDER BY id DESC LIMIT 300
+        """, (current_user['id'], current_user['id'], recipient_id, recipient_id, current_user['id']))
+        rows = cur.fetchall()
+        return jsonify({'messages': [
+            {'id': int(row['id']), 'is_deleted': bool(row['is_deleted']), 'hidden_for_me': bool(row['hidden_for_me'])}
+            for row in rows
+        ]})
+    finally:
+        conn.close()
+
 
 @app.route('/api/message_statuses', methods=['GET'])
 def api_message_statuses():
@@ -305,11 +358,13 @@ def get_new_messages():
     cur = conn.cursor()
     cur.execute("""
         SELECT id, sender_id, recipient_id, content, is_deleted, is_read, file_url, file_type,
+               voice_waveform, voice_duration, forwarded_from,
                gift_instance_id::text AS gift_instance_id, gift_title, gift_rarity, gift_accent, gift_issue_number, gift_background, gift_emoji
-        FROM messages 
+        FROM messages
         WHERE id > %s AND ((sender_id = %s AND recipient_id = %s) OR (sender_id = %s AND recipient_id = %s))
+          AND NOT (%s = ANY(COALESCE(deleted_for, ARRAY[]::bigint[])))
         ORDER BY id ASC
-    """, (last_id, current_user_id, recipient_id, recipient_id, current_user_id))
+    """, (last_id, current_user_id, recipient_id, recipient_id, current_user_id, current_user_id))
     new_messages = cur.fetchall()
     cur.close()
     conn.close()
@@ -325,6 +380,9 @@ def get_new_messages():
             'is_read': msg['is_read'],
             'file_url': msg['file_url'],
             'file_type': msg['file_type'],
+            'voice_waveform': msg.get('voice_waveform') or [],
+            'voice_duration': float(msg['voice_duration']) if msg.get('voice_duration') is not None else None,
+            'forwarded_from': msg.get('forwarded_from') or '',
             'gift_instance_id': msg.get('gift_instance_id'),
             'gift_title': msg.get('gift_title'),
             'gift_rarity': msg.get('gift_rarity'),
@@ -370,23 +428,120 @@ def mark_read():
 def delete_message():
     current_user = session.get('user')
     if not current_user:
-        return jsonify({'success': False}), 401
-        
-    data = request.get_json()
-    msg_id = data.get('msg_id')
-    
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
+    data = request.get_json(silent=True) or {}
+    try:
+        msg_id = int(data.get('msg_id'))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Некорректное сообщение'}), 400
+    mode = data.get('mode', 'for_me')
+    if mode not in ('for_me', 'everyone'):
+        return jsonify({'success': False, 'error': 'Некорректный режим удаления'}), 400
     conn = get_db_connection()
-    cur = conn.cursor()
-    cur.execute("""
-        UPDATE messages 
-        SET is_deleted = TRUE 
-        WHERE id = %s AND sender_id = %s
-    """, (msg_id, current_user['id']))
-    conn.commit()
-    cur.close()
-    conn.close()
-    
-    return jsonify({'success': True})
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT id, sender_id, recipient_id, deleted_for
+            FROM messages WHERE id=%s
+            FOR UPDATE
+        """, (msg_id,))
+        row = cur.fetchone()
+        if not row or int(current_user['id']) not in (int(row['sender_id']), int(row['recipient_id'])):
+            conn.rollback()
+            return jsonify({'success': False, 'error': 'Сообщение не найдено'}), 404
+        if mode == 'everyone':
+            if int(row['sender_id']) != int(current_user['id']):
+                conn.rollback()
+                return jsonify({'success': False, 'error': 'Удалить у всех может только автор сообщения'}), 403
+            cur.execute("""
+                UPDATE messages
+                SET is_deleted=TRUE, content='Сообщение удалено', file_url='',
+                    voice_waveform='[]'::jsonb, voice_duration=NULL
+                WHERE id=%s
+            """, (msg_id,))
+        else:
+            cur.execute("""
+                UPDATE messages
+                SET deleted_for = CASE
+                    WHEN %s = ANY(COALESCE(deleted_for, ARRAY[]::bigint[])) THEN COALESCE(deleted_for, ARRAY[]::bigint[])
+                    ELSE array_append(COALESCE(deleted_for, ARRAY[]::bigint[]), %s)
+                END
+                WHERE id=%s
+            """, (current_user['id'], current_user['id'], msg_id))
+        conn.commit()
+        return jsonify({'success': True, 'mode': mode, 'msg_id': msg_id})
+    finally:
+        conn.close()
+
+
+@app.route('/api/messages/forward', methods=['POST'])
+def forward_messages():
+    current_user = session.get('user')
+    if not current_user:
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 401
+    data = request.get_json(silent=True) or {}
+    try:
+        recipient_id = int(data.get('recipient_id'))
+        message_ids = list(dict.fromkeys(int(value) for value in (data.get('message_ids') or [])))[:20]
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Некорректные данные пересылки'}), 400
+    if not message_ids or recipient_id == int(current_user['id']):
+        return jsonify({'success': False, 'error': 'Выбери сообщения и получателя'}), 400
+
+    conn = get_db_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT id, username, name, avatar_url FROM users WHERE id=%s", (recipient_id,))
+        recipient = cur.fetchone()
+        if not recipient:
+            return jsonify({'success': False, 'error': 'Получатель не найден'}), 404
+        cur.execute("""
+            SELECT 1 FROM blocks
+            WHERE (blocker_id=%s AND blocked_id=%s) OR (blocker_id=%s AND blocked_id=%s)
+        """, (current_user['id'], recipient_id, recipient_id, current_user['id']))
+        if cur.fetchone():
+            return jsonify({'success': False, 'error': 'Пересылка этому пользователю недоступна'}), 403
+
+        cur.execute("SELECT id, name, username, avatar_url FROM users WHERE id=%s", (current_user['id'],))
+        sender = cur.fetchone() or current_user
+        forwarded_ids = []
+        for message_id in message_ids:
+            cur.execute("""
+                SELECT m.sender_id, m.recipient_id, m.content, m.file_url, m.file_type,
+                       m.voice_waveform, m.voice_duration, u.name AS original_sender_name
+                FROM messages m JOIN users u ON u.id=m.sender_id
+                WHERE m.id=%s
+                  AND (m.sender_id=%s OR m.recipient_id=%s)
+                  AND m.is_deleted=FALSE
+                  AND NOT (%s = ANY(COALESCE(m.deleted_for, ARRAY[]::bigint[])))
+            """, (message_id, current_user['id'], current_user['id'], current_user['id']))
+            original = cur.fetchone()
+            if not original:
+                continue
+            cur.execute("""
+                INSERT INTO messages
+                    (sender_id, recipient_id, content, file_url, file_type,
+                     voice_waveform, voice_duration, forwarded_from)
+                VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, %s)
+                RETURNING id
+            """, (
+                current_user['id'], recipient_id, original['content'],
+                original['file_url'] or '', original['file_type'] or 'text',
+                json.dumps(original.get('voice_waveform') or []),
+                original.get('voice_duration'),
+                original.get('original_sender_name') or 'участника чата'
+            ))
+            forwarded_ids.append(cur.fetchone()['id'])
+        if not forwarded_ids:
+            conn.rollback()
+            return jsonify({'success': False, 'error': 'Выбранные сообщения больше недоступны'}), 404
+        conn.commit()
+        send_android_message_push(recipient_id, forwarded_ids[-1], sender, 'Пересланное сообщение')
+        return jsonify({'success': True, 'ids': forwarded_ids, 'count': len(forwarded_ids)})
+    finally:
+        conn.close()
+
+
 
 @app.route('/transfer_gun', methods=['POST'])
 def transfer_gun():
@@ -1344,6 +1499,7 @@ def send_android_call_push(recipient_id, call_id, mode, caller):
                     'caller_name': str(caller.get('name') or caller.get('username') or 'Новый звонок'),
                     'caller_username': str(caller.get('username') or ''),
                     'caller_avatar_url': str(caller.get('avatar_url') or ''),
+                    'caller_id': str(caller.get('id') or ''),
                 },
                 android=messaging.AndroidConfig(
                     priority='high',
@@ -1463,7 +1619,12 @@ def api_call_start():
     try:
         cur = conn.cursor()
         ensure_call_schema(cur)
-        cur.execute("SELECT id, name, username, avatar_url FROM users WHERE id=%s", (recipient_id,))
+        cur.execute("""
+            SELECT id, name, username, avatar_url,
+                   (last_active > NOW() - INTERVAL '15 seconds') AS is_online,
+                   last_active::text AS last_active
+            FROM users WHERE id=%s
+        """, (recipient_id,))
         recipient = cur.fetchone()
         if not recipient:
             conn.rollback()
@@ -1487,7 +1648,7 @@ def api_call_start():
         """, (call_id,current_user['id'],recipient_id,mode))
         conn.commit()
         send_android_call_push(recipient_id, call_id, mode, current_user)
-        return jsonify({'success':True,'call_id':call_id,'mode':mode,'recipient':{'name':recipient.get('name') or recipient.get('username'),'username':recipient.get('username'),'avatar_url':recipient.get('avatar_url') or ''}})
+        return jsonify({'success':True,'call_id':call_id,'mode':mode,'recipient':{'name':recipient.get('name') or 'Пользователь','avatar_url':recipient.get('avatar_url') or '', 'is_online':bool(recipient.get('is_online')), 'last_active':recipient.get('last_active')}})
     finally:
         conn.close()
 
@@ -1502,7 +1663,9 @@ def api_call_incoming():
         cur = conn.cursor()
         ensure_call_schema(cur)
         cur.execute("""
-            SELECT c.id::text AS id,c.mode,c.caller_id,u.username,u.name,u.avatar_url
+            SELECT c.id::text AS id,c.mode,c.caller_id,u.username,u.name,u.avatar_url,
+                   (u.last_active > NOW() - INTERVAL '15 seconds') AS is_online,
+                   u.last_active::text AS last_active
             FROM app_private.call_sessions c JOIN users u ON u.id=c.caller_id
             WHERE c.recipient_id=%s AND c.status='ringing'
               AND c.created_at > NOW() - INTERVAL '90 seconds'
@@ -1593,67 +1756,99 @@ def send_message():
     current_user = session.get('user')
     if not current_user:
         return jsonify({"error": "Unauthorized"}), 401
-    recipient_id = request.form.get('recipient_id')
-    content = request.form.get('content', '').strip()
+    try:
+        recipient_id = int(request.form.get('recipient_id') or 0)
+    except (TypeError, ValueError):
+        return jsonify({"error": "Получатель не найден"}), 400
+    content = (request.form.get('content') or '').strip()
     file = request.files.get('file')
     is_voice = request.form.get('message_kind') == 'voice'
-    if not recipient_id or (not content and not file):
-        return jsonify({"error": "Пустое сообщение"}), 400
+    if recipient_id <= 0 or recipient_id == int(current_user['id']) or (not content and not (file and file.filename)):
+        return jsonify({"error": "Пустое сообщение или неверный получатель"}), 400
     if is_voice and (not file or not file.filename):
         return jsonify({"error": "Голосовая запись не найдена"}), 400
+
+    waveform = []
+    if is_voice:
+        try:
+            raw_waveform = json.loads(request.form.get('voice_waveform') or '[]')
+            if isinstance(raw_waveform, list):
+                waveform = [round(max(0.0, min(1.0, float(value))), 4) for value in raw_waveform[:180]]
+        except (TypeError, ValueError, json.JSONDecodeError):
+            waveform = []
+    try:
+        voice_duration = max(0.0, min(1800.0, float(request.form.get('voice_duration') or 0))) if is_voice else None
+    except (TypeError, ValueError):
+        voice_duration = None
 
     file_url = ''
     file_type = 'text'
     if file and file.filename:
-        mime_type = (file.content_type or '').lower()
+        if supabase is None:
+            return jsonify({"error": "Хранилище файлов не настроено. Сообщение не отправлено."}), 503
+        mime_type = (file.content_type or 'application/octet-stream').split(';', 1)[0].strip().lower()
+        file_bytes = file.read()
+        if not file_bytes:
+            return jsonify({"error": "Выбран пустой файл."}), 400
+        max_size = 15 * 1024 * 1024 if is_voice else 24 * 1024 * 1024
+        if len(file_bytes) > max_size:
+            return jsonify({"error": "Файл слишком большой для отправки."}), 413
+        safe_name = secure_filename(file.filename)
+        source_ext = safe_name.rsplit('.', 1)[1].lower() if '.' in safe_name else ''
+        allowed_exts = {'webm','ogg','opus','m4a','mp3','wav','aac','mp4','mov','m4v','avi','png','jpg','jpeg','gif','webp','pdf','doc','docx','txt'}
+        ext_by_mime = {
+            'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a','audio/mpeg':'mp3',
+            'audio/wav':'wav','audio/x-wav':'wav','audio/aac':'aac','video/mp4':'mp4',
+            'video/quicktime':'mov','image/jpeg':'jpg','image/png':'png','image/webp':'webp',
+            'image/gif':'gif'
+        }
+        extension = ext_by_mime.get(mime_type) or (source_ext if source_ext in allowed_exts else 'bin')
+        unique_filename = f"{'voice' if is_voice else 'msg'}_{uuid.uuid4().hex}.{extension}"
+        try:
+            supabase.storage.from_('uploads').upload(
+                path=unique_filename, file=file_bytes,
+                file_options={"content-type": mime_type, "cache-control": "31536000"}
+            )
+            file_url = supabase.storage.from_('uploads').get_public_url(unique_filename)
+            if not file_url:
+                raise RuntimeError("Storage returned an empty public URL")
+        except Exception:
+            app.logger.exception("Message attachment upload failed")
+            error_text = "Не удалось сохранить голосовое сообщение. Оно не отправлено." if is_voice else "Не удалось загрузить вложение. Сообщение не отправлено."
+            return jsonify({"error": error_text}), 502
+
         if is_voice:
-            if supabase is None:
-                return jsonify({"error": "Хранилище голосовых сообщений не настроено."}), 503
-            ext = 'webm' if 'webm' in mime_type else ('ogg' if 'ogg' in mime_type else 'audio')
-            unique_filename = f"voice_{uuid.uuid4()}.{ext}"
-            try:
-                supabase.storage.from_('uploads').upload(path=unique_filename,file=file.read(),file_options={"content-type": mime_type or 'audio/webm'})
-                file_url = supabase.storage.from_('uploads').get_public_url(unique_filename)
-            except Exception:
-                app.logger.exception("Voice message upload failed")
-                return jsonify({"error": "Не удалось сохранить голосовое сообщение. Попробуй ещё раз."}), 502
             file_type = 'voice'
+        elif mime_type.startswith('image/') or extension in {'png','jpg','jpeg','gif','webp'}:
+            file_type = 'image'
+        elif mime_type.startswith('audio/') or extension in {'mp3','wav','m4a','ogg','aac','opus'}:
+            file_type = 'audio'
+        elif mime_type.startswith('video/') or extension in {'mp4','mov','m4v','avi'}:
+            file_type = 'video'
         else:
-            filename = secure_filename(file.filename)
-            file_ext = filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
-            unique_filename = f"msg_{uuid.uuid4()}_{filename}"
-            try:
-                if supabase is None:
-                    raise RuntimeError("Supabase Storage is not configured")
-                supabase.storage.from_('uploads').upload(path=unique_filename,file=file.read(),file_options={"content-type": file.content_type})
-                file_url = supabase.storage.from_('uploads').get_public_url(unique_filename)
-            except Exception as e:
-                app.logger.exception("Message attachment upload failed: %s", e)
-            if file_ext in ['png', 'jpg', 'jpeg', 'gif', 'webp'] or mime_type.startswith('image/'):
-                file_type = 'image'
-            elif mime_type.startswith('audio/') or file_ext in ['mp3', 'wav', 'm4a', 'ogg', 'aac']:
-                file_type = 'audio'
-            elif mime_type.startswith('video/') or file_ext in ['mp4', 'mov', 'm4v', 'avi']:
-                file_type = 'video'
-            else:
-                file_type = 'document'
+            file_type = 'document'
 
     conn = get_db_connection()
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM blocks WHERE (blocker_id = %s AND blocked_id = %s) OR (blocker_id = %s AND blocked_id = %s)",
-                (current_user['id'], recipient_id, recipient_id, current_user['id']))
-    if cur.fetchone():
-        cur.close()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT 1 FROM blocks WHERE (blocker_id=%s AND blocked_id=%s) OR (blocker_id=%s AND blocked_id=%s)",
+                    (current_user['id'], recipient_id, recipient_id, current_user['id']))
+        if cur.fetchone():
+            conn.rollback()
+            return jsonify({"error": "Отправка сообщений этому пользователю недоступна."}), 403
+        cur.execute("""
+            INSERT INTO messages
+                (sender_id, recipient_id, content, file_url, file_type, voice_waveform, voice_duration)
+            VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s)
+            RETURNING id
+        """, (current_user['id'], recipient_id, content, file_url, file_type, json.dumps(waveform), voice_duration))
+        message_row = cur.fetchone()
+        cur.execute("SELECT id, username, name, avatar_url FROM users WHERE id=%s", (current_user['id'],))
+        sender_row = cur.fetchone() or current_user
+        conn.commit()
+    finally:
         conn.close()
-        return jsonify({"error": "Отправка сообщений этому пользователю недоступна."}), 403
-    cur.execute("INSERT INTO messages (sender_id, recipient_id, content, file_url, file_type) VALUES (%s, %s, %s, %s, %s) RETURNING id",
-                (current_user['id'], recipient_id, content, file_url, file_type))
-    message_row = cur.fetchone()
-    cur.execute("SELECT id, username, name, avatar_url FROM users WHERE id = %s", (current_user['id'],))
-    sender_row = cur.fetchone() or current_user
-    conn.commit()
-    cur.close()
-    conn.close()
+
     notification_body = content or {
         'image': 'Отправлено фото', 'video': 'Отправлено видео', 'audio': 'Отправлено аудио',
         'voice': 'Новое голосовое сообщение', 'document': 'Отправлен файл'
