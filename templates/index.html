@@ -603,6 +603,48 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
 .call-overlay audio{display:none}
 @media(max-width:768px){.chat-header{padding:10px 12px}.chat-header-actions .header-tool{padding:8px}.chat-input-box{padding:9px 10px;padding-bottom:max(9px,env(safe-area-inset-bottom))}.messages-box{padding-bottom:16px}.call-window{width:100%;height:100%;border-radius:0;justify-content:center}.call-video-stage{flex:1}.call-local-video{width:82px;height:118px}}
 
+
+/* Updated mengboost composer, voice notes and call window */
+.chat-input-box{display:flex!important;align-items:center;gap:9px;width:100%;min-width:0;padding:11px 16px;padding-bottom:max(11px,env(safe-area-inset-bottom));background:var(--header-bg);border-top:1px solid var(--sidebar-border)}
+.chat-input-box .composer-tools{order:0;flex:0 0 auto}
+.chat-input-box input[type=text]{order:1;flex:1 1 0;width:100%;min-width:0;height:48px;min-height:48px;padding:0 16px;border:1px solid var(--sidebar-border);border-radius:13px;background:var(--chat-bg);color:var(--text-color);outline:none}
+.chat-input-box input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.chat-send-btn,.voice-record-btn{order:2;width:46px!important;height:46px!important;min-width:46px!important;max-width:46px!important;padding:0!important;border:0!important;border-radius:50%!important;display:grid;place-items:center;flex:0 0 46px;cursor:pointer}
+.chat-send-btn{background:var(--accent)!important;color:#fff!important;box-shadow:none!important;font-size:0!important}
+.chat-send-btn svg,.voice-record-btn svg{width:21px;height:21px}
+.voice-record-btn{background:var(--accent)!important;color:#fff!important;touch-action:none;user-select:none;-webkit-user-select:none}
+.voice-record-btn.recording{background:#dc5579!important;color:#fff!important;animation:recordPulse 1.2s ease-in-out infinite}
+.voice-record-btn.locked{box-shadow:0 0 0 5px rgba(220,85,121,.15)}
+@keyframes recordPulse{50%{box-shadow:0 0 0 7px rgba(220,85,121,.12)}}
+.chat-input-box .voice-recording,.chat-input-box .voice-preview{order:1;display:none;align-items:center;gap:9px;flex:1 1 0;min-width:0;height:48px;padding:0 11px;border:1px solid var(--sidebar-border);border-radius:13px;background:var(--chat-bg);color:var(--text-color)}
+.chat-input-box .voice-recording.active{display:flex}
+.chat-input-box .voice-recording>span:first-child{font-size:11px;white-space:nowrap;color:#e56a8a}
+.chat-input-box .voice-recording>span:last-child,.chat-input-box .voice-preview>span{font-size:11px;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.chat-input-box .voice-recording canvas,.chat-input-box .voice-preview canvas{width:100%;height:34px;min-width:35px;flex:1}
+.chat-input-box .voice-preview.active{display:flex}
+.chat-input-box .voice-preview button{width:32px;height:32px;flex:0 0 32px;border:0;border-radius:50%;background:var(--accent);color:#fff;cursor:pointer}
+.chat-input-box .voice-preview .voice-preview-cancel{background:transparent;color:var(--muted);font-size:20px}
+.chat-input-box .voice-preview audio{display:none}
+.chat-input-box.is-recording .composer-tools,.chat-input-box.is-recording #messageInput,.chat-input-box.is-recording .chat-send-btn{display:none!important}
+.chat-input-box.is-recording .voice-recording{display:flex!important}
+.chat-input-box.is-voice-preview .composer-tools,.chat-input-box.is-voice-preview #messageInput,.chat-input-box.is-voice-preview .voice-recording,.chat-input-box.is-voice-preview .voice-record-btn{display:none!important}
+.chat-input-box.is-voice-preview .voice-preview{display:flex!important}
+.audio-message-card{display:flex;align-items:center;gap:11px;min-width:min(270px,68vw);padding:10px 12px;border-radius:13px;background:rgba(108,99,255,.10)}
+.audio-message-card button{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:50%;background:var(--accent);color:#fff;cursor:pointer}
+.audio-message-card canvas{width:100px;height:30px;flex:1;min-width:55px}
+.audio-message-card small{font-size:10px;opacity:.72;white-space:nowrap}.audio-message-card audio{display:none}
+.voice-message-card{background:rgba(129,116,255,.13)}
+.call-overlay{background:rgba(5,8,20,.82);backdrop-filter:blur(10px)}
+.call-window{width:min(420px,100%);min-height:480px;border:1px solid rgba(191,199,255,.16);border-radius:25px;padding:27px 26px 24px;background:#12182a;box-shadow:0 26px 90px rgba(0,0,0,.46);gap:20px}
+.call-topline{width:100%;display:flex;align-items:center;justify-content:space-between;color:#aab1ce;font-size:11px}
+.call-mode-tag{padding:6px 9px;border-radius:7px;background:rgba(129,116,255,.13);color:#bdb6ff;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.call-identity{display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center}
+.call-avatar{width:104px;height:104px;display:grid;place-items:center;border-radius:32px;background:#242d49;color:#b9b1ff;font-size:33px;font-weight:800;box-shadow:0 0 0 10px rgba(129,116,255,.06);overflow:hidden}
+.call-avatar img{width:100%;height:100%;object-fit:cover}
+.call-identity strong{font-size:22px;letter-spacing:-.03em}.call-identity small{font-size:12px;color:#8f9ab9}
+.call-controls{gap:13px}.call-controls button{width:52px;height:52px;border-radius:50%;font-size:19px}
+.call-controls .call-end,.call-controls #callRejectButton{background:#d94f70!important}.call-controls #callAcceptButton{background:#249d79!important}
+@media(max-width:768px){.chat-input-box{padding:9px 10px;padding-bottom:max(9px,env(safe-area-inset-bottom));gap:6px}.chat-input-box input[type=text]{height:46px;min-height:46px;padding:0 12px}.chat-send-btn,.voice-record-btn{width:44px!important;height:44px!important;min-width:44px!important;flex-basis:44px}.chat-input-box .voice-recording,.chat-input-box .voice-preview{height:46px;padding:0 9px;gap:7px}.call-window{width:100%;height:100%;min-height:0;border-radius:0;padding:35px 22px 26px;justify-content:space-around}.call-video-stage{flex:1;max-height:54vh}.call-local-video{width:76px;height:108px}}
 </style>
 </head>
 <body data-theme="light">
@@ -712,8 +754,10 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                 {% if msg.file_url %}
                                     {% if msg.file_type == 'image' %}
                                         <img src="{{ msg.file_url }}" style="max-width: 100%; border-radius: 12px; margin-bottom: 5px; display: block;">
+                                    {% elif msg.file_type == 'voice' %}
+                                        <div class="audio-message-card voice-message-card"><button type="button" aria-label="Воспроизвести голосовое сообщение" onclick="toggleAudioCard(this)">▶</button><canvas width="180" height="48"></canvas><small>Голосовое сообщение · <span class="audio-duration">00:00</span></small><audio preload="metadata" src="{{ msg.file_url }}"></audio></div>
                                     {% elif msg.file_type == 'audio' %}
-                                        <div class="audio-message-card"><button type="button" aria-label="Воспроизвести" onclick="toggleAudioCard(this)">▶</button><canvas width="180" height="48"></canvas><small>Прикреплённый файл · голосовое</small><audio preload="metadata" src="{{ msg.file_url }}"></audio></div>
+                                        <div class="audio-message-card"><button type="button" aria-label="Воспроизвести аудио" onclick="toggleAudioCard(this)">▶</button><canvas width="180" height="48"></canvas><small>Аудиофайл · <span class="audio-duration">00:00</span></small><audio preload="metadata" src="{{ msg.file_url }}"></audio></div>
                                     {% elif msg.file_type == 'video' %}
                                         <video class="message-video-circle" controls playsinline preload="metadata" src="{{ msg.file_url }}"></video>
                                     {% else %}
@@ -746,26 +790,14 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                 {% else %}
                     <form class="chat-input-box" id="messageForm" onsubmit="sendMessage(event)">
                         <input type="hidden" id="recipientId" value="{{ active_recipient.id }}">
-                        
-                        <button type="button" class="voice-record-btn" id="voiceRecordButton" onclick="toggleVoiceRecording()" title="Записать голосовое сообщение" aria-label="Записать голосовое сообщение"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button><div class="voice-recording" id="voiceRecordingStatus"><span>Запись</span><canvas id="voiceWaveform" width="400" height="80"></canvas><span id="voiceRecordingTimer">00:00</span></div>
                         <div class="composer-tools"><button type="button" onclick="toggleComposerMenu(event)" aria-label="Вложения">⋯</button><div class="composer-tools-menu" id="composerToolsMenu"><button type="button" onclick="toggleEmojiPicker();toggleComposerMenu()">😀 Смайлики</button><button type="button" onclick="document.getElementById('fileInput').click();toggleComposerMenu()">📎 Прикрепить фото или файл</button></div></div>
                         <input type="file" id="fileInput" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt" style="display:none" onchange="handleFileSelect(this)">
-
-                        <div class="emoji-picker" id="emojiPicker">
-                            <span onclick="addEmoji('😊')">😊</span>
-                            <span onclick="addEmoji('😂')">😂</span>
-                            <span onclick="addEmoji('❤️')">❤️</span>
-                            <span onclick="addEmoji('👍')">👍</span>
-                            <span onclick="addEmoji('🔥')">🔥</span>
-                            <span onclick="addEmoji('✨')">✨</span>
-                            <span onclick="addEmoji('🎉')">🎉</span>
-                            <span onclick="addEmoji('😎')">😎</span>
-                            <span onclick="addEmoji('🤔')">🤔</span>
-                            <span onclick="addEmoji('😢')">😢</span>
-                        </div>
-
+                        <div class="emoji-picker" id="emojiPicker"><span onclick="addEmoji('😊')">😊</span><span onclick="addEmoji('😂')">😂</span><span onclick="addEmoji('❤️')">❤️</span><span onclick="addEmoji('👍')">👍</span><span onclick="addEmoji('🔥')">🔥</span><span onclick="addEmoji('✨')">✨</span><span onclick="addEmoji('🎉')">🎉</span><span onclick="addEmoji('😎')">😎</span><span onclick="addEmoji('🤔')">🤔</span><span onclick="addEmoji('😢')">😢</span></div>
                         <input type="text" id="messageInput" placeholder="Написать сообщение..." autocomplete="off" oninput="updateComposerState()">
-                        <button type="submit" class="chat-send-btn" aria-label="Отправить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+                        <div class="voice-recording" id="voiceRecordingStatus"><span id="voiceRecordingHint">Отпусти, чтобы закончить</span><canvas id="voiceWaveform" width="400" height="80"></canvas><span id="voiceRecordingTimer">00:00</span></div>
+                        <div class="voice-preview" id="voicePreviewStatus"><button type="button" class="voice-preview-play" onclick="playVoicePreview()" aria-label="Прослушать запись">▶</button><canvas id="voicePreviewWaveform" width="320" height="80"></canvas><span id="voicePreviewDuration">00:00</span><button type="button" class="voice-preview-cancel" onclick="cancelVoicePreview()" aria-label="Удалить запись">×</button><audio id="voicePreviewAudio" preload="auto"></audio></div>
+                        <button type="submit" class="chat-send-btn" aria-label="Отправить сообщение"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+                        <button type="button" class="voice-record-btn" id="voiceRecordButton" title="Удерживай, чтобы записать голосовое сообщение" aria-label="Записать голосовое сообщение"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button>
                     </form>
                 {% endif %}
             {% else %}
@@ -776,7 +808,21 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         </div>
     </div>
 
-    <div class="call-overlay" id="callOverlay" aria-hidden="true"><section class="call-window" role="dialog" aria-modal="true" aria-label="Звонок"><div style="text-align:center"><strong id="callTitle">Звонок</strong><div id="callStatus" style="opacity:.7;margin-top:7px;font-size:13px">Подключение…</div></div><div class="call-video-stage" id="callVideoStage"><div id="callAvatar" style="font-size:54px">◉</div><video id="callRemoteVideo" class="call-remote-video" autoplay playsinline></video><video id="callLocalVideo" class="call-local-video" autoplay muted playsinline></video></div><audio id="callRemoteAudio" autoplay></audio><div class="call-controls"><button type="button" id="callMuteButton" onclick="toggleCallMute()">🎙</button><button type="button" id="callVideoButton" onclick="toggleCallVideo()">▣</button><button type="button" class="call-end" onclick="endMessengerCall()">☎</button><button type="button" id="callAcceptButton" onclick="acceptMessengerCall()" style="display:none;background:#27a879">✓</button><button type="button" id="callRejectButton" onclick="rejectMessengerCall()" style="display:none;background:#e34e69">✕</button></div></section></div>
+    <div class="call-overlay" id="callOverlay" aria-hidden="true">
+        <section class="call-window" role="dialog" aria-modal="true" aria-label="Звонок">
+            <div class="call-topline"><span class="call-mode-tag" id="callModeLabel">mengboost call</span><span id="callStatus">Соединяем…</span></div>
+            <div class="call-identity"><div class="call-avatar" id="callAvatar">M</div><strong id="callTitle">Звонок</strong><small>mengboost</small></div>
+            <div class="call-video-stage" id="callVideoStage"><video id="callRemoteVideo" class="call-remote-video" autoplay playsinline></video><video id="callLocalVideo" class="call-local-video" autoplay muted playsinline></video></div>
+            <audio id="callRemoteAudio" autoplay playsinline></audio>
+            <div class="call-controls">
+                <button type="button" id="callMuteButton" onclick="toggleCallMute()" aria-label="Микрофон" title="Микрофон">🎙</button>
+                <button type="button" id="callVideoButton" onclick="toggleCallVideo()" aria-label="Камера" title="Камера" style="display:none">▣</button>
+                <button type="button" class="call-end" onclick="endMessengerCall()" aria-label="Завершить звонок" title="Завершить">☎</button>
+                <button type="button" id="callAcceptButton" onclick="acceptMessengerCall()" aria-label="Принять звонок" title="Принять" style="display:none">✓</button>
+                <button type="button" id="callRejectButton" onclick="rejectMessengerCall()" aria-label="Отклонить звонок" title="Отклонить" style="display:none">✕</button>
+            </div>
+        </section>
+    </div>
     <div class="app-window-backdrop" id="appWindow" aria-hidden="true">
         <section class="app-window" id="appWindowPanel" role="dialog" aria-modal="true" aria-label="Окно mengboost">
             <header class="app-window-bar"><span class="app-window-title" id="appWindowTitle">mengboost</span><button type="button" class="app-window-close" onclick="closeAppWindow()" aria-label="Закрыть">×</button></header>
@@ -915,30 +961,23 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         function toggleCallChoices(event){event?.stopPropagation();document.getElementById('chatCallChoice')?.classList.toggle('open');}
         function toggleComposerMenu(event){event?.stopPropagation();document.getElementById('composerToolsMenu')?.classList.toggle('open');}
         document.addEventListener('click',event=>{if(!event.target.closest('.chat-more-wrap')){document.getElementById('chatMoreMenu')?.classList.remove('open');document.getElementById('chatCallChoice')?.classList.remove('open');}if(!event.target.closest('.composer-tools'))document.getElementById('composerToolsMenu')?.classList.remove('open');});
+        function toastMessenger(message){
+            let node=document.getElementById('mengboostToast');
+            if(!node){node=document.createElement('div');node.id='mengboostToast';node.style.cssText='position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:10000;padding:11px 16px;border:1px solid var(--sidebar-border);border-radius:12px;background:var(--header-bg);color:var(--text-color);box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px;max-width:min(90vw,420px);text-align:center';document.body.appendChild(node);}
+            node.textContent=message;node.style.display='block';clearTimeout(node._hideTimer);node._hideTimer=setTimeout(()=>node.style.display='none',2600);
+        }
         function updateComposerState(){
             const input=document.getElementById('messageInput'),form=document.getElementById('messageForm'),voice=document.getElementById('voiceRecordButton'),send=document.querySelector('.chat-send-btn'),fileInput=document.getElementById('fileInput');
             if(!input||!form)return;
-            const hasContent=!!input.value.trim()||!!fileInput?.files?.length||!!window.pendingRecordedFile;
-            if(send)send.style.display=hasContent?'grid':'none';
-            if(voice)voice.style.display=hasContent?'none':'grid';
+            const hasContent=!!input.value.trim()||!!fileInput?.files?.length||!!window.pendingRecordedFile,preview=!!window.pendingVoiceBlob;
+            if(send)send.style.display=(hasContent||preview)?'grid':'none';
+            if(voice)voice.style.display=(hasContent||preview)?'none':'grid';
         }
 
-        function paintAudioMessageWaves(root=document){
-            root.querySelectorAll('.audio-message-card canvas').forEach(canvas=>{
-                if(canvas.dataset.painted)return;canvas.dataset.painted='1';
-                const ctx=canvas.getContext('2d');if(!ctx)return;
-                const count=28,width=canvas.width/count;
-                for(let i=0;i<count;i++){const value=7+((i*17+Math.floor(i/3)*11)%25);ctx.fillStyle='rgba(129,116,255,.82)';ctx.fillRect(i*width+1,(canvas.height-value)/2,Math.max(2,width-3),value);}
-            });
-        }
-
-        function toggleAudioCard(button){
-            const card=button.closest('.audio-message-card'),audio=card?.querySelector('audio');
-            if(!audio)return;
-            document.querySelectorAll('.audio-message-card audio').forEach(other=>{if(other!==audio){other.pause();other.currentTime=0;const b=other.closest('.audio-message-card')?.querySelector('button');if(b)b.textContent='▶';}});
-            if(audio.paused){audio.play().catch(()=>{});button.textContent='Ⅱ';}else{audio.pause();button.textContent='▶';}
-            audio.onended=()=>button.textContent='▶';
-        }
+        function formatAudioTime(seconds){if(!Number.isFinite(seconds)||seconds<0)return '00:00';const s=Math.floor(seconds);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+        function paintWave(canvas,seed=1){const ctx=canvas?.getContext('2d');if(!ctx)return;const w=canvas.width,h=canvas.height,n=42,g=3,b=Math.max(2,(w-g*(n-1))/n);ctx.clearRect(0,0,w,h);for(let i=0;i<n;i++){const v=(Math.sin((i+seed)*1.71)+Math.cos((i+seed)*.39)+2)/4,bar=Math.max(5,8+v*h*.77);ctx.fillStyle='rgba(151,139,255,.84)';ctx.fillRect(i*(b+g),(h-bar)/2,b,bar);}}
+        function paintAudioMessageWaves(root=document){root.querySelectorAll('.audio-message-card').forEach(card=>{const canvas=card.querySelector('canvas'),audio=card.querySelector('audio'),duration=card.querySelector('.audio-duration');if(canvas&&!canvas.dataset.painted){canvas.dataset.painted='1';paintWave(canvas,card.id?.length||1);}if(audio&&duration&&!audio.dataset.durationBound){audio.dataset.durationBound='1';const update=()=>duration.textContent=formatAudioTime(audio.duration||0);audio.addEventListener('loadedmetadata',update);audio.addEventListener('durationchange',update);update();}});}
+        function toggleAudioCard(button){const card=button.closest('.audio-message-card'),audio=card?.querySelector('audio');if(!audio)return;document.querySelectorAll('.audio-message-card audio').forEach(other=>{if(other!==audio){other.pause();other.currentTime=0;const b=other.closest('.audio-message-card')?.querySelector('button');if(b)b.textContent='▶';}});if(audio.paused){audio.play().then(()=>{button.textContent='Ⅱ';}).catch(()=>{});}else{audio.pause();button.textContent='▶';}audio.onended=()=>button.textContent='▶';}
 
         function openAppWindow(url, title) {
             const modal = document.getElementById('appWindow');
@@ -1198,8 +1237,8 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                                     if (msg.file_url) {
                                         if (msg.file_type === 'image') {
                                             const img=document.createElement('img'); img.src=msg.file_url; img.style.maxWidth='100%'; img.style.borderRadius='12px'; img.style.display='block'; msgDiv.appendChild(img);
-                                        } else if (msg.file_type === 'audio') {
-                                            const card=document.createElement('div');card.className='audio-message-card';const play=document.createElement('button');play.type='button';play.textContent='▶';play.setAttribute('aria-label','Воспроизвести');play.onclick=()=>toggleAudioCard(play);const wave=document.createElement('canvas');wave.width=180;wave.height=48;const label=document.createElement('small');label.textContent='Прикреплённый файл · голосовое';const audio=document.createElement('audio');audio.preload='metadata';audio.src=msg.file_url;card.append(play,wave,label,audio);msgDiv.appendChild(card);
+                                        } else if (msg.file_type === 'voice' || msg.file_type === 'audio') {
+                                            const card=document.createElement('div');card.className='audio-message-card'+(msg.file_type==='voice'?' voice-message-card':'');const play=document.createElement('button');play.type='button';play.textContent='▶';play.setAttribute('aria-label','Воспроизвести');play.onclick=()=>toggleAudioCard(play);const wave=document.createElement('canvas');wave.width=180;wave.height=48;const label=document.createElement('small');label.innerHTML=msg.file_type==='voice'?'Голосовое сообщение · <span class="audio-duration">00:00</span>':'Аудиофайл · <span class="audio-duration">00:00</span>';const audio=document.createElement('audio');audio.preload='metadata';audio.src=msg.file_url;card.append(play,wave,label,audio);msgDiv.appendChild(card);
                                         } else if (msg.file_type === 'video') {
                                             const video=document.createElement('video'); video.className='message-video-circle'; video.controls=true; video.playsInline=true; video.preload='metadata'; video.src=msg.file_url; msgDiv.appendChild(video);
                                         } else {
@@ -1229,39 +1268,43 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         }, 500);
 
         let voiceRecorder=null,voiceStream=null,voiceAudioContext=null,voiceAnalyser=null,voiceAnimation=null,voiceStartedAt=0,voiceTimer=null,voiceChunks=[];
-        async function toggleVoiceRecording(){
+        let voicePointerId=null,voiceStartY=0,voiceLocked=false,voiceObjectUrl=null,voiceReleasePending=false;
+        window.pendingVoiceBlob=null;
+        function stopVoiceTracks(){voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceAudioContext?.close().catch(()=>{});voiceAudioContext=null;cancelAnimationFrame(voiceAnimation);clearInterval(voiceTimer);}
+        function beginVoicePreview(blob){
+            const form=document.getElementById('messageForm'),box=document.getElementById('voicePreviewStatus'),audio=document.getElementById('voicePreviewAudio');
+            window.pendingVoiceBlob=blob;if(voiceObjectUrl)URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=URL.createObjectURL(blob);audio.src=voiceObjectUrl;
+            document.getElementById('voicePreviewDuration').textContent=formatAudioTime((Date.now()-voiceStartedAt)/1000);
+            paintWave(document.getElementById('voicePreviewWaveform'),3);box.classList.add('active');form?.classList.add('is-voice-preview');updateComposerState();
+        }
+        function cancelVoicePreview(){const form=document.getElementById('messageForm'),audio=document.getElementById('voicePreviewAudio');audio?.pause();if(voiceObjectUrl)URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=null;window.pendingVoiceBlob=null;form?.classList.remove('is-voice-preview');document.getElementById('voicePreviewStatus')?.classList.remove('active');updateComposerState();}
+        async function playVoicePreview(){const audio=document.getElementById('voicePreviewAudio'),button=document.querySelector('.voice-preview-play');if(!audio||!audio.src)return;if(audio.paused){try{await audio.play();if(button)button.textContent='Ⅱ';}catch(_){}}else{audio.pause();if(button)button.textContent='▶';}audio.onended=()=>{if(button)button.textContent='▶';};}
+        async function startVoiceCapture(){
             const button=document.getElementById('voiceRecordButton'),form=document.getElementById('messageForm');
-            if(voiceRecorder&&voiceRecorder.state==='recording'){voiceRecorder.stop();return;}
-            if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert('Запись голосовых сообщений не поддерживается этим браузером.');return;}
+            if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toastMessenger('Запись голоса не поддерживается этим браузером.');return;}
             try{
-                voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
-                voiceAudioContext=new (window.AudioContext||window.webkitAudioContext)();
-                voiceAnalyser=voiceAudioContext.createAnalyser();voiceAnalyser.fftSize=128;
-                voiceAudioContext.createMediaStreamSource(voiceStream).connect(voiceAnalyser);
-                voiceChunks=[];voiceRecorder=new MediaRecorder(voiceStream);
+                voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+                if(voicePointerId===null){stopVoiceTracks();return;}
+                const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx){voiceAudioContext=new AudioCtx();voiceAnalyser=voiceAudioContext.createAnalyser();voiceAnalyser.fftSize=128;voiceAudioContext.createMediaStreamSource(voiceStream).connect(voiceAnalyser);}
+                voiceChunks=[];const mime=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported?.(t));
+                voiceRecorder=mime?new MediaRecorder(voiceStream,{mimeType:mime}):new MediaRecorder(voiceStream);
                 voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data);};
-                voiceRecorder.onstop=()=>{
-                    const mime=voiceRecorder.mimeType||'audio/webm',blob=new Blob(voiceChunks,{type:mime});
-                    voiceStream?.getTracks().forEach(track=>track.stop());voiceAudioContext?.close();cancelAnimationFrame(voiceAnimation);clearInterval(voiceTimer);
-                    document.getElementById('voiceRecordingStatus')?.classList.remove('active');form?.classList.remove('is-recording');
-                    button?.classList.remove('recording');
-                    if(blob.size){window.pendingRecordedFile=new File([blob],'voice-message.webm',{type:mime});sendMessage({preventDefault(){}});}
-                    updateComposerState();
-                };
-                voiceRecorder.start(250);voiceStartedAt=Date.now();
-                form?.classList.add('is-recording');document.getElementById('voiceRecordingStatus').classList.add('active');
-                voiceTimer=setInterval(()=>{const elapsed=Math.floor((Date.now()-voiceStartedAt)/1000);document.getElementById('voiceRecordingTimer').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0');},250);
-                drawVoiceWaveform();
-            }catch(error){alert('Не удалось получить доступ к микрофону. Разреши доступ в браузере и попробуй ещё раз.');}
+                voiceRecorder.onstop=()=>{const type=voiceRecorder.mimeType||'audio/webm',blob=new Blob(voiceChunks,{type}),elapsed=Date.now()-voiceStartedAt;stopVoiceTracks();button?.classList.remove('recording','locked');form?.classList.remove('is-recording');voicePointerId=null;voiceLocked=false;document.getElementById('voiceRecordingStatus')?.classList.remove('active');if(blob.size>1200&&elapsed>=350)beginVoicePreview(blob);else toastMessenger('Запись слишком короткая. Удерживай кнопку немного дольше.');};
+                voiceStartedAt=Date.now();voiceRecorder.start(200);form?.classList.add('is-recording');document.getElementById('voiceRecordingStatus').classList.add('active');document.getElementById('voiceRecordingHint').textContent='Отпусти, чтобы закончить';button?.classList.add('recording');
+                voiceTimer=setInterval(()=>{const t=Math.floor((Date.now()-voiceStartedAt)/1000);document.getElementById('voiceRecordingTimer').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');},200);
+                drawVoiceWaveform();if(voiceReleasePending&&!voiceLocked)finishVoiceCapture();
+            }catch(_){stopVoiceTracks();voicePointerId=null;toastMessenger('Не удалось открыть микрофон. Разреши доступ к нему в браузере.');}
         }
-        function drawVoiceWaveform(){
-            const canvas=document.getElementById('voiceWaveform'),ctx=canvas?.getContext('2d');
-            if(!canvas||!ctx||!voiceAnalyser)return;
-            const values=new Uint8Array(voiceAnalyser.frequencyBinCount);
-            const draw=()=>{voiceAnimation=requestAnimationFrame(draw);voiceAnalyser.getByteFrequencyData(values);ctx.clearRect(0,0,canvas.width,canvas.height);const barWidth=5,gap=4;for(let i=0;i<values.length;i++){const height=Math.max(3,values[i]/255*canvas.height);ctx.fillStyle='#8174ff';ctx.fillRect(i*(barWidth+gap),(canvas.height-height)/2,barWidth,height);}};
-            draw();
+        function finishVoiceCapture(){if(voiceRecorder&&voiceRecorder.state==='recording')voiceRecorder.stop();}
+        function drawVoiceWaveform(){const canvas=document.getElementById('voiceWaveform'),ctx=canvas?.getContext('2d');if(!canvas||!ctx||!voiceAnalyser){if(canvas)paintWave(canvas,9);return;}const values=new Uint8Array(voiceAnalyser.frequencyBinCount);const draw=()=>{voiceAnimation=requestAnimationFrame(draw);voiceAnalyser.getByteFrequencyData(values);ctx.clearRect(0,0,canvas.width,canvas.height);const bw=5,g=4;for(let i=0;i<values.length;i++){const h=Math.max(3,values[i]/255*canvas.height);ctx.fillStyle='#8174ff';ctx.fillRect(i*(bw+g),(canvas.height-h)/2,bw,h);}};draw();}
+        function setupVoiceHoldButton(){const button=document.getElementById('voiceRecordButton');if(!button||button.dataset.bound)return;button.dataset.bound='1';
+            button.addEventListener('pointerdown',async e=>{e.preventDefault();if(voiceRecorder&&voiceRecorder.state==='recording'&&voiceLocked){finishVoiceCapture();return;}voicePointerId=e.pointerId;voiceStartY=e.clientY;voiceLocked=false;voiceReleasePending=false;button.setPointerCapture?.(e.pointerId);await startVoiceCapture();});
+            button.addEventListener('pointermove',e=>{if(voicePointerId!==e.pointerId||voiceLocked)return;if(voiceStartY-e.clientY>68){voiceLocked=true;button.classList.add('locked');document.getElementById('voiceRecordingHint').textContent='Запись закреплена · нажми микрофон, чтобы остановить';}});
+            button.addEventListener('pointerup',e=>{if(voicePointerId!==e.pointerId)return;if(voiceLocked)return;if(voiceRecorder&&voiceRecorder.state==='recording')finishVoiceCapture();else voiceReleasePending=true;});
+            button.addEventListener('pointercancel',e=>{if(voicePointerId===e.pointerId&&!voiceLocked){if(voiceRecorder&&voiceRecorder.state==='recording')finishVoiceCapture();else voiceReleasePending=true;}});
+            button.addEventListener('contextmenu',e=>e.preventDefault());
         }
-
+        document.addEventListener('DOMContentLoaded',setupVoiceHoldButton);
         async function refreshDeliveryStatuses(){
             const recipient=document.getElementById('recipientId');
             if(!recipient)return;
@@ -1284,47 +1327,23 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             }
         }
 
-        function sendMessage(event) {
+        async function sendMessage(event){
             event.preventDefault();
-            const recipientId = document.getElementById('recipientId').value;
-            const input = document.getElementById('messageInput');
-            const fileInput = document.getElementById('fileInput');
-            const content = input.value.trim();
-            const file = window.pendingRecordedFile || fileInput.files[0];
-            if (!content && !file) return;
-            const messagesBox = document.getElementById('messagesBox');
-            const optimistic = document.createElement('div');
-            optimistic.className = 'message outgoing message-pending';
-            const text = document.createElement('div'); text.textContent = content;
-            optimistic.appendChild(text);
-            if (file) { const fileLabel=document.createElement('small'); fileLabel.textContent='Прикреплённый файл: '+file.name; optimistic.appendChild(fileLabel); }
-            messagesBox.appendChild(optimistic);
-            messagesBox.scrollTop = messagesBox.scrollHeight;
-            const formData = new FormData();
-            formData.append('recipient_id', recipientId);
-            formData.append('content', content);
-            if (file) formData.append('file', file);
-            input.value = ''; fileInput.value = ''; window.pendingRecordedFile = null; input.placeholder = 'Написать сообщение...'; updateComposerState();
-            const submit = document.querySelector('#messageForm button[type="submit"]');
-            if (submit) submit.disabled = true;
-            fetch('/send', {method:'POST', body:formData})
-              .then(async response => {
-                if (!response.ok) throw new Error('Не удалось отправить сообщение');
-                const data = await response.json();
-                optimistic.id = 'msg-' + data.id;
-                optimistic.classList.remove('message-pending');
-                optimistic.classList.add('message-confirmed');
-                const delivery=document.createElement('small');delivery.className='message-delivery';delivery.textContent='Отправлено';optimistic.appendChild(delivery);
-                playAppNotificationSound('sent');
-                /* lastMsgId advances when the polling response confirms this message */
-              })
-              .catch(() => {
-                optimistic.classList.add('message-failed');
-                optimistic.title = 'Не отправлено';
-                const failed=document.createElement('small');failed.className='message-delivery';failed.textContent='Не отправлено';optimistic.appendChild(failed);
-                input.value = content;
-              })
-              .finally(() => { if (submit) submit.disabled = false; });
+            const recipientId=document.getElementById('recipientId')?.value,input=document.getElementById('messageInput'),fileInput=document.getElementById('fileInput');
+            const content=input?.value.trim()||'',voiceBlob=window.pendingVoiceBlob,isVoice=!!voiceBlob;
+            const file=voiceBlob?new File([voiceBlob],'voice-message.webm',{type:voiceBlob.type||'audio/webm'}):(fileInput?.files?.[0]||null);
+            if(!content&&!file)return;
+            const box=document.getElementById('messagesBox'),optimistic=document.createElement('div');optimistic.className='message outgoing message-pending';
+            if(isVoice){const card=document.createElement('div');card.className='audio-message-card voice-message-card';const play=document.createElement('button');play.type='button';play.textContent='▶';play.onclick=()=>toggleAudioCard(play);const wave=document.createElement('canvas');wave.width=180;wave.height=48;const label=document.createElement('small');label.textContent='Голосовое сообщение · '+document.getElementById('voicePreviewDuration').textContent;const audio=document.createElement('audio');audio.preload='metadata';audio.src=voiceObjectUrl||'';card.append(play,wave,label,audio);optimistic.appendChild(card);}
+            else{if(content){const node=document.createElement('div');node.textContent=content;optimistic.appendChild(node);}if(file){const label=document.createElement('small');label.textContent='Файл: '+file.name;optimistic.appendChild(label);}}
+            box.appendChild(optimistic);box.scrollTop=box.scrollHeight;
+            const data=new FormData();data.append('recipient_id',recipientId);data.append('content',content);if(file)data.append('file',file);if(isVoice)data.append('message_kind','voice');
+            const submit=document.querySelector('#messageForm .chat-send-btn');if(submit)submit.disabled=true;
+            if(isVoice){window.pendingVoiceBlob=null;if(voiceObjectUrl){URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=null;}document.getElementById('voicePreviewStatus')?.classList.remove('active');document.getElementById('messageForm')?.classList.remove('is-voice-preview');}
+            if(input)input.value='';if(fileInput)fileInput.value='';window.pendingRecordedFile=null;updateComposerState();
+            try{const response=await fetch('/send',{method:'POST',body:data}),result=await response.json().catch(()=>({}));if(!response.ok||!result.success)throw new Error(result.error||'Не удалось отправить сообщение');optimistic.id='msg-'+result.id;optimistic.classList.remove('message-pending');if(isVoice){const audio=optimistic.querySelector('audio');if(audio&&result.file_url)audio.src=result.file_url;paintAudioMessageWaves(optimistic);}const delivery=document.createElement('small');delivery.className='message-delivery';delivery.textContent='Отправлено';optimistic.appendChild(delivery);playAppNotificationSound('sent');}
+            catch(error){optimistic.remove();if(isVoice){window.pendingVoiceBlob=voiceBlob;beginVoicePreview(voiceBlob);}else if(input)input.value=content;toastMessenger(error.message||'Не удалось отправить сообщение');}
+            finally{if(submit)submit.disabled=false;updateComposerState();}
         }
 
         function adminDeleteUser(userId) {

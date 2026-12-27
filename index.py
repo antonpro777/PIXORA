@@ -1592,74 +1592,74 @@ def api_call_status(call_id):
 def send_message():
     current_user = session.get('user')
     if not current_user:
-        return "Unauthorized", 401
-
+        return jsonify({"error": "Unauthorized"}), 401
     recipient_id = request.form.get('recipient_id')
-    content = request.form.get('content', '')
+    content = request.form.get('content', '').strip()
     file = request.files.get('file')
-
+    is_voice = request.form.get('message_kind') == 'voice'
     if not recipient_id or (not content and not file):
-        return "Bad Request", 400
+        return jsonify({"error": "Пустое сообщение"}), 400
+    if is_voice and (not file or not file.filename):
+        return jsonify({"error": "Голосовая запись не найдена"}), 400
 
     file_url = ''
     file_type = 'text'
-
-    if file and file.filename != '':
-        filename = secure_filename(file.filename)
-        file_ext = filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
-        unique_filename = f"msg_{uuid.uuid4()}_{filename}"
-        
-        file_bytes = file.read()
-        try:
-            supabase.storage.from_('uploads').upload(
-                path=unique_filename,
-                file=file_bytes,
-                file_options={"content-type": file.content_type}
-            )
-            file_url = supabase.storage.from_('uploads').get_public_url(unique_filename)
-        except Exception as e:
-            print(f"Ошибка загрузки файла в Supabase: {e}")
-
+    if file and file.filename:
         mime_type = (file.content_type or '').lower()
-        if file_ext in ['png', 'jpg', 'jpeg', 'gif', 'webp'] or mime_type.startswith('image/'):
-            file_type = 'image'
-        elif mime_type.startswith('audio/') or file_ext in ['mp3', 'wav', 'm4a', 'ogg', 'aac']:
-            file_type = 'audio'
-        elif mime_type.startswith('video/') or file_ext in ['mp4', 'mov', 'm4v', 'avi']:
-            file_type = 'video'
+        if is_voice:
+            if supabase is None:
+                return jsonify({"error": "Хранилище голосовых сообщений не настроено."}), 503
+            ext = 'webm' if 'webm' in mime_type else ('ogg' if 'ogg' in mime_type else 'audio')
+            unique_filename = f"voice_{uuid.uuid4()}.{ext}"
+            try:
+                supabase.storage.from_('uploads').upload(path=unique_filename,file=file.read(),file_options={"content-type": mime_type or 'audio/webm'})
+                file_url = supabase.storage.from_('uploads').get_public_url(unique_filename)
+            except Exception:
+                app.logger.exception("Voice message upload failed")
+                return jsonify({"error": "Не удалось сохранить голосовое сообщение. Попробуй ещё раз."}), 502
+            file_type = 'voice'
         else:
-            file_type = 'document'
+            filename = secure_filename(file.filename)
+            file_ext = filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
+            unique_filename = f"msg_{uuid.uuid4()}_{filename}"
+            try:
+                if supabase is None:
+                    raise RuntimeError("Supabase Storage is not configured")
+                supabase.storage.from_('uploads').upload(path=unique_filename,file=file.read(),file_options={"content-type": file.content_type})
+                file_url = supabase.storage.from_('uploads').get_public_url(unique_filename)
+            except Exception as e:
+                app.logger.exception("Message attachment upload failed: %s", e)
+            if file_ext in ['png', 'jpg', 'jpeg', 'gif', 'webp'] or mime_type.startswith('image/'):
+                file_type = 'image'
+            elif mime_type.startswith('audio/') or file_ext in ['mp3', 'wav', 'm4a', 'ogg', 'aac']:
+                file_type = 'audio'
+            elif mime_type.startswith('video/') or file_ext in ['mp4', 'mov', 'm4v', 'avi']:
+                file_type = 'video'
+            else:
+                file_type = 'document'
 
     conn = get_db_connection()
     cur = conn.cursor()
-    
-    cur.execute("SELECT * FROM blocks WHERE (blocker_id = %s AND blocked_id = %s) OR (blocker_id = %s AND blocked_id = %s)", 
+    cur.execute("SELECT * FROM blocks WHERE (blocker_id = %s AND blocked_id = %s) OR (blocker_id = %s AND blocked_id = %s)",
                 (current_user['id'], recipient_id, recipient_id, current_user['id']))
     if cur.fetchone():
         cur.close()
         conn.close()
-        return "Blocked", 403
-
-    cur.execute(
-        "INSERT INTO messages (sender_id, recipient_id, content, file_url, file_type) VALUES (%s, %s, %s, %s, %s) RETURNING id",
-        (current_user['id'], recipient_id, content, file_url, file_type)
-    )
+        return jsonify({"error": "Отправка сообщений этому пользователю недоступна."}), 403
+    cur.execute("INSERT INTO messages (sender_id, recipient_id, content, file_url, file_type) VALUES (%s, %s, %s, %s, %s) RETURNING id",
+                (current_user['id'], recipient_id, content, file_url, file_type))
     message_row = cur.fetchone()
     cur.execute("SELECT id, username, name, avatar_url FROM users WHERE id = %s", (current_user['id'],))
     sender_row = cur.fetchone() or current_user
     conn.commit()
     cur.close()
     conn.close()
-
-    notification_body = content.strip() or {
-        'image': 'Отправлено фото',
-        'video': 'Отправлено видео',
-        'audio': 'Отправлено аудио',
-        'document': 'Отправлен файл',
+    notification_body = content or {
+        'image': 'Отправлено фото', 'video': 'Отправлено видео', 'audio': 'Отправлено аудио',
+        'voice': 'Новое голосовое сообщение', 'document': 'Отправлен файл'
     }.get(file_type, 'Вам пришло новое сообщение')
     send_android_message_push(recipient_id, message_row['id'], sender_row, notification_body)
-
-    return jsonify({"success": True, "id": message_row['id']}), 200
+    return jsonify({"success": True, "id": message_row['id'], "file_url": file_url, "file_type": file_type}), 200
 
 @app.route('/earn_gon', methods=['POST'])
 def earn_gon():
