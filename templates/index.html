@@ -647,7 +647,8 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
 @media(max-width:768px){.chat-input-box{padding:9px 10px;padding-bottom:max(9px,env(safe-area-inset-bottom));gap:6px}.chat-input-box input[type=text]{height:46px;min-height:46px;padding:0 12px}.chat-send-btn,.voice-record-btn{width:44px!important;height:44px!important;min-width:44px!important;flex-basis:44px}.chat-input-box .voice-recording,.chat-input-box .voice-preview{height:46px;padding:0 9px;gap:7px}.call-window{width:100%;height:100%;min-height:0;border-radius:0;padding:35px 22px 26px;justify-content:space-around}.call-video-stage{flex:1;max-height:54vh}.call-local-video{width:76px;height:108px}}
 </style>
 </head>
-<body data-theme="light">
+<body data-theme="dark">
+<script>(function(){try{var value=localStorage.getItem('theme');document.body.setAttribute('data-theme',value==='light'?'light':'dark');}catch(_){document.body.setAttribute('data-theme','dark');}})();</script>
 
     <div class="messenger-container">
         <!-- Постоянная компактная навигация -->
@@ -661,7 +662,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
 
         <!-- Панель чатов -->
         <div class="sidebar">
-            <div class="chat-panel-heading"><div><strong>Сообщения</strong></div><span class="online-indicator"></span></div>
+            <div class="chat-panel-heading"><div><strong>Сообщения</strong></div></div>
 
             <div class="sidebar-search"><div class="sidebar-search-wrap"><input id="peopleSearch" type="search" placeholder="Поиск пользователей..." autocomplete="off" aria-label="Глобальный поиск пользователей" onfocus="searchPeople(this.value)" oninput="searchPeople(this.value)"></div><div class="people-search-results" id="peopleSearchResults"></div></div>
             <div class="list-heading"><span>ЧАТЫ</span></div>
@@ -728,7 +729,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
 
                     <div class="chat-header-actions">
                         <div class="chat-more-wrap"><button type="button" class="header-tool" onclick="toggleChatMore(event)" aria-label="Дополнительно">⋯</button><div class="chat-more-menu" id="chatMoreMenu"><button type="button" onclick="toggleWallpaperPanel();toggleChatMore()">Обои чата</button><button type="button" onclick="toggleTheme();toggleChatMore()">Тема оформления</button></div></div>
-                        <div class="chat-more-wrap"><button type="button" class="header-tool call-header-button" onclick="toggleCallChoices(event)" aria-label="Позвонить" title="Позвонить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 3.8 8.5 3c.8-.2 1.5.2 1.8 1l1.2 3.1c.3.7.1 1.4-.5 1.9l-1.6 1.3a14.1 14.1 0 0 0 4.3 4.3l1.3-1.6c.5-.6 1.2-.8 1.9-.5l3.1 1.2c.8.3 1.2 1 1 1.8l-.8 3.3c-.2.8-.9 1.3-1.7 1.2C10 19.2 4.8 14 4 5.5c-.1-.8.4-1.5 1.2-1.7Z"/></svg></button><div class="chat-call-choice" id="chatCallChoice"><button type="button" onclick="startMessengerCall('audio')">Аудиозвонок</button><button type="button" onclick="startMessengerCall('video')">Видеозвонок</button></div></div>
+                        <div class="chat-more-wrap"><button type="button" class="header-tool call-header-button" onclick="toggleCallChoices(event)" aria-label="Позвонить" title="Позвонить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.14 4.18 2 2 0 0 1 4.13 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.65 2.63a2 2 0 0 1-.45 2.11L8.06 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.31 1.73.53 2.63.65a2 2 0 0 1 1.93 2.26Z"/></svg></button><div class="chat-call-choice" id="chatCallChoice"><button type="button" onclick="startMessengerCall('audio')">Аудиозвонок</button><button type="button" onclick="startMessengerCall('video')">Видеозвонок</button></div></div>
                         {% if current_user.is_admin %}
                             <button onclick="adminDeleteUser({{ active_recipient.id }})" class="header-tool">Удалить аккаунт</button>
                         {% endif %}
@@ -748,7 +749,6 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                 <div class="messages-box" id="messagesBox">
                     {% for msg in messages %}
                         <div class="message {% if msg.sender_id == current_user.id %}outgoing{% else %}incoming{% endif %}" id="msg-{{ msg.id }}">
-                            <button type="button" class="message-menu-trigger" onclick="openMessageMenu(event, {{ msg.id }}, {{ 'true' if msg.sender_id == current_user.id else 'false' }})" aria-label="Действия с сообщением" title="Действия">⋮</button>
                             {% if msg.is_deleted %}
                                 <span style="color: gray; font-style: italic;">Сообщение удалено</span>
                             {% else %}
@@ -783,7 +783,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                         </div>
                     {% endfor %}
                 </div>
-                <div class="message-selection-bar" id="messageSelectionBar" aria-live="polite"><span id="selectedMessageCount">Выбрано: 0</span><button type="button" onclick="openForwardDialog()">Переслать</button><button type="button" class="selection-cancel" onclick="clearMessageSelection()">Отмена</button></div>
+                <div class="message-selection-bar" id="messageSelectionBar" aria-live="polite"><span id="selectedMessageCount">0 выбрано</span><button type="button" id="forwardSelectedButton" onclick="openForwardDialog()" disabled>Переслать выбранное</button><button type="button" class="selection-cancel" onclick="clearMessageSelection()">Отмена</button></div>
 
                 {% if is_blocked %}
                     <div style="padding: 15px; background: var(--header-bg); text-align: center; color: #ff4d4d; border-top: 1px solid var(--sidebar-border); font-size: 14px;">
@@ -820,9 +820,9 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             <div class="call-controls">
                 <button type="button" id="callMuteButton" onclick="toggleCallMute()" aria-label="Выключить микрофон" title="Микрофон"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 10.5a7 7 0 0 0 14 0M12 17.5V22m-4 0h8"/></svg></button>
                 <button type="button" id="callVideoButton" onclick="toggleCallVideo()" aria-label="Камера" title="Камера" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
-                <button type="button" class="call-end" onclick="endMessengerCall()" aria-label="Завершить звонок" title="Завершить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 15.2c4.8-4.1 12.2-4.1 17 0l-2.1 4.1a1.8 1.8 0 0 1-2.2.8l-2.4-1a1.8 1.8 0 0 1-1.1-1.7v-1.1a12 12 0 0 0-3.2 0v1.1a1.8 1.8 0 0 1-1.1 1.7l-2.4 1a1.8 1.8 0 0 1-2.2-.8l-2.3-4.1Z"/></svg></button>
-                <button type="button" id="callAcceptButton" onclick="acceptMessengerCall()" aria-label="Принять звонок" title="Принять" style="display:none">✓</button>
-                <button type="button" id="callRejectButton" onclick="rejectMessengerCall()" aria-label="Отклонить звонок" title="Отклонить" style="display:none">✕</button>
+                <button type="button" class="call-end" onclick="endMessengerCall()" aria-label="Завершить звонок" title="Завершить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.14 4.18 2 2 0 0 1 4.13 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.65 2.63a2 2 0 0 1-.45 2.11L8.06 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.31 1.73.53 2.63.65a2 2 0 0 1 1.93 2.26Z"/></svg></button>
+                <button type="button" id="callAcceptButton" onclick="acceptMessengerCall()" aria-label="Принять звонок" title="Принять" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button>
+                <button type="button" id="callRejectButton" onclick="rejectMessengerCall()" aria-label="Отклонить звонок" title="Отклонить" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
             </div>
         </section>
     </div>
@@ -1017,12 +1017,12 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             if (event.origin === window.location.origin && event.data === 'mengboost:close-window') closeAppWindow();
         });
         window.addEventListener('storage', event => {
-            if (event.key === 'theme') document.body.setAttribute('data-theme', event.newValue || 'light');
+            if (event.key === 'theme' && (event.newValue === 'dark' || event.newValue === 'light')) document.body.setAttribute('data-theme', event.newValue);
         });
         
 
         document.addEventListener("DOMContentLoaded", () => {
-            const savedTheme = localStorage.getItem('theme') || 'light';
+            const savedTheme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
             document.body.setAttribute('data-theme', savedTheme);
             applySavedWallpaper();
             updateComposerState();
@@ -1043,6 +1043,10 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             animateWallpaperChange();
         }
 
+
+        function bindLiquidControls(root=document){const list=[];if(root.matches?.('button,.app-rail a'))list.push(root);root.querySelectorAll?.('button,.app-rail a').forEach(node=>list.push(node));list.forEach(node=>node.classList.add('liquid-control'));}
+        function setupLiquidControls(){bindLiquidControls();const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)bindLiquidControls(node);})));observer.observe(document.body,{childList:true,subtree:true});document.addEventListener('pointermove',event=>{const node=event.target.closest?.('.liquid-control');if(!node)return;const rect=node.getBoundingClientRect();node.style.setProperty('--liquid-x',Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100))+'%');node.style.setProperty('--liquid-y',Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100))+'%');},{passive:true});}
+        document.addEventListener('DOMContentLoaded',setupLiquidControls);
         function filterChats() {
             const query = (document.getElementById('chatSearch')?.value || '').trim().toLowerCase();
             document.querySelectorAll('.user-item[data-search]').forEach(item => {
@@ -1180,16 +1184,110 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             input.focus();
         }
 
-        const selectedMessageIds=new Set();let activeMessageMenu=null;
+        const selectedMessageIds=new Set();let selectionMode=false,activeMessageMenu=null,longPressTimer=null,longPressStart=null;
         function closeMessageMenu(){activeMessageMenu?.remove();activeMessageMenu=null;}
         function addMenuAction(menu,label,action,danger=false){const button=document.createElement('button');button.type='button';button.textContent=label;if(danger)button.classList.add('danger');button.addEventListener('click',()=>{closeMessageMenu();action();});menu.appendChild(button);}
-        function openMessageMenu(event,msgId,isOwn){event?.preventDefault();event?.stopPropagation();closeMessageMenu();const menu=document.createElement('div');menu.className='message-context-menu';addMenuAction(menu,'Выбрать',()=>{selectedMessageIds.clear();selectedMessageIds.add(String(msgId));refreshSelectionUI();});addMenuAction(menu,'Переслать',()=>{selectedMessageIds.clear();selectedMessageIds.add(String(msgId));refreshSelectionUI();openForwardDialog();});addMenuAction(menu,'Удалить у меня',()=>deleteMessage(msgId,'for_me'),true);if(isOwn)addMenuAction(menu,'Удалить у всех',()=>deleteMessage(msgId,'everyone'),true);document.body.appendChild(menu);activeMessageMenu=menu;const rect=event.currentTarget.getBoundingClientRect(),width=196,height=menu.offsetHeight;menu.style.left=Math.max(10,Math.min(window.innerWidth-width-10,rect.right-width))+'px';menu.style.top=Math.max(10,Math.min(window.innerHeight-height-10,rect.bottom+6))+'px';}
-        function refreshSelectionUI(){document.querySelectorAll('.message[id^="msg-"]').forEach(node=>node.classList.toggle('is-selected',selectedMessageIds.has(node.id.slice(4))));const bar=document.getElementById('messageSelectionBar');if(bar){bar.classList.toggle('active',selectedMessageIds.size>0);document.getElementById('selectedMessageCount').textContent='Выбрано: '+selectedMessageIds.size;}}
-        function clearMessageSelection(){selectedMessageIds.clear();refreshSelectionUI();}
-        function deleteMessage(msgId,mode='for_me'){const question=mode==='everyone'?'Удалить сообщение у тебя и у собеседника?':'Удалить сообщение только у себя?';if(!confirm(question))return;fetch('/delete_message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg_id:msgId,mode})}).then(async res=>{const data=await res.json().catch(()=>({}));if(!res.ok||!data.success)throw new Error(data.error||'Не удалось удалить сообщение');const node=document.getElementById('msg-'+msgId);if(mode==='for_me')node?.remove();else if(node){node.querySelectorAll('button,a,img,video,audio,canvas,.message-delivery').forEach(n=>n.remove());const label=document.createElement('span');label.className='deleted-message-note';label.textContent='Сообщение удалено';node.appendChild(label);}clearMessageSelection();}).catch(error=>toastMessenger(error.message));}
-        function openForwardDialog(){const modal=document.getElementById('forwardModal'),list=document.getElementById('forwardRecipientList');if(!selectedMessageIds.size){toastMessenger('Сначала выбери сообщение.');return;}modal.classList.add('open');modal.setAttribute('aria-hidden','false');list.replaceChildren();const loading=document.createElement('div');loading.className='forward-loading';loading.textContent='Загружаем чаты…';list.appendChild(loading);fetch('/api/chat_list',{cache:'no-store'}).then(r=>r.json()).then(data=>{list.replaceChildren();(data.chats||[]).forEach(chat=>{const button=document.createElement('button');button.type='button';button.className='forward-recipient';const avatar=document.createElement('span');avatar.className='forward-avatar';if(chat.avatar_url){const image=document.createElement('img');image.src=chat.avatar_url;image.alt='';avatar.appendChild(image);}else avatar.textContent=(chat.name||'?').slice(0,1).toUpperCase();const copy=document.createElement('span');copy.textContent=chat.name||'Пользователь';const action=document.createElement('span');action.textContent='→';button.append(avatar,copy,action);button.addEventListener('click',()=>sendForwardTo(chat.id,button));list.appendChild(button);});if(!list.children.length){const empty=document.createElement('div');empty.className='forward-loading';empty.textContent='Пока нет других чатов.';list.appendChild(empty);}}).catch(()=>{list.textContent='Не удалось загрузить список чатов.';});}
+        function openMessageMenuAt(x,y,msgId,isOwn){
+            closeMessageMenu();
+            const menu=document.createElement('div');menu.className='message-context-menu';
+            addMenuAction(menu,'Переслать',()=>{selectedMessageIds.clear();selectedMessageIds.add(String(msgId));selectionMode=false;refreshSelectionUI();openForwardDialog();});
+            addMenuAction(menu,selectionMode?'Добавить к выбору':'Выбрать',()=>{selectionMode=true;selectedMessageIds.add(String(msgId));refreshSelectionUI();});
+            addMenuAction(menu,'Удалить у меня',()=>deleteMessage(msgId,'for_me'),true);
+            if(isOwn)addMenuAction(menu,'Удалить у всех',()=>deleteMessage(msgId,'everyone'),true);
+            document.body.appendChild(menu);activeMessageMenu=menu;
+            const width=menu.offsetWidth||204,height=menu.offsetHeight||160;
+            menu.style.left=Math.max(10,Math.min(window.innerWidth-width-10,x))+'px';
+            menu.style.top=Math.max(10,Math.min(window.innerHeight-height-10,y))+'px';
+        }
+        function openMessageMenu(event,msgId,isOwn){
+            event?.preventDefault();event?.stopPropagation();
+            const rect=event?.currentTarget?.getBoundingClientRect?.();
+            const x=Number.isFinite(event?.clientX)&&event.clientX?event.clientX:(rect?.left||12);
+            const y=Number.isFinite(event?.clientY)&&event.clientY?event.clientY:(rect?.bottom||12);
+            openMessageMenuAt(x,y,msgId,isOwn);
+        }
+        function refreshSelectionUI(){
+            document.querySelectorAll('.message[id^="msg-"]').forEach(node=>node.classList.toggle('is-selected',selectedMessageIds.has(node.id.slice(4))));
+            const bar=document.getElementById('messageSelectionBar');
+            if(bar){
+                bar.classList.toggle('active',selectionMode&&selectedMessageIds.size>0);
+                const count=document.getElementById('selectedMessageCount');
+                if(count)count.textContent=selectedMessageIds.size+' выбрано';
+                const forward=document.getElementById('forwardSelectedButton');
+                if(forward)forward.disabled=selectedMessageIds.size===0;
+            }
+        }
+        function clearMessageSelection(){selectionMode=false;selectedMessageIds.clear();refreshSelectionUI();}
+        function deleteMessage(msgId,mode='for_me'){
+            const question=mode==='everyone'?'Удалить сообщение у тебя и у собеседника?':'Удалить сообщение только у себя?';
+            if(!confirm(question))return;
+            fetch('/delete_message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg_id:msgId,mode})})
+              .then(async res=>{const data=await res.json().catch(()=>({}));if(!res.ok||!data.success)throw new Error(data.error||'Не удалось удалить сообщение');const node=document.getElementById('msg-'+msgId);if(mode==='for_me')node?.remove();else if(node){node.querySelectorAll('button,a,img,video,audio,canvas,.message-delivery').forEach(n=>n.remove());const label=document.createElement('span');label.className='deleted-message-note';label.textContent='Сообщение удалено';node.appendChild(label);}clearMessageSelection();})
+              .catch(error=>toastMessenger(error.message));
+        }
+        function openForwardDialog(){
+            const modal=document.getElementById('forwardModal'),list=document.getElementById('forwardRecipientList');
+            if(!selectedMessageIds.size){toastMessenger('Сначала выбери сообщение.');return;}
+            modal.classList.add('open');modal.setAttribute('aria-hidden','false');list.replaceChildren();
+            const loading=document.createElement('div');loading.className='forward-loading';loading.textContent='Выбери чат для пересылки';list.appendChild(loading);
+            fetch('/api/chat_list',{cache:'no-store'}).then(r=>r.json()).then(data=>{
+                list.replaceChildren();
+                (data.chats||[]).forEach(chat=>{
+                    const button=document.createElement('button');button.type='button';button.className='forward-recipient';
+                    const avatar=document.createElement('span');avatar.className='forward-avatar';
+                    if(chat.avatar_url){const image=document.createElement('img');image.src=chat.avatar_url;image.alt='';avatar.appendChild(image);}
+                    else avatar.textContent=(chat.name||'?').slice(0,1).toUpperCase();
+                    const copy=document.createElement('span');copy.textContent=chat.name||'Пользователь';
+                    const action=document.createElement('span');action.textContent='›';
+                    button.append(avatar,copy,action);button.addEventListener('click',()=>sendForwardTo(chat.id,button));list.appendChild(button);
+                });
+                if(!list.children.length){const empty=document.createElement('div');empty.className='forward-loading';empty.textContent='Нет доступных чатов.';list.appendChild(empty);}
+            }).catch(()=>{list.textContent='Не удалось загрузить список чатов.';});
+        }
         function closeForwardDialog(){const modal=document.getElementById('forwardModal');modal?.classList.remove('open');modal?.setAttribute('aria-hidden','true');}
-        async function sendForwardTo(recipientId,button){button.disabled=true;try{const response=await fetch('/api/messages/forward',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipient_id:recipientId,message_ids:Array.from(selectedMessageIds).map(Number)})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Не удалось переслать сообщения');closeForwardDialog();clearMessageSelection();toastMessenger('Переслано сообщений: '+data.count);window.location.href='/?to='+encodeURIComponent(recipientId);}catch(error){button.disabled=false;toastMessenger(error.message);}}
+        async function sendForwardTo(recipientId,button){
+            button.disabled=true;
+            try{
+                const response=await fetch('/api/messages/forward',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipient_id:recipientId,message_ids:Array.from(selectedMessageIds).map(Number)})});
+                const data=await response.json().catch(()=>({}));
+                if(!response.ok||!data.success)throw new Error(data.error||'Не удалось переслать сообщения');
+                closeForwardDialog();clearMessageSelection();toastMessenger('Пересылка отправлена');
+                window.location.href='/?to='+encodeURIComponent(recipientId);
+            }catch(error){button.disabled=false;toastMessenger(error.message);}
+        }
+        function bindMessageContextMenu(){
+            const box=document.getElementById('messagesBox');if(!box||box.dataset.contextBound)return;box.dataset.contextBound='1';
+            box.addEventListener('contextmenu',event=>{
+                const message=event.target.closest('.message');if(!message)return;
+                event.preventDefault();
+                const id=Number((message.id||'').replace('msg-',''));if(!id)return;
+                openMessageMenuAt(event.clientX,event.clientY,id,message.classList.contains('outgoing'));
+            });
+            box.addEventListener('pointerdown',event=>{
+                if(event.pointerType!=='touch')return;
+                const message=event.target.closest('.message');
+                if(!message||event.target.closest('button,a,audio,video,input'))return;
+                const id=Number((message.id||'').replace('msg-',''));if(!id)return;
+                longPressStart={x:event.clientX,y:event.clientY,id,own:message.classList.contains('outgoing')};
+                clearTimeout(longPressTimer);
+                longPressTimer=setTimeout(()=>{if(longPressStart)openMessageMenuAt(longPressStart.x,longPressStart.y,longPressStart.id,longPressStart.own);longPressStart=null;},560);
+            });
+            box.addEventListener('pointermove',event=>{
+                if(!longPressStart||event.pointerType!=='touch')return;
+                if(Math.hypot(event.clientX-longPressStart.x,event.clientY-longPressStart.y)>12){clearTimeout(longPressTimer);longPressStart=null;}
+            });
+            ['pointerup','pointercancel','pointerleave'].forEach(name=>box.addEventListener(name,()=>{clearTimeout(longPressTimer);longPressStart=null;}));
+            box.addEventListener('click',event=>{
+                if(!selectionMode)return;
+                const message=event.target.closest('.message');if(!message||event.target.closest('button,a,audio,video,input'))return;
+                const id=message.id.replace('msg-','');if(selectedMessageIds.has(id))selectedMessageIds.delete(id);else selectedMessageIds.add(id);
+                refreshSelectionUI();
+            });
+        }
+        document.addEventListener('DOMContentLoaded',bindMessageContextMenu);
+        document.addEventListener('click',event=>{if(!event.target.closest('.message-context-menu'))closeMessageMenu();});
+        document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeMessageMenu();closeForwardDialog();clearMessageSelection();}});
+        
 
         let lastMsgId = null;
 
@@ -1230,7 +1328,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                             const msgDiv = document.createElement('div');
                             msgDiv.className = `message ${msg.sender_id == recipientId ? 'incoming' : 'outgoing'}`;
                             msgDiv.id = `msg-${msg.id}`;
-                            const menuButton=document.createElement('button');menuButton.type='button';menuButton.className='message-menu-trigger';menuButton.textContent='⋮';menuButton.setAttribute('aria-label','Действия с сообщением');menuButton.onclick=e=>openMessageMenu(e,msg.id,Number(msg.sender_id)!==Number(recipientId));msgDiv.appendChild(menuButton);
+                            
 
                             if (msg.is_deleted) {
                                 msgDiv.querySelector('.message-menu-trigger')?.remove();
@@ -1403,6 +1501,44 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
 @media(max-width:768px){.call-overlay{padding:0}.call-window{width:100%;height:100dvh;max-height:100dvh;min-height:0;border-radius:0;padding:calc(36px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));justify-content:space-around}.call-identity{margin:12px 0}.call-video-stage{flex:1;max-height:none;min-height:0}.call-avatar-wrap{width:116px;height:116px}.message-menu-trigger{opacity:.88}.message-selection-bar{padding-bottom:max(9px,env(safe-area-inset-bottom))}}
 .messages-box{position:relative;isolation:isolate;background:transparent}.messages-box:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--wallpaper-bg,transparent);background-size:cover;background-position:center;opacity:.95}.messages-box.wallpaper-changing:before{animation:wallpaperReveal .78s cubic-bezier(.2,.8,.2,1) both}
 @keyframes wallpaperReveal{0%{opacity:.1;transform:scale(1.035);filter:blur(7px)}55%{opacity:1;filter:blur(0)}100%{opacity:.95;transform:scale(1)}}
+
+/* Consistent liquid-glass interaction: controls grow gently on hover and press. */
+.liquid-control{position:relative;isolation:isolate;transform-origin:center center;-webkit-tap-highlight-color:transparent;transition:transform .23s cubic-bezier(.2,.8,.2,1),box-shadow .23s ease,border-color .23s ease,filter .23s ease;backdrop-filter:blur(12px) saturate(145%);-webkit-backdrop-filter:blur(12px) saturate(145%)}
+.liquid-control:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:0;background:radial-gradient(130px circle at var(--liquid-x,50%) var(--liquid-y,50%),rgba(255,255,255,.25),rgba(174,184,255,.08) 42%,transparent 72%);transition:opacity .2s ease}
+.liquid-control:hover:before,.liquid-control:focus-visible:before{opacity:1}
+.liquid-control:hover{transform:translateY(-1px) scale(1.045)!important;filter:brightness(1.06);box-shadow:0 8px 26px rgba(104,115,255,.2),inset 0 1px 0 rgba(255,255,255,.22)}
+.liquid-control:active{transform:translateY(-1px) scale(1.055)!important;filter:brightness(1.1)}
+.liquid-control:focus-visible{outline:2px solid rgba(145,137,255,.72);outline-offset:3px}
+.liquid-control>*{position:relative;z-index:1}
+.app-rail{background:rgba(17,23,43,.74);backdrop-filter:blur(22px) saturate(155%);-webkit-backdrop-filter:blur(22px) saturate(155%);border:1px solid rgba(198,205,255,.13)}
+.rail-link,.header-tool,.voice-record-btn,.chat-send-btn,.composer-tools>button,.app-window-close{border:1px solid rgba(194,202,255,.16);background:rgba(255,255,255,.045)}
+.chat-panel-heading .online-indicator{display:none!important}.message-menu-trigger{display:none!important}
+.message{user-select:text;-webkit-user-select:text}
+.message-selection-bar{display:none;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--sidebar-border);background:rgba(16,22,42,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.message-selection-bar.active{display:flex}.message-selection-bar span{flex:1;font-size:12px;color:var(--text-color);font-weight:650}
+.message-selection-bar button{border:1px solid rgba(194,202,255,.17);border-radius:11px;padding:9px 13px;background:rgba(129,116,255,.18);color:var(--text-color);font-size:12px;font-weight:750}
+.message-selection-bar button:disabled{opacity:.35;cursor:not-allowed}.message-selection-bar .selection-cancel{background:rgba(255,255,255,.045)}
+.message-context-menu{width:208px;gap:2px;padding:6px;border-radius:15px;border:1px solid rgba(193,201,255,.2);background:rgba(20,27,49,.92);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:0 16px 44px rgba(0,0,0,.38)}
+.message-context-menu button{min-height:38px;padding:9px 11px;border-radius:10px;font-size:12px;background:transparent}.message-context-menu button:hover{background:rgba(129,116,255,.15)}.message-context-menu button.danger{color:#e98a9d}
+.message.is-selected{outline:2px solid rgba(142,132,255,.86);outline-offset:2px}
+.forward-backdrop{background:rgba(5,9,23,.46);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.forward-window{width:min(350px,92vw);max-height:min(480px,76vh);border-radius:17px;background:rgba(19,26,47,.96);border:1px solid rgba(190,199,255,.18);box-shadow:0 22px 65px rgba(0,0,0,.42)}
+.forward-window header{height:48px;padding:0 13px}.forward-window header strong{font-size:13px}.forward-recipient{padding:8px 9px;border-radius:10px}.forward-avatar{width:35px;height:35px}
+.call-overlay{background:rgba(5,8,18,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.call-window{width:min(370px,92vw);height:min(490px,84vh);min-height:0;max-height:84vh;gap:14px;padding:22px 20px;border-radius:24px;background:linear-gradient(155deg,rgba(29,37,66,.96),rgba(16,22,42,.98));border:1px solid rgba(204,211,255,.15);box-shadow:0 26px 90px rgba(0,0,0,.48)}
+.call-topline{width:100%;font-size:11px;color:rgba(239,242,255,.7)}.call-mode-tag{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:#b6adff}
+.call-identity{gap:7px}.call-avatar-wrap{width:104px;height:104px}.call-avatar{width:82px;height:82px;border-radius:26px;box-shadow:0 0 0 7px rgba(129,116,255,.07),0 0 22px rgba(129,116,255,.13)}
+.call-avatar-wrap:before{inset:7px;border-width:1px;border-radius:31px;box-shadow:0 0 16px rgba(129,116,255,.12)}
+.call-identity strong{font-size:17px;font-weight:760}.call-contact-presence{font-size:11px;opacity:.72}
+.call-video-stage{min-height:160px;border-radius:15px;background:#0b1020}
+.call-controls{gap:13px;padding:3px 0 0}.call-controls button{width:46px;height:46px;border:1px solid rgba(210,218,255,.12);border-radius:50%;background:rgba(255,255,255,.095);color:#f7f8ff;font-size:0;box-shadow:0 5px 16px rgba(0,0,0,.16)}
+.call-controls button svg{width:19px;height:19px;display:block}.call-controls button#callMuteButton,.call-controls button#callVideoButton{background:rgba(255,255,255,.09)}
+.call-controls button#callMuteButton[aria-pressed=true]{background:rgba(218,74,108,.3);border-color:rgba(238,111,138,.42)}
+.call-controls .call-end{width:50px;height:50px;background:linear-gradient(150deg,#e76680,#ca395e);border:1px solid rgba(255,255,255,.13)}
+.call-controls .call-end svg{width:20px;height:20px;transform:rotate(135deg)}
+.call-controls #callAcceptButton,.call-controls #callRejectButton{font-size:0}.call-controls #callAcceptButton{background:rgba(56,186,137,.24);border-color:rgba(87,218,169,.35)}.call-controls #callRejectButton{background:rgba(217,82,112,.22);border-color:rgba(242,112,139,.34)}
+@media(max-width:768px){.call-overlay{padding:0}.call-window{width:min(380px,100vw);height:min(490px,88dvh);max-height:88dvh;min-height:0;border-radius:25px;padding:20px 20px calc(18px + env(safe-area-inset-bottom));justify-content:space-between}.call-video-stage{flex:1;min-height:150px;max-height:44vh}.call-avatar-wrap{width:94px;height:94px}.call-avatar{width:74px;height:74px}.call-controls{gap:11px}}
+@media(prefers-reduced-motion:reduce){.liquid-control,.liquid-control:before{transition:none!important}}
 </style>
 <div class="welcome-splash" id="welcomeSplash" role="status" aria-live="polite">
   <div class="welcome-content">

@@ -1812,9 +1812,15 @@ def send_message():
             file_url = supabase.storage.from_('uploads').get_public_url(unique_filename)
             if not file_url:
                 raise RuntimeError("Storage returned an empty public URL")
-        except Exception:
-            app.logger.exception("Message attachment upload failed")
-            error_text = "Не удалось сохранить голосовое сообщение. Оно не отправлено." if is_voice else "Не удалось загрузить вложение. Сообщение не отправлено."
+        except Exception as exc:
+            app.logger.exception("Message attachment upload failed (type=%s, mime=%s, size=%s)", type(exc).__name__, mime_type, len(file_bytes))
+            detail = str(exc).lower()
+            if 'exceed_storage_size_quota' in detail or 'quota' in detail or '402' in detail:
+                error_text = "Хранилище переполнено: Supabase не принимает новые файлы. Сообщение не отправлено."
+            elif 'row-level security' in detail or 'accessdenied' in detail or '403' in detail:
+                error_text = "Хранилище запретило загрузку файла. Правила доступа не разрешили этот тип файла."
+            else:
+                error_text = "Не удалось сохранить голосовое сообщение. Оно не отправлено." if is_voice else "Не удалось загрузить вложение. Сообщение не отправлено."
             return jsonify({"error": error_text}), 502
 
         if is_voice:
