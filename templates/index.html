@@ -695,6 +695,115 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
 }
 @media(max-height:700px){.call-identity{top:46%}.call-avatar-wrap{width:min(42vw,260px);height:min(42vw,260px)}.call-controls{min-height:100px}.call-controls button{width:66px;height:66px}.call-controls button.call-end{width:84px;height:84px}}
 
+
+/* Final responsive layout pass — compact mobile navigation and a properly fitted call screen. */
+html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
+.messenger-container{width:100%;height:100dvh;min-height:0;overflow:hidden;display:flex;position:relative}
+.app-rail{width:68px;flex:0 0 68px;height:100dvh;min-height:0;position:relative;left:auto;bottom:auto;transform:none;z-index:20;flex-direction:column;justify-content:flex-start;gap:11px;padding:15px 9px;border-radius:0;box-shadow:none}
+.rail-logo{width:44px;height:44px;flex:0 0 44px;margin:0 0 12px}
+.rail-link{width:44px;height:44px;flex:0 0 44px}
+.sidebar{width:clamp(270px,28vw,340px);max-width:none;flex:0 0 clamp(270px,28vw,340px);height:100dvh;min-width:0;min-height:0;position:relative;inset:auto;z-index:3;display:flex;overflow:hidden}
+.chat-area{flex:1 1 auto;width:auto;height:100dvh;min-width:0;min-height:0;position:relative;inset:auto;z-index:2;display:flex;overflow:hidden}
+.chat-header{min-width:0;gap:8px;padding:12px 16px}
+.chat-header-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.chat-header-actions .header-tool{width:38px;height:38px;min-width:38px;padding:0;display:grid;place-items:center;border-radius:12px}
+.messages-box{min-width:0;min-height:0;overflow-x:hidden;overscroll-behavior:contain;padding:18px clamp(12px,2vw,26px)}
+.message{max-width:min(72%,680px);overflow-wrap:anywhere}
+.chat-input-box{min-width:0;gap:8px;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.chat-input-box input[type=text]{min-width:0;flex:1 1 auto}
+.composer-tools{flex:0 0 auto}
+.chat-send-btn,.voice-record-btn{width:44px!important;height:44px!important;min-width:44px!important;flex:0 0 44px!important}
+.chat-input-box>label[for=fileInput]{flex:0 0 38px}
+.message-selection-bar{min-width:0;flex-wrap:wrap}
+.message-selection-bar span{min-width:0}
+.message-selection-bar button{flex:0 0 auto}
+.forward-backdrop,.forward-window{display:none!important}
+.call-overlay{position:fixed!important;inset:0!important;z-index:30000!important;display:none;align-items:stretch!important;justify-content:stretch!important;padding:0!important;overflow:hidden;background:#03040b!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.call-overlay.open{display:flex!important}
+.call-overlay:before,.call-overlay:after{content:"";position:absolute;pointer-events:none;border-radius:48%;width:125vw;height:72vh;left:-28vw;background:linear-gradient(145deg,rgba(8,12,36,.02) 28%,rgba(29,45,130,.40) 55%,rgba(12,19,62,.08) 72%);filter:blur(1px);transform:rotate(-27deg)}
+.call-overlay:before{top:-15vh}.call-overlay:after{bottom:-27vh;left:15vw;opacity:.72}
+.call-window{position:relative!important;z-index:1!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:none!important;border:0!important;border-radius:0!important;padding:calc(28px + env(safe-area-inset-top)) 28px calc(28px + env(safe-area-inset-bottom))!important;background:transparent!important;color:#fff!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-between!important;gap:0!important;box-shadow:none!important;overflow:hidden!important}
+.call-topbar{width:100%;display:grid;grid-template-columns:54px 1fr 54px;align-items:center;gap:10px}
+.call-top-button{width:54px;height:54px;border-radius:50%;border:1px solid rgba(190,197,255,.11);background:rgba(27,29,53,.76);color:#fff;display:grid;place-items:center}
+.call-top-button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.call-duration-pill{justify-self:center;min-width:174px;height:54px;padding:0 17px;border-radius:40px;border:1px solid rgba(190,197,255,.13);background:rgba(25,27,51,.82);display:flex;align-items:center;justify-content:center;gap:12px;color:#b9bbd5;font-size:24px;font-weight:450;font-variant-numeric:tabular-nums}
+.call-duration-pill svg{width:24px;height:24px;fill:currentColor;stroke:none}
+.call-identity{position:absolute!important;top:49%!important;left:50%!important;transform:translate(-50%,-50%)!important;display:flex!important;flex-direction:column;align-items:center;gap:24px!important;width:100%;pointer-events:none}
+.call-avatar-wrap{width:clamp(220px,34vw,360px)!important;height:clamp(220px,34vw,360px)!important;padding:2px;border-radius:50%!important;background:linear-gradient(145deg,rgba(93,102,255,.85),rgba(31,40,112,.5));box-shadow:0 0 50px rgba(48,68,206,.22)}
+.call-avatar-wrap:before{display:none!important}
+.call-avatar{width:100%!important;height:100%!important;border-radius:50%!important;overflow:hidden;background:radial-gradient(circle at 50% 25%,#243b91,#070b1d 72%);display:grid;place-items:center;color:#fff;font-size:72px;box-shadow:none!important}
+.call-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.call-identity strong{font-size:clamp(28px,4vw,46px)!important;font-weight:750!important;letter-spacing:-.03em;text-align:center}
+.call-contact-presence{display:none!important}.call-status-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.call-controls{position:relative!important;width:min(660px,calc(100vw - 48px))!important;min-height:0!important;height:116px!important;flex:0 0 116px!important;display:flex!important;align-items:center!important;justify-content:space-around!important;gap:clamp(7px,2vw,22px)!important;padding:10px 14px!important;border-radius:64px!important;border:1px solid rgba(199,205,255,.13)!important;background:rgba(24,25,47,.78)!important;backdrop-filter:blur(22px) saturate(140%)!important;-webkit-backdrop-filter:blur(22px) saturate(140%)!important;box-shadow:0 14px 40px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.05)!important}
+.call-controls button{width:66px!important;height:66px!important;min-width:0!important;max-width:66px!important;flex:0 1 66px!important;border-radius:50%!important;border:1px solid rgba(190,197,255,.1)!important;background:rgba(38,40,69,.76)!important;color:#fff!important;display:grid!important;place-items:center!important;box-shadow:0 6px 18px rgba(0,0,0,.17)!important}
+.call-controls button svg{width:29px!important;height:29px!important;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.call-controls button.call-end{width:88px!important;height:88px!important;max-width:88px!important;flex:0 1 88px!important;background:#ed0b49!important;border:0!important;box-shadow:0 8px 24px rgba(237,11,73,.2)!important}
+.call-controls button.call-end svg{width:39px!important;height:39px!important;transform:rotate(135deg)}
+.call-more-menu{bottom:calc(130px + env(safe-area-inset-bottom))!important}
+.call-incoming-controls{position:absolute!important;left:50%!important;bottom:calc(145px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;gap:18px!important}
+.call-incoming-controls button{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.12);color:white}
+.call-video-stage{position:absolute!important;inset:12% 5% 20%!important;z-index:-1;min-height:0!important;border-radius:24px;background:#080b18;overflow:hidden}
+.call-remote-video{width:100%;height:100%;object-fit:cover}.call-local-video{position:absolute;right:12px;bottom:12px;width:92px;height:132px;object-fit:cover;border-radius:16px}
+.call-overlay.minimized{inset:auto 14px 18px auto!important;width:min(320px,calc(100vw - 28px))!important;height:72px!important;border-radius:22px!important;background:rgba(19,22,43,.97)!important;border:1px solid rgba(192,200,255,.18)!important}
+.call-overlay.minimized:before,.call-overlay.minimized:after,.call-overlay.minimized .call-identity,.call-overlay.minimized .call-controls,.call-overlay.minimized .call-incoming-controls,.call-overlay.minimized .call-more-menu{display:none!important}
+.call-overlay.minimized .call-window{padding:9px 12px!important}.call-overlay.minimized .call-topbar{grid-template-columns:38px 1fr 38px}.call-overlay.minimized .call-top-button{width:38px;height:38px}.call-overlay.minimized .call-duration-pill{height:42px;min-width:0;font-size:16px}
+@media(max-width:768px){
+ .messenger-container{height:100dvh;padding-bottom:0}
+ .app-rail{position:fixed!important;left:12px!important;right:12px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;transform:none!important;width:auto!important;max-width:none!important;height:62px!important;flex:0 0 62px!important;padding:6px 9px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-around!important;gap:5px!important;border:1px solid var(--sidebar-border)!important;border-radius:20px!important;background:color-mix(in srgb,var(--sidebar-bg) 90%,transparent)!important;backdrop-filter:blur(22px)!important;box-shadow:0 9px 28px rgba(8,14,35,.25)!important}
+ .rail-logo,.rail-link{width:42px!important;height:42px!important;flex:0 0 42px!important;margin:0!important;border-radius:14px!important}
+ .rail-spacer,.rail-logout{display:none!important}
+ .sidebar{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;height:100dvh!important;flex:1 1 auto!important;display:flex;z-index:3!important;border:0!important}
+ .chat-area{position:absolute!important;inset:0!important;width:100%!important;height:100dvh!important;min-width:0!important;display:flex;z-index:4!important}
+ body:has(.chat-area[style*="display: flex"]) .app-rail,body:has(.chat-area[style*="display:flex"]) .app-rail{display:none!important}
+ .chat-panel-heading{min-height:70px;padding:12px 16px}
+ .sidebar-search{padding:11px 13px}
+ .user-item{min-height:66px;padding:10px 14px}
+ .chat-header{min-height:62px;padding:8px 10px;gap:4px}
+ .chat-header>div:first-child{gap:7px;min-width:0;flex:1 1 auto}
+ .chat-header h3{max-width:42vw;font-size:15px}
+ .chat-header-actions{gap:3px;flex:0 0 auto}
+ .chat-header-actions .header-tool{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:10px}
+ .chat-header-actions .call-header-button{width:34px;height:34px}
+ .messages-box{padding:12px 10px 14px!important;gap:8px}
+ .message{max-width:88%;padding:9px 11px;font-size:13px}
+ .chat-input-box{gap:5px;padding:8px 9px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ .chat-input-box input[type=text]{height:43px;min-height:43px;padding:0 12px;font-size:14px}
+ .chat-input-box .composer-tools>button{width:34px;height:36px}
+ .chat-input-box .emoji-btn,.chat-input-box>label[for=fileInput]{width:34px;height:36px;flex:0 0 34px}
+ .chat-send-btn,.voice-record-btn{width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important}
+ .call-window{padding:calc(24px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom))!important}
+ .call-topbar{grid-template-columns:48px 1fr 48px;gap:7px}
+ .call-top-button{width:48px;height:48px}
+ .call-duration-pill{min-width:154px;height:48px;font-size:21px;padding:0 12px}
+ .call-identity{top:47%!important;gap:21px!important}
+ .call-avatar-wrap{width:min(50vw,290px)!important;height:min(50vw,290px)!important}
+ .call-controls{width:calc(100vw - 44px)!important;height:98px!important;flex-basis:98px!important;padding:8px 9px!important;gap:6px!important;border-radius:52px!important}
+ .call-controls button{width:clamp(48px,13vw,66px)!important;height:clamp(48px,13vw,66px)!important;flex:1 1 0!important;max-width:66px!important}
+ .call-controls button svg{width:clamp(23px,6vw,29px)!important;height:clamp(23px,6vw,29px)!important}
+ .call-controls button.call-end{width:clamp(62px,17vw,80px)!important;height:clamp(62px,17vw,80px)!important;flex:1.18 1 0!important;max-width:80px!important}
+ .call-controls button.call-end svg{width:34px!important;height:34px!important}
+ .call-more-menu{bottom:calc(108px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:380px){
+ .chat-header-actions{gap:1px}
+ .chat-header-actions .header-tool,.chat-header-actions .call-header-button{width:31px!important;height:31px!important;min-width:31px!important}
+ .chat-header h3{max-width:35vw}
+ .chat-input-box{gap:3px;padding-left:6px;padding-right:6px}
+ .chat-input-box .emoji-btn,.chat-input-box>label[for=fileInput]{width:31px;height:34px;flex-basis:31px}
+ .chat-send-btn,.voice-record-btn{width:39px!important;height:39px!important;min-width:39px!important;flex-basis:39px!important}
+ .call-controls{width:calc(100vw - 28px)!important;gap:4px!important}
+ .call-controls button{min-width:44px!important}
+}
+@media(max-height:680px){
+ .call-window{padding-top:calc(14px + env(safe-area-inset-top))!important;padding-bottom:calc(14px + env(safe-area-inset-bottom))!important}
+ .call-identity{top:46%!important;gap:12px!important}
+ .call-avatar-wrap{width:min(38vh,250px)!important;height:min(38vh,250px)!important}
+ .call-controls{height:86px!important;flex-basis:86px!important}
+ .call-controls button{width:56px!important;height:56px!important}
+ .call-controls button.call-end{width:72px!important;height:72px!important}
+}
+
 </style>
 </head>
 <body data-theme="dark">
@@ -833,7 +942,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                         </div>
                     {% endfor %}
                 </div>
-                <div class="message-selection-bar" id="messageSelectionBar" aria-live="polite"><span id="selectedMessageCount">0 выбрано</span><button type="button" id="forwardSelectedButton" onclick="openForwardDialog()" disabled>Переслать выбранное</button><button type="button" class="selection-cancel" onclick="clearMessageSelection()">Отмена</button></div>
+                <div class="message-selection-bar" id="messageSelectionBar" aria-live="polite"><span id="selectedMessageCount">0 выбрано</span><button type="button" class="selection-cancel" onclick="clearMessageSelection()">Отмена</button></div>
 
                 {% if is_blocked %}
                     <div style="padding: 15px; background: var(--header-bg); text-align: center; color: #ff4d4d; border-top: 1px solid var(--sidebar-border); font-size: 14px;">
@@ -901,7 +1010,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         <div class="call-incoming-controls"><button type="button" id="callAcceptButton" onclick="acceptMessengerCall()" aria-label="Принять звонок" title="Принять" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button><button type="button" id="callRejectButton" onclick="rejectMessengerCall()" aria-label="Отклонить звонок" title="Отклонить" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button></div>
       </section>
     </div>
-    <div class="forward-backdrop" id="forwardModal" aria-hidden="true"><section class="forward-window" role="dialog" aria-modal="true" aria-label="Переслать сообщения"><header><strong>Переслать в чат</strong><button type="button" onclick="closeForwardDialog()" aria-label="Закрыть">×</button></header><div class="forward-recipient-list" id="forwardRecipientList"><div class="forward-loading">Загружаем чаты…</div></div></section></div>
+    
     <div class="app-window-backdrop" id="appWindow" aria-hidden="true">
         <section class="app-window" id="appWindowPanel" role="dialog" aria-modal="true" aria-label="Окно mengboost">
             <header class="app-window-bar"><span class="app-window-title" id="appWindowTitle">mengboost</span><button type="button" class="app-window-close" onclick="closeAppWindow()" aria-label="Закрыть">×</button></header>
@@ -1265,7 +1374,6 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         function openMessageMenuAt(x,y,msgId,isOwn){
             closeMessageMenu();
             const menu=document.createElement('div');menu.className='message-context-menu';
-            addMenuAction(menu,'Переслать',()=>{selectedMessageIds.clear();selectedMessageIds.add(String(msgId));selectionMode=false;refreshSelectionUI();openForwardDialog();});
             addMenuAction(menu,selectionMode?'Добавить к выбору':'Выбрать',()=>{selectionMode=true;selectedMessageIds.add(String(msgId));refreshSelectionUI();});
             addMenuAction(menu,'Удалить у меня',()=>deleteMessage(msgId,'for_me'),true);
             if(isOwn)addMenuAction(menu,'Удалить у всех',()=>deleteMessage(msgId,'everyone'),true);
@@ -1288,8 +1396,6 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
                 bar.classList.toggle('active',selectionMode&&selectedMessageIds.size>0);
                 const count=document.getElementById('selectedMessageCount');
                 if(count)count.textContent=selectedMessageIds.size+' выбрано';
-                const forward=document.getElementById('forwardSelectedButton');
-                if(forward)forward.disabled=selectedMessageIds.size===0;
             }
         }
         function clearMessageSelection(){selectionMode=false;selectedMessageIds.clear();refreshSelectionUI();}
@@ -1299,36 +1405,6 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
             fetch('/delete_message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg_id:msgId,mode})})
               .then(async res=>{const data=await res.json().catch(()=>({}));if(!res.ok||!data.success)throw new Error(data.error||'Не удалось удалить сообщение');const node=document.getElementById('msg-'+msgId);if(mode==='for_me')node?.remove();else if(node){node.querySelectorAll('button,a,img,video,audio,canvas,.message-delivery').forEach(n=>n.remove());const label=document.createElement('span');label.className='deleted-message-note';label.textContent='Сообщение удалено';node.appendChild(label);}clearMessageSelection();})
               .catch(error=>toastMessenger(error.message));
-        }
-        function openForwardDialog(){
-            const modal=document.getElementById('forwardModal'),list=document.getElementById('forwardRecipientList');
-            if(!selectedMessageIds.size){toastMessenger('Сначала выбери сообщение.');return;}
-            modal.classList.add('open');modal.setAttribute('aria-hidden','false');list.replaceChildren();
-            const loading=document.createElement('div');loading.className='forward-loading';loading.textContent='Выбери чат для пересылки';list.appendChild(loading);
-            fetch('/api/chat_list',{cache:'no-store'}).then(r=>r.json()).then(data=>{
-                list.replaceChildren();
-                (data.chats||[]).forEach(chat=>{
-                    const button=document.createElement('button');button.type='button';button.className='forward-recipient';
-                    const avatar=document.createElement('span');avatar.className='forward-avatar';
-                    if(chat.avatar_url){const image=document.createElement('img');image.src=chat.avatar_url;image.alt='';avatar.appendChild(image);}
-                    else avatar.textContent=(chat.name||'?').slice(0,1).toUpperCase();
-                    const copy=document.createElement('span');copy.textContent=chat.name||'Пользователь';
-                    const action=document.createElement('span');action.textContent='›';
-                    button.append(avatar,copy,action);button.addEventListener('click',()=>sendForwardTo(chat.id,button));list.appendChild(button);
-                });
-                if(!list.children.length){const empty=document.createElement('div');empty.className='forward-loading';empty.textContent='Нет доступных чатов.';list.appendChild(empty);}
-            }).catch(()=>{list.textContent='Не удалось загрузить список чатов.';});
-        }
-        function closeForwardDialog(){const modal=document.getElementById('forwardModal');modal?.classList.remove('open');modal?.setAttribute('aria-hidden','true');}
-        async function sendForwardTo(recipientId,button){
-            button.disabled=true;
-            try{
-                const response=await fetch('/api/messages/forward',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipient_id:recipientId,message_ids:Array.from(selectedMessageIds).map(Number)})});
-                const data=await response.json().catch(()=>({}));
-                if(!response.ok||!data.success)throw new Error(data.error||'Не удалось переслать сообщения');
-                closeForwardDialog();clearMessageSelection();toastMessenger('Пересылка отправлена');
-                window.location.href='/?to='+encodeURIComponent(recipientId);
-            }catch(error){button.disabled=false;toastMessenger(error.message);}
         }
         function bindMessageContextMenu(){
             const box=document.getElementById('messagesBox');if(!box||box.dataset.contextBound)return;box.dataset.contextBound='1';
@@ -1361,7 +1437,7 @@ button:active,.rail-link:active,.action-link:active{transform:scale(.97)}
         }
         document.addEventListener('DOMContentLoaded',bindMessageContextMenu);
         document.addEventListener('click',event=>{if(!event.target.closest('.message-context-menu'))closeMessageMenu();});
-        document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeMessageMenu();closeForwardDialog();clearMessageSelection();}});
+        document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeMessageMenu();clearMessageSelection();}});
         
 
         let lastMsgId = null;
