@@ -124,6 +124,7 @@ body.in-modal .settings-mark{width:42px;height:42px}
                 <label class="settings-toggle"><input type="checkbox" id="muteNotifications" onchange="saveNotificationSound()"><span>Отключить звук уведомлений</span></label>
                 <button type="button" class="settings-test" onclick="previewNotificationSound()">Прослушать</button>
             </div>
+            <div class="setting-group"><div><strong>Анимации в чатах</strong><span>Включить или отключить анимации оформления переписки</span></div><label class="settings-toggle"><input type="checkbox" id="chatAnimationsToggle" checked onchange="saveChatAnimations()"><span>Включить анимации оформления в чатах</span></label></div>
             <div class="setting-group">
                 <div><strong>Язык интерфейса</strong><span>Выбранный язык применяется ко всему мессенджеру</span></div>
                 <select id="interfaceLanguage" class="settings-select" onchange="saveLanguage()"><option value="ru">Русский</option><option value="en">English</option><option value="zh">中文 — Китайский</option><option value="ko">한국어 — Корейский</option><option value="it">Italiano — Итальянский</option><option value="de">Deutsch — Немецкий</option><option value="ja">日本語 — Японский</option><option value="kk">Қазақша — Казахский</option><option value="be">Беларуская — Белорусский</option><option value="uk">Українська — Украинский</option></select>
@@ -146,6 +147,8 @@ body.in-modal .settings-mark{width:42px;height:42px}
       soundSelect.value=savedSound==='off'?'tone1':savedSound;
       muteToggle.checked=savedSound==='off';
       document.getElementById('interfaceLanguage').value=localStorage.getItem('interfaceLanguage')||'ru';
+      const chatAnimationsToggle=document.getElementById('chatAnimationsToggle');chatAnimationsToggle.checked=localStorage.getItem('mengboostChatAnimations')!=='off';
+      function saveChatAnimations(){const enabled=chatAnimationsToggle.checked;localStorage.setItem('mengboostChatAnimations',enabled?'on':'off');try{window.parent.document.documentElement.dataset.chatAnimations=enabled?'on':'off';}catch(_){} }
       function savePreference(data){fetch('/api/preferences',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).catch(()=>{});}
       function saveNotificationSound(){const sound=muteToggle.checked?'off':soundSelect.value;localStorage.setItem('notificationSound',sound);savePreference({sound});}
       function saveLanguage(){const language=document.getElementById('interfaceLanguage').value;localStorage.setItem('interfaceLanguage',language);window.applyPixoraLanguage?.(language);try{window.parent.applyPixoraLanguage?.(language);}catch(_){}savePreference({language});}

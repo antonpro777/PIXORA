@@ -895,6 +895,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icon.png">
+<script>(function(){const v=localStorage.getItem('mengboostChatAnimations');document.documentElement.dataset.chatAnimations=v==='off'?'off':'on';})();</script>
 </head>
 <body data-theme="dark">
 <script>(function(){try{var value=localStorage.getItem('theme');document.body.setAttribute('data-theme',value==='light'?'light':'dark');}catch(_){document.body.setAttribute('data-theme','dark');}})();</script>
@@ -1038,13 +1039,14 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
                         </div>
                     {% endfor %}
                 </div>
-                <div class="message-selection-bar" id="messageSelectionBar" aria-live="polite"><span id="selectedMessageCount">0 выбрано</span><button type="button" class="selection-cancel" onclick="clearMessageSelection()">Отмена</button></div>
+                <div class="message-selection-bar" id="messageSelectionBar" aria-live="polite"><span id="selectedMessageCount">0 выбрано</span><button type="button" onclick="forwardSelectedMessages()">Переслать</button><button type="button" onclick="openDeleteSelected()">Удалить</button><button type="button" class="selection-cancel" onclick="clearMessageSelection()">Отмена</button></div>
 
                 {% if is_blocked %}
                     <div style="padding: 15px; background: var(--header-bg); text-align: center; color: #ff4d4d; border-top: 1px solid var(--sidebar-border); font-size: 14px;">
                         Вы заблокировали этого пользователя.
                     </div>
                 {% else %}
+                    <div class="reply-composer" id="replyComposer"><div><strong>Ответ на сообщение</strong><span id="replyComposerText"></span></div><button type="button" onclick="clearReplyTarget()" aria-label="Отменить ответ">×</button></div>
                     <form class="chat-input-box" id="messageForm" onsubmit="sendMessage(event)">
                         <input type="hidden" id="recipientId" value="{{ active_recipient.id }}">
                         <div class="composer-tools"><button type="button" onclick="toggleComposerMenu(event)" aria-label="Вложения">⋯</button><div class="composer-tools-menu" id="composerToolsMenu"><button type="button" onclick="toggleEmojiPicker();toggleComposerMenu()">😀 Смайлики</button><button type="button" onclick="document.getElementById('fileInput').click();toggleComposerMenu()">📎 Прикрепить фото или файл</button></div></div>
@@ -1059,9 +1061,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
                     </form>
                 {% endif %}
             {% else %}
-                <div class="no-chat-selected">
-                    Выберите чат слева или откройте список пользователей через поиск
-                </div>
+                <div class="no-chat-selected" aria-hidden="true"></div>
             {% endif %}
         </div>
     </div>
@@ -1413,7 +1413,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
         }
 
         const activeChatId = {{ active_recipient.id if active_recipient else 'null' }};
-        function formatPresence(data){if(data?.is_online)return 'В сети';if(data?.last_active){const date=new Date(data.last_active);return 'Был(а) в сети '+date.toLocaleString('ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}return 'Не в сети';}
+        function formatPresence(data){if(data?.is_online)return 'В сети';if(!data?.last_active)return '';const date=new Date(data.last_active),seconds=Math.max(0,(Date.now()-date.getTime())/1000),days=Math.floor(seconds/86400),time=date.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});if(seconds<60)return 'Был(а) только что';if(seconds<86400)return 'Был(а) '+Math.max(1,Math.floor(seconds/3600))+' ч назад';if(days===1)return 'В сети был(а) вчера, '+time;if(days<7)return 'В сети был(а) '+days+' дня назад';if(days<14)return 'В сети был(а) неделю назад';if(days<21)return 'В сети был(а) две недели назад';if(days<28)return 'В сети был(а) три недели назад';return 'В сети был(а) '+date.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});}
         async function refreshActivePresence(){if(!activeChatId)return;try{const response=await fetch('/api/presence/'+activeChatId,{cache:'no-store'});if(!response.ok)return;const data=await response.json();const node=document.getElementById('activeChatPresence');if(node){node.textContent=formatPresence(data);node.classList.toggle('online',!!data.is_online);}}catch(_){}}
         refreshActivePresence();setInterval(refreshActivePresence,1800);
         let knownUnreadByUser = {};
@@ -1458,7 +1458,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
                     const preview=document.createElement('span');preview.className='chat-preview';preview.textContent=chat.last_message||('@'+chat.username);
                     const presence=document.createElement('span');presence.className='chat-presence'+(chat.status==='В сети'?'':' offline');
                     if(chat.status==='В сети')presence.textContent='в сети';
-                    else if(chat.last_active){const date=new Date(chat.last_active);presence.textContent='был(а) в сети '+date.toLocaleString('ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});}
+                    else if(chat.last_active){presence.textContent=formatPresence({last_active:chat.last_active});}
                     else presence.textContent='не в сети';
                     bottom.append(preview,presence);copy.append(top,bottom);link.append(avatarWrap,copy);fragment.appendChild(link);
                 });
@@ -1501,16 +1501,25 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
         const selectedMessageIds=new Set();let selectionMode=false,activeMessageMenu=null,longPressTimer=null,longPressStart=null;
         function closeMessageMenu(){activeMessageMenu?.remove();activeMessageMenu=null;}
         function addMenuAction(menu,label,action,danger=false){const button=document.createElement('button');button.type='button';button.textContent=label;if(danger)button.classList.add('danger');button.addEventListener('click',()=>{closeMessageMenu();action();});menu.appendChild(button);}
+        function replyToMessage(id){const node=document.getElementById('msg-'+id);if(!node)return;const quote=(node.innerText||'Сообщение').trim().slice(0,160);window.replyPrefix='↪ '+quote+'\n';document.getElementById('replyComposerText').textContent=quote;document.getElementById('replyComposer').classList.add('active');document.getElementById('messageInput')?.focus();}
+        function clearReplyTarget(){window.replyPrefix='';document.getElementById('replyComposer')?.classList.remove('active');}
+        function openDeleteChoices(ids){
+            const ownOnly=ids.every(id=>document.getElementById('msg-'+id)?.classList.contains('outgoing'));
+            const username=(document.getElementById('activeChatName')?.textContent||'пользователя').trim();
+            const menu=document.createElement('div');menu.className='message-context-menu delete-choice-menu';
+            addMenuAction(menu,'Удалить только у себя',()=>deleteMessages(ids,'for_me'),true);
+            if(ownOnly)addMenuAction(menu,'Удалить у себя и у '+username,()=>deleteMessages(ids,'everyone'),true);
+            document.body.appendChild(menu);activeMessageMenu=menu;const rect=document.getElementById('messageSelectionBar')?.getBoundingClientRect();menu.style.left=Math.max(12,Math.min(innerWidth-menu.offsetWidth-12,rect?.left||12))+'px';menu.style.top=Math.max(12,(rect?.top||innerHeight-90)-menu.offsetHeight-8)+'px';
+        }
+        function openDeleteSelected(){const ids=[...selectedMessageIds].map(Number);if(ids.length)openDeleteChoices(ids);}
         function openMessageMenuAt(x,y,msgId,isOwn){
-            closeMessageMenu();
-            const menu=document.createElement('div');menu.className='message-context-menu';
+            closeMessageMenu();const menu=document.createElement('div');menu.className='message-context-menu';
+            addMenuAction(menu,'Ответить',()=>replyToMessage(msgId));
+            addMenuAction(menu,'Переслать',()=>{selectedMessageIds.clear();selectedMessageIds.add(String(msgId));selectionMode=true;refreshSelectionUI();forwardSelectedMessages();});
             addMenuAction(menu,selectionMode?'Добавить к выбору':'Выбрать',()=>{selectionMode=true;selectedMessageIds.add(String(msgId));refreshSelectionUI();});
-            addMenuAction(menu,'Удалить у меня',()=>deleteMessage(msgId,'for_me'),true);
-            if(isOwn)addMenuAction(menu,'Удалить у всех',()=>deleteMessage(msgId,'everyone'),true);
-            document.body.appendChild(menu);activeMessageMenu=menu;
-            const width=menu.offsetWidth||204,height=menu.offsetHeight||160;
-            menu.style.left=Math.max(10,Math.min(window.innerWidth-width-10,x))+'px';
-            menu.style.top=Math.max(10,Math.min(window.innerHeight-height-10,y))+'px';
+            addMenuAction(menu,'Удалить',()=>openDeleteChoices([Number(msgId)]),true);
+            document.body.appendChild(menu);activeMessageMenu=menu;const width=menu.offsetWidth||220,height=menu.offsetHeight||190;
+            menu.style.left=Math.max(10,Math.min(window.innerWidth-width-10,x))+'px';menu.style.top=Math.max(10,Math.min(window.innerHeight-height-10,y))+'px';
         }
         function openMessageMenu(event,msgId,isOwn){
             event?.preventDefault();event?.stopPropagation();
@@ -1529,13 +1538,8 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
             }
         }
         function clearMessageSelection(){selectionMode=false;selectedMessageIds.clear();refreshSelectionUI();}
-        function deleteMessage(msgId,mode='for_me'){
-            const question=mode==='everyone'?'Удалить сообщение у тебя и у собеседника?':'Удалить сообщение только у себя?';
-            if(!confirm(question))return;
-            fetch('/delete_message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg_id:msgId,mode})})
-              .then(async res=>{const data=await res.json().catch(()=>({}));if(!res.ok||!data.success)throw new Error(data.error||'Не удалось удалить сообщение');const node=document.getElementById('msg-'+msgId);if(mode==='for_me')node?.remove();else if(node){node.querySelectorAll('button,a,img,video,audio,canvas,.message-delivery').forEach(n=>n.remove());const label=document.createElement('span');label.className='deleted-message-note';label.textContent='Сообщение удалено';node.appendChild(label);}clearMessageSelection();})
-              .catch(error=>toastMessenger(error.message));
-        }
+        async function deleteMessages(ids,mode='for_me'){closeMessageMenu();try{for(const msgId of ids){const response=await fetch('/delete_message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg_id:msgId,mode})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.error||'Не удалось удалить сообщение');const node=document.getElementById('msg-'+msgId);if(mode==='for_me')node?.remove();else if(node){node.querySelectorAll('button,a,img,video,audio,canvas,.message-delivery').forEach(n=>n.remove());const label=document.createElement('span');label.className='deleted-message-note';label.textContent='Сообщение удалено';node.appendChild(label);}}clearMessageSelection();toastMessenger('Сообщение удалено');}catch(error){toastMessenger(error.message);}}
+        function deleteMessage(msgId,mode='for_me'){return deleteMessages([Number(msgId)],mode);}
         function bindMessageContextMenu(){
             const box=document.getElementById('messagesBox');if(!box||box.dataset.contextBound)return;box.dataset.contextBound='1';
             box.addEventListener('contextmenu',event=>{
@@ -1696,7 +1700,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
         function clearFilePreview(){const input=document.getElementById('fileInput');if(input)input.value='';if(pendingFileObjectUrl){URL.revokeObjectURL(pendingFileObjectUrl);pendingFileObjectUrl=null;}document.getElementById('filePreview')?.classList.remove('open');document.getElementById('filePreviewMedia')?.replaceChildren();document.getElementById('messageInput').placeholder='Написать сообщение...';updateComposerState();}
         function handleFileSelect(input){const file=input.files&&input.files[0];if(!file)return;const panel=document.getElementById('filePreview'),media=document.getElementById('filePreviewMedia');media.replaceChildren();if(pendingFileObjectUrl)URL.revokeObjectURL(pendingFileObjectUrl);pendingFileObjectUrl=URL.createObjectURL(file);if(file.type.startsWith('image/')){const img=document.createElement('img');img.src=pendingFileObjectUrl;img.alt='Предпросмотр изображения';media.appendChild(img);}else if(file.type.startsWith('video/')){const video=document.createElement('video');video.src=pendingFileObjectUrl;video.muted=true;video.playsInline=true;video.controls=true;media.appendChild(video);}else{const icon=document.createElement('span');icon.className='file-preview-icon';icon.textContent=file.type.startsWith('audio/')?'♫':'FILE';media.appendChild(icon);}document.getElementById('filePreviewName').textContent=file.name;document.getElementById('filePreviewMeta').textContent=(file.size/1024/1024).toFixed(2)+' МБ';panel.classList.add('open');updateComposerState();}
 
-        async function sendMessage(event){event.preventDefault();const recipientId=document.getElementById('recipientId')?.value,input=document.getElementById('messageInput'),fileInput=document.getElementById('fileInput'),content=input?.value.trim()||'',voiceBlob=window.pendingVoiceBlob,isVoice=!!voiceBlob,file=voiceBlob?new File([voiceBlob],'voice-message.webm',{type:voiceBlob.type||'audio/webm'}):(fileInput?.files?.[0]||null);if(!content&&!file)return;const box=document.getElementById('messagesBox'),optimistic=document.createElement('div');optimistic.className='message outgoing message-pending';if(isVoice){const card=document.createElement('div');card.className='audio-message-card voice-message-card';card.dataset.messageId='pending-'+Date.now();const play=document.createElement('button');play.type='button';play.textContent='▶';play.onclick=()=>toggleAudioCard(play);const wave=document.createElement('canvas');wave.width=180;wave.height=48;wave.dataset.waveform=JSON.stringify(window.pendingVoiceWaveform||[]);drawWaveSamples(wave,window.pendingVoiceWaveform||[],Date.now());const label=document.createElement('small');label.innerHTML='Голосовое сообщение · <span class="audio-duration">'+formatAudioTime(window.pendingVoiceDuration)+'</span>';const audio=document.createElement('audio');audio.preload='metadata';audio.src=voiceObjectUrl||'';card.append(play,wave,label,audio);optimistic.appendChild(card);}else{if(file&&file.type.startsWith('image/')){const img=document.createElement('img');img.src=pendingFileObjectUrl||URL.createObjectURL(file);img.alt='Фото';img.style.cssText='max-width:100%;max-height:280px;object-fit:contain;border-radius:12px;display:block';optimistic.appendChild(img);}else if(file&&file.type.startsWith('video/')){const video=document.createElement('video');video.src=pendingFileObjectUrl||URL.createObjectURL(file);video.controls=true;video.playsInline=true;video.style.cssText='max-width:100%;max-height:280px;border-radius:12px';optimistic.appendChild(video);}else if(file){const doc=document.createElement('div');doc.className='document-message-card';doc.textContent=file.name;optimistic.appendChild(doc);}if(content){const node=document.createElement('div');node.textContent=content;optimistic.appendChild(node);}}box.appendChild(optimistic);box.scrollTop=box.scrollHeight;const data=new FormData();data.append('recipient_id',recipientId);data.append('content',content);if(file)data.append('file',file);if(isVoice){data.append('message_kind','voice');data.append('voice_waveform',JSON.stringify(window.pendingVoiceWaveform||[]));data.append('voice_duration',String(window.pendingVoiceDuration||0));}const submit=document.querySelector('#messageForm .chat-send-btn');if(submit)submit.disabled=true;if(input)input.value='';updateComposerState();try{const response=await fetch('/send',{method:'POST',body:data}),result=await response.json().catch(()=>({}));if(!response.ok||!result.success)throw new Error(result.error||'Не удалось отправить сообщение');optimistic.id='msg-'+result.id;optimistic.classList.remove('message-pending');const trigger=document.createElement('button');trigger.type='button';trigger.className='message-menu-trigger';trigger.textContent='⋮';trigger.onclick=e=>openMessageMenu(e,result.id,true);optimistic.appendChild(trigger);if(isVoice){const card=optimistic.querySelector('.audio-message-card');if(card){card.dataset.messageId=result.id;const audio=card.querySelector('audio');if(audio&&result.file_url)audio.src=result.file_url;paintAudioMessageWaves(optimistic);}}else if(file){const media=optimistic.querySelector('img,video');if(media&&result.file_url)media.src=result.file_url;}const delivery=document.createElement('small');delivery.className='message-delivery';delivery.textContent='Отправлено';optimistic.appendChild(delivery);if(isVoice){window.pendingVoiceBlob=null;window.pendingVoiceWaveform=[];window.pendingVoiceDuration=0;if(voiceObjectUrl){URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=null;}document.getElementById('voicePreviewStatus')?.classList.remove('active');document.getElementById('messageForm')?.classList.remove('is-voice-preview');}if(fileInput?.files?.length)clearFilePreview();playAppNotificationSound('sent');}catch(error){optimistic.remove();if(isVoice){window.pendingVoiceBlob=voiceBlob;beginVoicePreview(voiceBlob,window.pendingVoiceWaveform,window.pendingVoiceDuration);}else if(input)input.value=content;toastMessenger(error.message||'Не удалось отправить сообщение');}finally{if(submit)submit.disabled=false;updateComposerState();}}
+        async function sendMessage(event){event.preventDefault();const recipientId=document.getElementById('recipientId')?.value,input=document.getElementById('messageInput'),fileInput=document.getElementById('fileInput'),content=input?.value.trim()||'',voiceBlob=window.pendingVoiceBlob,isVoice=!!voiceBlob,file=voiceBlob?new File([voiceBlob],'voice-message.webm',{type:voiceBlob.type||'audio/webm'}):(fileInput?.files?.[0]||null);if(!content&&!file)return;const box=document.getElementById('messagesBox'),optimistic=document.createElement('div');optimistic.className='message outgoing message-pending';if(isVoice){const card=document.createElement('div');card.className='audio-message-card voice-message-card';card.dataset.messageId='pending-'+Date.now();const play=document.createElement('button');play.type='button';play.textContent='▶';play.onclick=()=>toggleAudioCard(play);const wave=document.createElement('canvas');wave.width=180;wave.height=48;wave.dataset.waveform=JSON.stringify(window.pendingVoiceWaveform||[]);drawWaveSamples(wave,window.pendingVoiceWaveform||[],Date.now());const label=document.createElement('small');label.innerHTML='Голосовое сообщение · <span class="audio-duration">'+formatAudioTime(window.pendingVoiceDuration)+'</span>';const audio=document.createElement('audio');audio.preload='metadata';audio.src=voiceObjectUrl||'';card.append(play,wave,label,audio);optimistic.appendChild(card);}else{if(file&&file.type.startsWith('image/')){const img=document.createElement('img');img.src=pendingFileObjectUrl||URL.createObjectURL(file);img.alt='Фото';img.style.cssText='max-width:100%;max-height:280px;object-fit:contain;border-radius:12px;display:block';optimistic.appendChild(img);}else if(file&&file.type.startsWith('video/')){const video=document.createElement('video');video.src=pendingFileObjectUrl||URL.createObjectURL(file);video.controls=true;video.playsInline=true;video.style.cssText='max-width:100%;max-height:280px;border-radius:12px';optimistic.appendChild(video);}else if(file){const doc=document.createElement('div');doc.className='document-message-card';doc.textContent=file.name;optimistic.appendChild(doc);}if(content){const node=document.createElement('div');node.textContent=content;optimistic.appendChild(node);}}box.appendChild(optimistic);box.scrollTop=box.scrollHeight;const data=new FormData();data.append('recipient_id',recipientId);data.append('content',content);if(file)data.append('file',file);if(isVoice){data.append('message_kind','voice');data.append('voice_waveform',JSON.stringify(window.pendingVoiceWaveform||[]));data.append('voice_duration',String(window.pendingVoiceDuration||0));}const submit=document.querySelector('#messageForm .chat-send-btn');if(submit)submit.disabled=true;if(input)input.value='';updateComposerState();try{if(window.replyPrefix)data.set('content',window.replyPrefix+content);const response=await fetch('/send',{method:'POST',body:data}),result=await response.json().catch(()=>({}));if(!response.ok||!result.success)throw new Error(result.error||'Не удалось отправить сообщение');optimistic.id='msg-'+result.id;optimistic.classList.remove('message-pending');clearReplyTarget();if(isVoice){const card=optimistic.querySelector('.audio-message-card');if(card){card.dataset.messageId=result.id;const audio=card.querySelector('audio');if(audio&&result.file_url)audio.src=result.file_url;paintAudioMessageWaves(optimistic);}}else if(file){const media=optimistic.querySelector('img,video');if(media&&result.file_url)media.src=result.file_url;}const delivery=document.createElement('small');delivery.className='message-delivery';delivery.textContent='Отправлено';optimistic.appendChild(delivery);if(isVoice){window.pendingVoiceBlob=null;window.pendingVoiceWaveform=[];window.pendingVoiceDuration=0;if(voiceObjectUrl){URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=null;}document.getElementById('voicePreviewStatus')?.classList.remove('active');document.getElementById('messageForm')?.classList.remove('is-voice-preview');}if(fileInput?.files?.length)clearFilePreview();playAppNotificationSound('sent');}catch(error){optimistic.remove();if(isVoice){window.pendingVoiceBlob=voiceBlob;beginVoicePreview(voiceBlob,window.pendingVoiceWaveform,window.pendingVoiceDuration);}else if(input)input.value=content;toastMessenger(error.message||'Не удалось отправить сообщение');}finally{if(submit)submit.disabled=false;updateComposerState();}}
 
         function adminDeleteUser(userId) {
             if (!confirm("Вы уверены, что хотите удалить этого пользователя?")) return;
@@ -1820,6 +1824,20 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 .call-controls #callAcceptButton,.call-controls #callRejectButton{font-size:0}.call-controls #callAcceptButton{background:rgba(56,186,137,.24);border-color:rgba(87,218,169,.35)}.call-controls #callRejectButton{background:rgba(217,82,112,.22);border-color:rgba(242,112,139,.34)}
 @media(max-width:768px){.call-overlay{padding:0}.call-window{width:min(380px,100vw);height:min(490px,88dvh);max-height:88dvh;min-height:0;border-radius:25px;padding:20px 20px calc(18px + env(safe-area-inset-bottom));justify-content:space-between}.call-video-stage{flex:1;min-height:150px;max-height:44vh}.call-avatar-wrap{width:94px;height:94px}.call-avatar{width:74px;height:74px}.call-controls{gap:11px}}
 @media(prefers-reduced-motion:reduce){.liquid-control,.liquid-control:before{transition:none!important}}
+/* mengboost interaction refinements */
+.message-context-menu{z-index:60000!important;min-width:208px;max-width:min(270px,calc(100vw - 20px));padding:7px;border-radius:15px;background:var(--header-bg);border:1px solid var(--sidebar-border);box-shadow:0 18px 48px rgba(0,0,0,.32);backdrop-filter:blur(20px)}
+.message-context-menu button{display:block;width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--text-color);text-align:left;cursor:pointer}
+.message-context-menu button:hover{background:var(--hover-bg)}.message-context-menu button.danger{color:#ff718f}
+.message-selection-bar{z-index:20!important;align-items:center;gap:8px;padding:8px 12px!important;border-radius:14px!important;background:var(--header-bg)!important;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.message-selection-bar.active{display:flex!important}.message-selection-bar button{border:1px solid var(--sidebar-border);border-radius:10px;background:var(--chat-bg);color:var(--text-color);padding:8px 12px;cursor:pointer}.message-selection-bar .selection-cancel{margin-left:auto}
+.reply-composer{display:none;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;border-top:1px solid var(--sidebar-border);background:var(--header-bg)}.reply-composer.active{display:flex}
+.reply-composer>div{display:grid;min-width:0;gap:3px;border-left:3px solid var(--accent);padding-left:9px}.reply-composer strong{font-size:11px;color:var(--accent)}.reply-composer span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(65vw,520px)}
+.reply-composer button{border:0;background:transparent;color:var(--text-color);font-size:20px;cursor:pointer}
+.no-chat-selected{font-size:0!important}.no-chat-selected:before{display:none!important;content:none!important}
+.chat-header-actions,.chat-more-wrap{position:relative;z-index:30}.chat-more-menu,.chat-call-choice{z-index:50000!important}.chat-area{isolation:isolate}
+.message,.chat-header-actions button,.chat-input-box button{touch-action:manipulation}*{transition-delay:0ms!important}
+[data-chat-animations="off"] .message{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.message-context-menu,.message-selection-bar,.reply-composer{animation:none!important;transition:none!important}}
 </style>
 <div class="welcome-splash" id="welcomeSplash" role="status" aria-live="polite">
   <div class="welcome-content">
