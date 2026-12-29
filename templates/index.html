@@ -1009,6 +1009,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
                                 <span style="color: gray; font-style: italic;">Сообщение удалено</span>
                             {% else %}
                                 {% if msg.forwarded_from %}<div class="forwarded-label">Переслано от {{ msg.forwarded_from }}</div>{% endif %}
+                                {% if msg.file_type == 'call' %}<div class="call-event-card missed"><span class="call-event-icon">↙</span><div><strong>Пропущенный звонок</strong><small>{{ msg.content }}</small></div></div>{% endif %}
                                 {% if msg.file_url %}
                                     {% if msg.file_type == 'image' %}
                                         <img src="{{ msg.file_url }}" style="max-width: 100%; border-radius: 12px; margin-bottom: 5px; display: block;">
@@ -1499,6 +1500,17 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
         }
 
         const selectedMessageIds=new Set();let selectionMode=false,activeMessageMenu=null,longPressTimer=null,longPressStart=null;
+        function forwardSelectedMessages(){
+ const ids=[...selectedMessageIds].map(Number).filter(Number.isFinite);if(!ids.length)return;
+ document.getElementById('mengboostForwardPicker')?.remove();
+ const panel=document.createElement('section');panel.id='mengboostForwardPicker';panel.className='forward-picker';
+ panel.innerHTML='<header><strong>Переслать сообщение</strong><button type="button" aria-label="Закрыть">×</button></header><input type="search" placeholder="Найти пользователя..." autocomplete="off"><div class="forward-picker-results"><span>Начни вводить имя или @username</span></div>';
+ panel.querySelector('header button').onclick=()=>panel.remove();
+ document.body.appendChild(panel);
+ const input=panel.querySelector('input'),results=panel.querySelector('.forward-picker-results');let timer=0,request=0;
+ input.addEventListener('input',()=>{clearTimeout(timer);const q=input.value.trim(),n=++request;if(!q){results.innerHTML='<span>Начни вводить имя или @username</span>';return;}timer=setTimeout(async()=>{try{const r=await fetch('/api/search?q='+encodeURIComponent(q),{cache:'no-store'});const data=await r.json();if(n!==request)return;results.replaceChildren();(data.users||[]).filter(u=>Number(u.id)!==Number(activeChatId)).forEach(u=>{const b=document.createElement('button');b.type='button';b.className='forward-recipient';const name=document.createElement('strong');name.textContent=u.name||u.username;const handle=document.createElement('small');handle.textContent='@'+u.username;b.append(name,handle);b.onclick=async()=>{b.disabled=true;try{const sent=await fetch('/api/messages/forward',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipient_id:u.id,message_ids:ids})});const result=await sent.json();if(!sent.ok||!result.success)throw new Error(result.error||'Не удалось переслать');panel.remove();clearMessageSelection();toastMessenger('Сообщение переслано');refreshChatList();}catch(e){b.disabled=false;toastMessenger(e.message);}};results.appendChild(b);});if(!results.children.length)results.textContent='Пользователь не найден';}catch(e){results.textContent='Не удалось выполнить поиск';}},160);});
+ input.focus();
+}
         function closeMessageMenu(){activeMessageMenu?.remove();activeMessageMenu=null;}
         function addMenuAction(menu,label,action,danger=false){const button=document.createElement('button');button.type='button';button.textContent=label;if(danger)button.classList.add('danger');button.addEventListener('click',()=>{closeMessageMenu();action();});menu.appendChild(button);}
         function replyToMessage(id){const node=document.getElementById('msg-'+id);if(!node)return;const quote=(node.innerText||'Сообщение').trim().slice(0,160);window.replyPrefix='↪ '+quote+'\n';document.getElementById('replyComposerText').textContent=quote;document.getElementById('replyComposer').classList.add('active');document.getElementById('messageInput')?.focus();}
@@ -1630,7 +1642,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
                                     card.append(art,copy); msgDiv.appendChild(card);
                                 } else {
                                     if (msg.file_url) {
-                                        if (msg.file_type === 'image') {
+                                        if (msg.file_type === 'call') { const card=document.createElement('div');card.className='call-event-card missed';const icon=document.createElement('span');icon.className='call-event-icon';icon.textContent='↙';const copy=document.createElement('div');const title=document.createElement('strong');title.textContent='Пропущенный звонок';const detail=document.createElement('small');detail.textContent=msg.content||'Звонок не состоялся';copy.append(title,detail);card.append(icon,copy);msgDiv.appendChild(card); } else if (msg.file_type === 'image') {
                                             const img=document.createElement('img'); img.src=msg.file_url; img.style.maxWidth='100%'; img.style.borderRadius='12px'; img.style.display='block'; msgDiv.appendChild(img);
                                         } else if (msg.file_type === 'voice' || msg.file_type === 'audio') {
                                             const card=document.createElement('div');card.className='audio-message-card'+(msg.file_type==='voice'?' voice-message-card':'');card.dataset.messageId=msg.id;const play=document.createElement('button');play.type='button';play.textContent='▶';play.setAttribute('aria-label','Воспроизвести');play.onclick=()=>toggleAudioCard(play);const wave=document.createElement('canvas');wave.width=180;wave.height=48;wave.dataset.waveform=JSON.stringify(msg.voice_waveform||[]);const label=document.createElement('small');label.innerHTML=msg.file_type==='voice'?'Голосовое сообщение · <span class="audio-duration">00:00</span>':'Аудиофайл · <span class="audio-duration">00:00</span>';const duration=label.querySelector('.audio-duration');if(duration&&msg.voice_duration)duration.dataset.duration=msg.voice_duration;const audio=document.createElement('audio');audio.preload='metadata';audio.src=msg.file_url;card.append(play,wave,label,audio);msgDiv.appendChild(card);
@@ -1824,6 +1836,16 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 .call-controls #callAcceptButton,.call-controls #callRejectButton{font-size:0}.call-controls #callAcceptButton{background:rgba(56,186,137,.24);border-color:rgba(87,218,169,.35)}.call-controls #callRejectButton{background:rgba(217,82,112,.22);border-color:rgba(242,112,139,.34)}
 @media(max-width:768px){.call-overlay{padding:0}.call-window{width:min(380px,100vw);height:min(490px,88dvh);max-height:88dvh;min-height:0;border-radius:25px;padding:20px 20px calc(18px + env(safe-area-inset-bottom));justify-content:space-between}.call-video-stage{flex:1;min-height:150px;max-height:44vh}.call-avatar-wrap{width:94px;height:94px}.call-avatar{width:74px;height:74px}.call-controls{gap:11px}}
 @media(prefers-reduced-motion:reduce){.liquid-control,.liquid-control:before{transition:none!important}}
+/* compact recipient picker; no oversized forwarding modal */
+.forward-picker{position:fixed;right:24px;bottom:90px;z-index:65000;width:min(340px,calc(100vw - 28px));max-height:min(440px,70vh);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--sidebar-border);border-radius:18px;background:var(--header-bg);color:var(--text-color);box-shadow:0 22px 65px rgba(0,0,0,.38);backdrop-filter:blur(24px)}
+.forward-picker header{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--sidebar-border)}
+.forward-picker header button{border:0;background:transparent;color:var(--text-color);font-size:21px;cursor:pointer}
+.forward-picker input{margin:10px 12px;padding:10px 12px;border:1px solid var(--sidebar-border);border-radius:11px;background:var(--chat-bg);color:var(--text-color);outline:none}
+.forward-picker-results{overflow:auto;padding:5px 10px 12px;display:grid;gap:4px}
+.forward-picker-results>span{padding:10px;color:var(--text-muted);font-size:12px}
+.forward-picker .forward-recipient{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px;border:0;border-radius:10px;background:transparent;color:var(--text-color);text-align:left;cursor:pointer}
+.forward-picker .forward-recipient:hover{background:var(--hover-bg)}
+.forward-picker .forward-recipient small{font-size:11px;color:var(--text-muted)}
 /* mengboost interaction refinements */
 .message-context-menu{z-index:60000!important;min-width:208px;max-width:min(270px,calc(100vw - 20px));padding:7px;border-radius:15px;background:var(--header-bg);border:1px solid var(--sidebar-border);box-shadow:0 18px 48px rgba(0,0,0,.32);backdrop-filter:blur(20px)}
 .message-context-menu button{display:block;width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--text-color);text-align:left;cursor:pointer}
