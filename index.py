@@ -29,6 +29,27 @@ def get_db_connection():
         raise RuntimeError("DATABASE_URL is not configured in the deployment environment.")
     return psycopg2.connect(db_url, cursor_factory=RealDictCursor)
 
+@app.route('/manifest.webmanifest')
+def pwa_manifest():
+    response = jsonify({
+        "id": "/",
+        "name": "mengboost — Мессенджер",
+        "short_name": "mengboost",
+        "description": "Личные сообщения и звонки",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "display_override": ["standalone", "minimal-ui"],
+        "orientation": "portrait",
+        "background_color": "#03040b",
+        "theme_color": "#03040b",
+        "icons": [
+            {"src": "/static/icon.png", "sizes": "any", "type": "image/png", "purpose": "any maskable"}
+        ]
+    })
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return response
+
 @app.route('/')
 def index():
     current_user = session.get('user')
