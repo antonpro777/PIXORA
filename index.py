@@ -1739,8 +1739,8 @@ def api_call_signal(call_id):
                         call_label='Видеозвонок' if call_mode_row.get('mode')=='video' else 'Аудиозвонок'
                         cur.execute("""
                             INSERT INTO messages(sender_id,recipient_id,content,file_url,file_type)
-                            VALUES (%s,%s,%s,'','call'),(%s,%s,%s,'','call')
-                        """,(caller_id,recipient_id,'Отменённый вызов · '+call_label,recipient_id,caller_id,'Пропущенный вызов · '+call_label))
+                            VALUES (%s,%s,'call_cancelled · ' || %s,'','call')
+                        """,(caller_id,recipient_id,call_label))
                 else:
                     cur.execute("UPDATE app_private.call_sessions SET status=%s,updated_at=NOW() WHERE id=%s",
                                 ('rejected' if kind=='reject' else 'ended',call_id))

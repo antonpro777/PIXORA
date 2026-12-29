@@ -1247,8 +1247,8 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
         function positionHeaderPopup(event,id){event?.stopPropagation();const button=event?.currentTarget,menu=document.getElementById(id);if(!button||!menu)return;const opening=!menu.classList.contains('open');document.getElementById(id==='chatMoreMenu'?'chatCallChoice':'chatMoreMenu')?.classList.remove('open');menu.classList.toggle('open',opening);if(!opening)return;const rect=button.getBoundingClientRect();menu.style.position='fixed';menu.style.left='auto';menu.style.right=Math.max(12,window.innerWidth-rect.right)+'px';menu.style.top=Math.min(window.innerHeight-menu.offsetHeight-12,rect.bottom+8)+'px';menu.style.bottom='auto';}
         function toggleChatMore(event){positionHeaderPopup(event,'chatMoreMenu');}
         function toggleCallChoices(event){positionHeaderPopup(event,'chatCallChoice');}
-        function toggleComposerMenu(event){event?.stopPropagation();document.getElementById('composerToolsMenu')?.classList.toggle('open');}
-        document.addEventListener('click',event=>{if(!event.target.closest('.chat-more-wrap')){document.getElementById('chatMoreMenu')?.classList.remove('open');document.getElementById('chatCallChoice')?.classList.remove('open');}if(!event.target.closest('.composer-tools'))document.getElementById('composerToolsMenu')?.classList.remove('open');});
+        function toggleComposerMenu(event){event?.stopPropagation();const menu=document.getElementById('composerToolsMenu');if(!menu)return;if(menu.classList.contains('open')){menu.classList.remove('open');return;}document.body.appendChild(menu);const button=event?.currentTarget||document.querySelector('.composer-tools>button');const rect=button?.getBoundingClientRect();menu.style.position='fixed';menu.style.zIndex='100000';menu.style.right=Math.max(10,window.innerWidth-(rect?.right||innerWidth-12))+'px';menu.style.bottom=Math.max(10,window.innerHeight-(rect?.top||innerHeight-60)+8)+'px';menu.style.top='auto';menu.classList.add('open');}
+        document.addEventListener('click',event=>{if(!event.target.closest('.chat-more-wrap')){document.getElementById('chatMoreMenu')?.classList.remove('open');document.getElementById('chatCallChoice')?.classList.remove('open');}if(!event.target.closest('#composerToolsMenu')&&!event.target.closest('.composer-tools'))document.getElementById('composerToolsMenu')?.classList.remove('open');});
         function toastMessenger(message){
             let node=document.getElementById('mengboostToast');
             if(!node){node=document.createElement('div');node.id='mengboostToast';node.style.cssText='position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:10000;padding:11px 16px;border:1px solid var(--sidebar-border);border-radius:12px;background:var(--header-bg);color:var(--text-color);box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px;max-width:min(90vw,420px);text-align:center';document.body.appendChild(node);}
@@ -1553,12 +1553,12 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
         function deleteMessage(msgId,mode='for_me'){return deleteMessages([Number(msgId)],mode);}
         function bindMessageContextMenu(){
             const box=document.getElementById('messagesBox');if(!box||box.dataset.contextBound)return;box.dataset.contextBound='1';
-            box.addEventListener('contextmenu',event=>{
-                const message=event.target.closest('.message');if(!message)return;
-                event.preventDefault();
+            document.addEventListener('contextmenu',event=>{
+                const message=event.target.closest('#messagesBox .message');if(!message)return;
+                event.preventDefault();event.stopPropagation();
                 const id=Number((message.id||'').replace('msg-',''));if(!id)return;
                 openMessageMenuAt(event.clientX,event.clientY,id,message.classList.contains('outgoing'));
-            });
+            },true);
             box.addEventListener('pointerdown',event=>{
                 if(event.pointerType!=='touch')return;
                 const message=event.target.closest('.message');
@@ -1640,7 +1640,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
                                     copy.append(kicker,title,rarity);
                                     card.append(art,copy); msgDiv.appendChild(card);
                                 } else {
-                                    if (msg.file_type === 'call') { const card=document.createElement('div');card.className='call-event-card missed';const icon=document.createElement('span');icon.className='call-event-icon';icon.textContent='↙';const copy=document.createElement('div');const title=document.createElement('strong');title.textContent=(msg.content||'').startsWith('Отменённый')?'Отменённый вызов':'Пропущенный вызов';const detail=document.createElement('small');detail.textContent=msg.content||'Звонок не состоялся';copy.append(title,detail);card.append(icon,copy);msgDiv.appendChild(card); } else if (msg.file_url) {
+                                    if (msg.file_type === 'call') { const card=document.createElement('div');card.className='call-event-card missed';const icon=document.createElement('span');icon.className='call-event-icon';icon.textContent='↙';const copy=document.createElement('div');const title=document.createElement('strong');title.textContent=msgDiv.classList.contains('outgoing')?'Отменённый вызов':'Пропущенный вызов';const detail=document.createElement('small');detail.textContent=(msg.content||'').replace(/^call_cancelled\s*/,'')||'Звонок не состоялся';copy.append(title,detail);card.append(icon,copy);msgDiv.appendChild(card); } else if (msg.file_url) {
                                         if (msg.file_type === 'image') {
                                             const img=document.createElement('img'); img.src=msg.file_url; img.style.maxWidth='100%'; img.style.borderRadius='12px'; img.style.display='block'; msgDiv.appendChild(img);
                                         } else if (msg.file_type === 'voice' || msg.file_type === 'audio') {
