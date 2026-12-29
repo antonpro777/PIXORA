@@ -1047,7 +1047,6 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
                         Вы заблокировали этого пользователя.
                     </div>
                 {% else %}
-                    <div class="reply-composer" id="replyComposer"><div><strong>Ответ на сообщение</strong><span id="replyComposerText"></span></div><button type="button" onclick="clearReplyTarget()" aria-label="Отменить ответ">×</button></div>
                     <form class="chat-input-box" id="messageForm" onsubmit="sendMessage(event)">
                         <input type="hidden" id="recipientId" value="{{ active_recipient.id }}">
                         <div class="composer-tools"><button type="button" onclick="toggleComposerMenu(event)" aria-label="Вложения">⋯</button><div class="composer-tools-menu" id="composerToolsMenu"><button type="button" onclick="toggleEmojiPicker();toggleComposerMenu()">😀 Смайлики</button><button type="button" onclick="document.getElementById('fileInput').click();toggleComposerMenu()">📎 Прикрепить фото или файл</button></div></div>
@@ -1514,8 +1513,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 }
         function closeMessageMenu(){activeMessageMenu?.remove();activeMessageMenu=null;}
         function addMenuAction(menu,label,action,danger=false){const button=document.createElement('button');button.type='button';button.textContent=label;if(danger)button.classList.add('danger');button.addEventListener('click',()=>{closeMessageMenu();action();});menu.appendChild(button);}
-        function replyToMessage(id){const node=document.getElementById('msg-'+id);if(!node)return;const quote=(node.innerText||'Сообщение').trim().slice(0,160);window.replyPrefix='↪ '+quote+'\n';document.getElementById('replyComposerText').textContent=quote;document.getElementById('replyComposer').classList.add('active');document.getElementById('messageInput')?.focus();clearMessageSelection();}
-        function clearReplyTarget(){window.replyPrefix='';document.getElementById('replyComposer')?.classList.remove('active');}
+        function markMessage(id){const node=document.getElementById('msg-'+id);if(!node)return;node.classList.toggle('is-marked');node.dataset.marked=node.classList.contains('is-marked')?'1':'0';}
         function openDeleteChoices(ids){
             const ownOnly=ids.every(id=>document.getElementById('msg-'+id)?.classList.contains('outgoing'));
             const username='@'+(document.getElementById('activeChatName')?.dataset.username||'пользователя');
@@ -1527,7 +1525,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
         function openDeleteSelected(){const ids=[...selectedMessageIds].map(Number);if(ids.length)openDeleteChoices(ids);}
         function openMessageMenuAt(x,y,msgId,isOwn){
             closeMessageMenu();const menu=document.createElement('div');menu.className='message-context-menu';
-            addMenuAction(menu,'Ответить',()=>replyToMessage(msgId));
+            addMenuAction(menu,'Отметить',()=>markMessage(msgId));
             addMenuAction(menu,'Переслать',()=>{selectedMessageIds.clear();selectedMessageIds.add(String(msgId));selectionMode=false;refreshSelectionUI();forwardSelectedMessages();});
             addMenuAction(menu,selectionMode?'Добавить к выбору':'Выбрать',()=>{selectionMode=true;selectedMessageIds.add(String(msgId));refreshSelectionUI();});
             addMenuAction(menu,'Удалить',()=>openDeleteChoices([Number(msgId)]),true);
@@ -1853,9 +1851,6 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 .message-context-menu button:hover{background:var(--hover-bg)}.message-context-menu button.danger{color:#ff718f}
 .message-selection-bar{z-index:20!important;align-items:center;gap:8px;padding:8px 12px!important;border-radius:14px!important;background:var(--header-bg)!important;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .message-selection-bar.active{display:flex!important}.message-selection-bar button{border:1px solid var(--sidebar-border);border-radius:10px;background:var(--chat-bg);color:var(--text-color);padding:8px 12px;cursor:pointer}.message-selection-bar .selection-cancel{margin-left:auto}
-.reply-composer{display:none;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;border-top:1px solid var(--sidebar-border);background:var(--header-bg)}.reply-composer.active{display:flex}
-.reply-composer>div{display:grid;min-width:0;gap:3px;border-left:3px solid var(--accent);padding-left:9px}.reply-composer strong{font-size:11px;color:var(--accent)}.reply-composer span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(65vw,520px)}
-.reply-composer button{border:0;background:transparent;color:var(--text-color);font-size:20px;cursor:pointer}
 .no-chat-selected{font-size:0!important}.no-chat-selected:before{display:none!important;content:none!important}
 .chat-header-actions,.chat-more-wrap{position:relative;z-index:30}.chat-more-menu,.chat-call-choice{z-index:50000!important}.chat-area{isolation:isolate}
 .message,.chat-header-actions button,.chat-input-box button{touch-action:manipulation}*{transition-delay:0ms!important}
