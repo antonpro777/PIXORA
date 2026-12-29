@@ -199,6 +199,10 @@ def api_chat_list():
              WHERE (last.sender_id = u.id AND last.recipient_id = %s)
                 OR (last.sender_id = %s AND last.recipient_id = u.id)
              ORDER BY last.id DESC LIMIT 1) AS last_message,
+            (SELECT last.file_type FROM messages last
+             WHERE (last.sender_id = u.id AND last.recipient_id = %s)
+                OR (last.sender_id = %s AND last.recipient_id = u.id)
+             ORDER BY last.id DESC LIMIT 1) AS last_file_type,
             (SELECT last.id FROM messages last
              WHERE (last.sender_id = u.id AND last.recipient_id = %s)
                 OR (last.sender_id = %s AND last.recipient_id = u.id)
@@ -211,7 +215,8 @@ def api_chat_list():
         ORDER BY last_message_id DESC NULLS LAST
     """, (current_user['id'], current_user['id'], current_user['id'],
           current_user['id'], current_user['id'], current_user['id'],
-          current_user['id'], current_user['id'], current_user['id'], current_user['id']))
+          current_user['id'], current_user['id'], current_user['id'], current_user['id'],
+          current_user['id'], current_user['id']))
     rows = cur.fetchall()
     cur.close()
     conn.close()
@@ -228,6 +233,7 @@ def api_chat_list():
             'last_active': last_active.isoformat() if last_active else None,
             'unread_count': int(row.get('unread_count') or 0),
             'last_message': row.get('last_message') or '',
+            'last_file_type': row.get('last_file_type') or 'text',
             'last_message_id': row.get('last_message_id')
         })
     return jsonify({'chats': chats})
