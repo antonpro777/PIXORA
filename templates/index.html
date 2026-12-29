@@ -1120,6 +1120,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
         let appAudioContext=null;
         window.addEventListener('pointerdown',()=>{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx&&!appAudioContext)appAudioContext=new AudioCtx();if(appAudioContext?.state==='suspended')appAudioContext.resume();},{once:true});
         function playAppNotificationSound(kind) {
+            if(kind==='sent'){const custom=new Audio('/static/sent-message.mp3');custom.volume=.72;custom.play().catch(()=>{});return;}
             const selected = localStorage.getItem('notificationSound') || 'tone1';
             if (selected === 'off') return;
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
