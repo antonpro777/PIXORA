@@ -877,6 +877,17 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
  .call-controls button.call-end{width:50px!important;height:50px!important}
 }
 
+/* Keep chat header, message scroller and composer from overlapping. */
+.chat-area{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;position:relative!important}
+.chat-header{position:relative!important;z-index:4!important;flex:0 0 auto!important;min-height:64px!important}
+.messages-box{position:relative!important;z-index:1!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
+.chat-input-box{position:relative!important;z-index:5!important;flex:0 0 auto!important}
+#callSpeakerButton.is-speaker-on{background:rgba(104,112,205,.48)!important;border-color:rgba(177,185,255,.45)!important;box-shadow:0 0 0 3px rgba(111,121,228,.12)!important}
+#callVideoButton.is-muted{background:rgba(174,48,78,.26)!important;border-color:rgba(255,113,145,.30)!important;color:#ff9aae!important}
+.call-header-button{display:grid!important;place-items:center!important;width:42px;height:42px;padding:0!important}
+.call-header-button svg{width:22px;height:22px}
+@media(max-width:768px){.chat-header{min-height:58px!important;padding:8px 11px!important}.messages-box{padding-top:14px!important;padding-bottom:14px!important}.chat-input-box{padding-top:8px!important}}
+
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -973,7 +984,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 
                     <div class="chat-header-actions">
                         <div class="chat-more-wrap"><button type="button" class="header-tool" onclick="toggleChatMore(event)" aria-label="Дополнительно">⋯</button><div class="chat-more-menu" id="chatMoreMenu"><button type="button" onclick="toggleWallpaperPanel();toggleChatMore()">Обои чата</button><button type="button" onclick="toggleTheme();toggleChatMore()">Тема оформления</button></div></div>
-                        <div class="chat-more-wrap"><button type="button" class="header-tool call-header-button" onclick="toggleCallChoices(event)" aria-label="Позвонить" title="Позвонить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.14 4.18 2 2 0 0 1 4.13 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.65 2.63a2 2 0 0 1-.45 2.11L8.06 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.31 1.73.53 2.63.65a2 2 0 0 1 1.93 2.26Z"/></svg></button><div class="chat-call-choice" id="chatCallChoice"><button type="button" onclick="startMessengerCall('audio')">Аудиозвонок</button><button type="button" onclick="startMessengerCall('video')">Видеозвонок</button></div></div>
+                        <div class="chat-more-wrap"><button type="button" class="header-tool call-header-button" onclick="toggleCallChoices(event)" aria-label="Позвонить" title="Позвонить"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.61 21 3 13.39 3 4c0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2Z"/></svg></button><div class="chat-call-choice" id="chatCallChoice"><button type="button" onclick="startMessengerCall('audio')">Аудиозвонок</button><button type="button" onclick="startMessengerCall('video')">Видеозвонок</button></div></div>
                         {% if current_user.is_admin %}
                             <button onclick="adminDeleteUser({{ active_recipient.id }})" class="header-tool">Удалить аккаунт</button>
                         {% endif %}
@@ -1125,6 +1136,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
             };
             const profile = profiles[selected] || profiles.tone1;
             const notes = kind === 'sent' ? [[659,0,.065],[1046,.09,.075],[1397,.2,.11],[1175,.34,.075]] :
+                kind === 'hangup' ? [[740,0,.11],[554,.13,.16]] :
                 kind === 'call' ? [[659,0,.20],[880,.28,.20],[659,.78,.20],[880,1.06,.24]] :
                 profile.notes;
             notes.forEach(([frequency, offset, duration]) => {
@@ -1132,12 +1144,12 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 const filter = ctx.createBiquadFilter();
-                osc.type = kind === 'sent' ? 'sine' : profile.wave;
+                osc.type = (kind === 'sent' || kind === 'hangup') ? 'sine' : profile.wave;
                 osc.frequency.setValueAtTime(frequency, start);
                 filter.type = 'lowpass';
                 filter.frequency.setValueAtTime(kind === 'call' ? 1900 : 2400, start);
                 gain.gain.setValueAtTime(.0001, start);
-                const peak=kind==='sent' ? 0.052 : (kind==='call' ? 0.045 : 0.032);
+                const peak=(kind==='sent'||kind==='hangup') ? 0.052 : (kind==='call' ? 0.045 : 0.032);
                 gain.gain.exponentialRampToValueAtTime(peak,start+.018);
                 gain.gain.setValueAtTime(peak,start+Math.max(.025,duration*.55));
                 gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
