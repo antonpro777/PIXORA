@@ -825,6 +825,58 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 .global-search-backdrop.closing .global-search-field{box-shadow:none}
 @media(max-width:768px){.global-search-backdrop{padding:calc(12px + env(safe-area-inset-top)) 12px 12px}.global-search-panel{width:100%}.global-search-field{height:54px;border-radius:17px}.global-search-panel .people-search-results{max-height:52vh}}
 
+
+/* Smaller, calmer call layout; remove oversized chrome and tighten every element. */
+.call-window{padding:calc(16px + env(safe-area-inset-top)) 22px calc(16px + env(safe-area-inset-bottom))!important}
+.call-topbar{grid-template-columns:42px 1fr 42px!important;gap:8px!important}
+.call-top-button{width:42px!important;height:42px!important}
+.call-top-button svg{width:20px!important;height:20px!important}
+.call-duration-pill{min-width:148px!important;height:42px!important;padding:0 13px!important;gap:9px!important;font-size:19px!important}
+.call-duration-pill svg{width:19px!important;height:19px!important}
+.call-identity{top:48%!important;gap:14px!important}
+.call-avatar-wrap{width:clamp(170px,27vw,290px)!important;height:clamp(170px,27vw,290px)!important;padding:2px!important;box-shadow:0 0 28px rgba(48,68,206,.16)!important}
+.call-avatar{font-size:54px!important}
+.call-identity strong{font-size:clamp(23px,3vw,36px)!important}
+.call-controls{width:min(520px,calc(100vw - 64px))!important;height:78px!important;flex:0 0 78px!important;gap:clamp(6px,1.5vw,14px)!important;padding:6px 10px!important;border-radius:48px!important;border:1px solid rgba(199,205,255,.10)!important;box-shadow:0 9px 24px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.04)!important;background:rgba(24,25,47,.66)!important}
+.call-controls button{width:48px!important;height:48px!important;max-width:48px!important;flex:0 1 48px!important;border:1px solid rgba(190,197,255,.08)!important;box-shadow:0 3px 10px rgba(0,0,0,.13)!important}
+.call-controls button svg{width:23px!important;height:23px!important;stroke-width:2!important}
+.call-controls button.call-end{width:62px!important;height:62px!important;max-width:62px!important;flex:0 1 62px!important;box-shadow:0 5px 15px rgba(237,11,73,.17)!important}
+.call-controls button.call-end svg{width:30px!important;height:30px!important}
+.call-controls button.is-muted{background:rgba(174,48,78,.26)!important;border-color:rgba(255,113,145,.30)!important;color:#ff9aae!important}
+.call-more-menu{bottom:calc(90px + env(safe-area-inset-bottom))!important}
+.call-incoming-controls{bottom:calc(100px + env(safe-area-inset-bottom))!important}
+.call-incoming-controls button{width:54px!important;height:54px!important}
+@media(max-width:768px){
+ .call-window{padding:calc(13px + env(safe-area-inset-top)) 15px calc(13px + env(safe-area-inset-bottom))!important}
+ .call-topbar{grid-template-columns:38px 1fr 38px!important;gap:6px!important}
+ .call-top-button{width:38px!important;height:38px!important}
+ .call-duration-pill{min-width:136px!important;height:38px!important;font-size:17px!important}
+ .call-identity{top:47%!important;gap:12px!important}
+ .call-avatar-wrap{width:min(43vw,230px)!important;height:min(43vw,230px)!important}
+ .call-identity strong{font-size:clamp(22px,6vw,30px)!important}
+ .call-controls{width:calc(100vw - 68px)!important;min-width:0!important;height:68px!important;flex-basis:68px!important;padding:5px 8px!important;gap:5px!important;border-radius:40px!important}
+ .call-controls button{width:42px!important;height:42px!important;max-width:42px!important;flex:1 1 42px!important}
+ .call-controls button svg{width:21px!important;height:21px!important}
+ .call-controls button.call-end{width:54px!important;height:54px!important;max-width:54px!important;flex:1.2 1 54px!important}
+ .call-controls button.call-end svg{width:26px!important;height:26px!important}
+ .call-more-menu{bottom:calc(80px + env(safe-area-inset-bottom))!important}
+ .call-incoming-controls{bottom:calc(88px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:390px){
+ .call-window{padding-left:11px!important;padding-right:11px!important}
+ .call-controls{width:calc(100vw - 48px)!important;gap:3px!important;padding:4px 6px!important}
+ .call-controls button{width:38px!important;height:38px!important;min-width:0!important}
+ .call-controls button.call-end{width:50px!important;height:50px!important}
+ .call-controls button svg{width:19px!important;height:19px!important}
+}
+@media(max-height:700px){
+ .call-identity{top:45%!important}
+ .call-avatar-wrap{width:min(31vh,210px)!important;height:min(31vh,210px)!important}
+ .call-controls{height:62px!important;flex-basis:62px!important}
+ .call-controls button{width:40px!important;height:40px!important}
+ .call-controls button.call-end{width:50px!important;height:50px!important}
+}
+
 </style>
 </head>
 <body data-theme="dark">
