@@ -714,7 +714,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 .composer-tools{flex:0 0 auto}
 .chat-send-btn,.voice-record-btn{width:44px!important;height:44px!important;min-width:44px!important;flex:0 0 44px!important}
 .chat-input-box>label[for=fileInput]{flex:0 0 38px}
-.message-selection-bar{min-width:0;flex-wrap:wrap}
+.message-selection-bar{display:none!important;min-width:0;flex-wrap:wrap}.message-selection-bar.active{display:flex!important}
 .message-selection-bar span{min-width:0}
 .message-selection-bar button{flex:0 0 auto}
 .forward-backdrop,.forward-window{display:none!important}
@@ -1009,7 +1009,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
                                 <span style="color: gray; font-style: italic;">Сообщение удалено</span>
                             {% else %}
                                 {% if msg.forwarded_from %}<div class="forwarded-label">Переслано от {{ msg.forwarded_from }}</div>{% endif %}
-                                {% if msg.file_type == 'call' %}<div class="call-event-card missed"><span class="call-event-icon">↙</span><div><strong>Пропущенный звонок</strong><small>{{ msg.content }}</small></div></div>{% endif %}
+                                {% if msg.file_type == 'call' %}<div class="call-event-card missed"><span class="call-event-icon">↙</span><div><strong>{% if msg.content.startswith('Отменённый') %}Отменённый вызов{% else %}Пропущенный вызов{% endif %}</strong><small>{{ msg.content }}</small></div></div>{% endif %}
                                 {% if msg.file_url %}
                                     {% if msg.file_type == 'image' %}
                                         <img src="{{ msg.file_url }}" style="max-width: 100%; border-radius: 12px; margin-bottom: 5px; display: block;">
@@ -1514,7 +1514,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 }
         function closeMessageMenu(){activeMessageMenu?.remove();activeMessageMenu=null;}
         function addMenuAction(menu,label,action,danger=false){const button=document.createElement('button');button.type='button';button.textContent=label;if(danger)button.classList.add('danger');button.addEventListener('click',()=>{closeMessageMenu();action();});menu.appendChild(button);}
-        function replyToMessage(id){const node=document.getElementById('msg-'+id);if(!node)return;const quote=(node.innerText||'Сообщение').trim().slice(0,160);window.replyPrefix='↪ '+quote+'\n';document.getElementById('replyComposerText').textContent=quote;document.getElementById('replyComposer').classList.add('active');document.getElementById('messageInput')?.focus();}
+        function replyToMessage(id){const node=document.getElementById('msg-'+id);if(!node)return;const quote=(node.innerText||'Сообщение').trim().slice(0,160);window.replyPrefix='↪ '+quote+'\n';document.getElementById('replyComposerText').textContent=quote;document.getElementById('replyComposer').classList.add('active');document.getElementById('messageInput')?.focus();clearMessageSelection();}
         function clearReplyTarget(){window.replyPrefix='';document.getElementById('replyComposer')?.classList.remove('active');}
         function openDeleteChoices(ids){
             const ownOnly=ids.every(id=>document.getElementById('msg-'+id)?.classList.contains('outgoing'));
@@ -1528,7 +1528,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
         function openMessageMenuAt(x,y,msgId,isOwn){
             closeMessageMenu();const menu=document.createElement('div');menu.className='message-context-menu';
             addMenuAction(menu,'Ответить',()=>replyToMessage(msgId));
-            addMenuAction(menu,'Переслать',()=>{selectedMessageIds.clear();selectedMessageIds.add(String(msgId));selectionMode=true;refreshSelectionUI();forwardSelectedMessages();});
+            addMenuAction(menu,'Переслать',()=>{selectedMessageIds.clear();selectedMessageIds.add(String(msgId));selectionMode=false;refreshSelectionUI();forwardSelectedMessages();});
             addMenuAction(menu,selectionMode?'Добавить к выбору':'Выбрать',()=>{selectionMode=true;selectedMessageIds.add(String(msgId));refreshSelectionUI();});
             addMenuAction(menu,'Удалить',()=>openDeleteChoices([Number(msgId)]),true);
             document.body.appendChild(menu);activeMessageMenu=menu;const width=menu.offsetWidth||220,height=menu.offsetHeight||190;
@@ -1542,7 +1542,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
             openMessageMenuAt(x,y,msgId,isOwn);
         }
         function refreshSelectionUI(){
-            document.querySelectorAll('.message[id^="msg-"]').forEach(node=>node.classList.toggle('is-selected',selectedMessageIds.has(node.id.slice(4))));
+            document.querySelectorAll('.message[id^="msg-"]').forEach(node=>node.classList.toggle('is-selected',selectionMode&&selectedMessageIds.has(node.id.slice(4))));
             const bar=document.getElementById('messageSelectionBar');
             if(bar){
                 bar.classList.toggle('active',selectionMode&&selectedMessageIds.size>0);
@@ -1642,7 +1642,7 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
                                     copy.append(kicker,title,rarity);
                                     card.append(art,copy); msgDiv.appendChild(card);
                                 } else {
-                                    if (msg.file_type === 'call') { const card=document.createElement('div');card.className='call-event-card missed';const icon=document.createElement('span');icon.className='call-event-icon';icon.textContent='↙';const copy=document.createElement('div');const title=document.createElement('strong');title.textContent='Пропущенный звонок';const detail=document.createElement('small');detail.textContent=msg.content||'Звонок не состоялся';copy.append(title,detail);card.append(icon,copy);msgDiv.appendChild(card); } else if (msg.file_url) {
+                                    if (msg.file_type === 'call') { const card=document.createElement('div');card.className='call-event-card missed';const icon=document.createElement('span');icon.className='call-event-icon';icon.textContent='↙';const copy=document.createElement('div');const title=document.createElement('strong');title.textContent=(msg.content||'').startsWith('Отменённый')?'Отменённый вызов':'Пропущенный вызов';const detail=document.createElement('small');detail.textContent=msg.content||'Звонок не состоялся';copy.append(title,detail);card.append(icon,copy);msgDiv.appendChild(card); } else if (msg.file_url) {
                                         if (msg.file_type === 'image') {
                                             const img=document.createElement('img'); img.src=msg.file_url; img.style.maxWidth='100%'; img.style.borderRadius='12px'; img.style.display='block'; msgDiv.appendChild(img);
                                         } else if (msg.file_type === 'voice' || msg.file_type === 'audio') {
