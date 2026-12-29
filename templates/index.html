@@ -820,7 +820,9 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 .global-search-panel .people-search-results{position:relative;left:auto;right:auto;top:auto;display:none;margin-top:9px;max-height:min(55vh,420px);overflow:auto;padding:7px;border:1px solid var(--sidebar-border);border-radius:17px;background:color-mix(in srgb,var(--sidebar-bg) 96%,transparent);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);box-shadow:0 16px 34px rgba(0,0,0,.2)}
 .global-search-panel .people-search-results.open{display:block;animation:globalResultsIn .18s ease both}
 @keyframes globalResultsIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
-.global-search-backdrop.closing .global-search-panel{transform:translateY(-12px) scale(.99);opacity:0}
+.global-search-backdrop.closing{opacity:0!important;visibility:visible!important;pointer-events:none!important}
+.global-search-backdrop.closing .global-search-panel{transform:translateY(-16px) scale(.985);opacity:0}
+.global-search-backdrop.closing .global-search-field{box-shadow:none}
 @media(max-width:768px){.global-search-backdrop{padding:calc(12px + env(safe-area-inset-top)) 12px 12px}.global-search-panel{width:100%}.global-search-field{height:54px;border-radius:17px}.global-search-panel .people-search-results{max-height:52vh}}
 
 </style>
