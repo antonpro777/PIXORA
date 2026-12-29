@@ -804,6 +804,25 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
  .call-controls button.call-end{width:72px!important;height:72px!important}
 }
 
+
+/* Animated global search, opened from the magnifier in the navigation rail. */
+.rail-search-toggle{appearance:none!important;-webkit-appearance:none!important;background:transparent!important;color:var(--text-color)!important;border:0!important;cursor:pointer}
+.rail-search-toggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rail-search-toggle:hover{background:var(--accent-soft)!important;color:var(--accent)!important}
+.global-search-backdrop{position:fixed;inset:0;z-index:25000;display:flex;align-items:flex-start;justify-content:center;padding:calc(22px + env(safe-area-inset-top)) 18px 18px;background:transparent;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s ease}
+.global-search-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+.global-search-panel{width:min(620px,calc(100vw - 36px));position:relative;transform:translateY(-18px) scale(.985);opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease;filter:drop-shadow(0 18px 38px rgba(0,0,0,.22))}
+.global-search-backdrop.open .global-search-panel{transform:translateY(0) scale(1);opacity:1}
+.global-search-field{height:58px;display:flex;align-items:center;gap:13px;padding:0 18px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--sidebar-border));border-radius:19px;background:color-mix(in srgb,var(--sidebar-bg) 92%,transparent);backdrop-filter:blur(28px) saturate(150%);-webkit-backdrop-filter:blur(28px) saturate(150%);box-shadow:0 10px 32px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.07)}
+.global-search-field>svg{width:22px;height:22px;flex:0 0 22px;fill:none;stroke:var(--text-color);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+.global-search-field input{width:100%;min-width:0;height:100%;border:0!important;outline:0!important;background:transparent!important;color:var(--text-color)!important;font-size:16px!important;box-shadow:none!important}
+.global-search-field input::placeholder{color:var(--muted-color,var(--text-color));opacity:.58}
+.global-search-panel .people-search-results{position:relative;left:auto;right:auto;top:auto;display:none;margin-top:9px;max-height:min(55vh,420px);overflow:auto;padding:7px;border:1px solid var(--sidebar-border);border-radius:17px;background:color-mix(in srgb,var(--sidebar-bg) 96%,transparent);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);box-shadow:0 16px 34px rgba(0,0,0,.2)}
+.global-search-panel .people-search-results.open{display:block;animation:globalResultsIn .18s ease both}
+@keyframes globalResultsIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.global-search-backdrop.closing .global-search-panel{transform:translateY(-12px) scale(.99);opacity:0}
+@media(max-width:768px){.global-search-backdrop{padding:calc(12px + env(safe-area-inset-top)) 12px 12px}.global-search-panel{width:100%}.global-search-field{height:54px;border-radius:17px}.global-search-panel .people-search-results{max-height:52vh}}
+
 </style>
 </head>
 <body data-theme="dark">
@@ -812,18 +831,24 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
     <div class="messenger-container">
         <!-- Постоянная компактная навигация -->
         <nav class="app-rail" aria-label="Навигация">
-            <a class="rail-logo" href="{{ url_for('index') }}" title="mengboost" aria-label="mengboost">M</a>
+            <button class="rail-link rail-search-toggle" id="railSearchToggle" type="button" onclick="toggleGlobalSearch(event)" title="Поиск" aria-label="Открыть поиск" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.2 4.2"/></svg></button>
             <a class="rail-link" href="{{ url_for('view_profile', user_id=current_user.id) }}" data-modal-url="{{ url_for('view_profile', user_id=current_user.id) }}" title="Мой профиль" aria-label="Мой профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 3.5-6.3 8-6.3s7.2 2.1 8 6.3"/></svg></a>
             <a class="rail-link" href="{{ url_for('settings') }}" data-modal-url="{{ url_for('settings') }}" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.8 3.1-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3.6l-.2-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.8-3.1 1.1-.9a7.4 7.4 0 0 1 0-2l-1.1-.9 1.8-3.1 1.4.5a7.8 7.8 0 0 1 1.7-1l.2-1.5h3.6l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.8 3.1-1.1.9a7.4 7.4 0 0 1 0 2Z"/></svg></a>
             <span class="rail-spacer"></span>
             <a class="rail-link rail-logout" href="{{ url_for('logout') }}" title="Выйти" aria-label="Выйти"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></a>
         </nav>
+        <div class="global-search-backdrop" id="globalSearchBackdrop" aria-hidden="true" onclick="closeGlobalSearch(event)">
+          <section class="global-search-panel" id="globalSearchPanel" role="search" aria-label="Глобальный поиск">
+            <div class="global-search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 4.2 4.2"/></svg><input id="peopleSearch" type="search" placeholder="Поиск пользователей..." autocomplete="off" aria-label="Глобальный поиск пользователей" onfocus="searchPeople(this.value)" oninput="searchPeople(this.value)"></div>
+            <div class="people-search-results" id="peopleSearchResults"></div>
+          </section>
+        </div>
 
         <!-- Панель чатов -->
         <div class="sidebar">
             <div class="chat-panel-heading"><div><strong>Сообщения</strong></div></div>
 
-            <div class="sidebar-search"><div class="sidebar-search-wrap"><input id="peopleSearch" type="search" placeholder="Поиск пользователей..." autocomplete="off" aria-label="Глобальный поиск пользователей" onfocus="searchPeople(this.value)" oninput="searchPeople(this.value)"></div><div class="people-search-results" id="peopleSearchResults"></div></div>
+            
             <div class="list-heading"><span>ЧАТЫ</span></div>
             <div class="user-list" id="userList">
                 {% for user in users %}
@@ -1231,6 +1256,39 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
         function bindLiquidControls(root=document){const list=[];if(root.matches?.('button,.app-rail a'))list.push(root);root.querySelectorAll?.('button,.app-rail a').forEach(node=>list.push(node));list.forEach(node=>node.classList.add('liquid-control'));}
         function setupLiquidControls(){bindLiquidControls();const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)bindLiquidControls(node);})));observer.observe(document.body,{childList:true,subtree:true});document.addEventListener('pointermove',event=>{const node=event.target.closest?.('.liquid-control');if(!node)return;const rect=node.getBoundingClientRect();node.style.setProperty('--liquid-x',Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100))+'%');node.style.setProperty('--liquid-y',Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100))+'%');},{passive:true});}
         document.addEventListener('DOMContentLoaded',setupLiquidControls);
+
+        function toggleGlobalSearch(event){
+            event?.preventDefault?.();event?.stopPropagation?.();
+            const backdrop=document.getElementById('globalSearchBackdrop');
+            if(!backdrop)return;
+            if(backdrop.classList.contains('open')){closeGlobalSearch();return;}
+            backdrop.classList.remove('closing');
+            backdrop.classList.add('open');
+            backdrop.setAttribute('aria-hidden','false');
+            document.getElementById('railSearchToggle')?.setAttribute('aria-expanded','true');
+            setTimeout(()=>document.getElementById('peopleSearch')?.focus({preventScroll:true}),90);
+        }
+        function closeGlobalSearch(event){
+            if(event&&event.target!==event.currentTarget)return;
+            const backdrop=document.getElementById('globalSearchBackdrop');
+            if(!backdrop||!backdrop.classList.contains('open'))return;
+            backdrop.classList.add('closing');
+            backdrop.classList.remove('open');
+            backdrop.setAttribute('aria-hidden','true');
+            document.getElementById('railSearchToggle')?.setAttribute('aria-expanded','false');
+            const input=document.getElementById('peopleSearch');
+            if(input){input.value='';input.blur();}
+            document.getElementById('peopleSearchResults')?.classList.remove('open');
+            clearTimeout(peopleSearchTimer);
+            setTimeout(()=>backdrop.classList.remove('closing'),260);
+        }
+        document.addEventListener('keydown',event=>{if(event.key==='Escape')closeGlobalSearch();});
+        document.addEventListener('pointerdown',event=>{
+            const backdrop=document.getElementById('globalSearchBackdrop');
+            const toggle=document.getElementById('railSearchToggle');
+            if(backdrop?.classList.contains('open')&&!backdrop.contains(event.target)&&!toggle?.contains(event.target))closeGlobalSearch();
+        },true);
+
         function filterChats() {
             const query = (document.getElementById('chatSearch')?.value || '').trim().toLowerCase();
             document.querySelectorAll('.user-item[data-search]').forEach(item => {
