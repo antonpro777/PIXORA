@@ -4,7 +4,6 @@
 body{animation:none!important}
 .chat-area{position:relative;min-width:0}
 .messages-box{scroll-behavior:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;padding:12px max(12px,calc((100% - 820px)/2))!important;gap:0!important;display:flex;flex-direction:column}
-.messages-box>:first-child{margin-top:auto}
 .px-empty:after{content:"Здесь пока нет сообщений";margin:auto;padding:8px 16px;border-radius:20px;background:var(--px-panel);color:var(--px-muted);font-size:13px}
 .px-day{align-self:center;margin:10px 0 6px;padding:4px 12px;border-radius:20px;background:rgba(40,50,70,.38);color:#fff;font-size:12px;font-weight:600;flex:none}
 .px-row{display:flex;align-items:flex-end;flex:none;margin:2px 0;border-radius:10px;transition:background .18s;-webkit-touch-callout:none}
@@ -41,9 +40,10 @@ body{animation:none!important}
 .px-voice-info{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums;opacity:.8}
 .px-speed{padding:0 7px;border-radius:9px;background:rgba(127,127,160,.22);font-size:11px;font-weight:700;line-height:17px}
 .has-voice .px-meta{margin-top:1px}
-.px-check{flex:0 0 22px;height:22px;margin:0 10px 6px -32px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.25);background:rgba(0,0,0,.12);opacity:0;transition:margin .2s,opacity .2s}
+.px-check{flex:0 0 22px;align-self:center;height:22px;margin:0 10px 0 -32px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.25);background:rgba(0,0,0,.12);opacity:0;transition:margin .2s,opacity .2s}
 .px-selecting .px-row{cursor:pointer;user-select:none}
 .px-selecting .px-check{margin-left:0;opacity:1}
+@media(min-width:769px){.px-selecting .px-check{margin:0 18px 0 16px}.px-selecting .px-row.out .px-bubble{margin-right:16px}.px-selecting .px-row{padding:2px 0}}
 .px-selecting .px-bubble>*{pointer-events:none}
 .px-row.px-selected{background:rgba(108,92,231,.24)}
 .px-selected .px-check{background:#41c463;border-color:#fff}
@@ -65,7 +65,7 @@ body{animation:none!important}
 @keyframes px-fade{from{opacity:0}}
 .px-sheet{width:min(340px,100%);max-height:75vh;overflow:auto;padding:10px;border-radius:18px;background:var(--px-panel);color:var(--px-text);animation:px-pop .2s ease}
 .px-sheet h3{margin:8px 12px 10px;font-size:17px}
-.px-dust{position:fixed;z-index:19000;pointer-events:none}
+.px-dust{position:fixed;inset:0;width:100vw;height:100vh;z-index:19000;pointer-events:none}
 .px-down{position:absolute;right:16px;z-index:15;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:var(--px-panel);color:var(--px-muted);box-shadow:0 3px 12px rgba(0,0,0,.25);opacity:0;pointer-events:none;transform:translateY(10px);transition:.2s;cursor:pointer}
 .px-down.show{opacity:1;pointer-events:auto;transform:none}
 .px-selecting .px-down{display:none}
@@ -100,3 +100,32 @@ button{-webkit-tap-highlight-color:transparent}
 }
 @keyframes px-slide{from{transform:translateX(28px);opacity:.4}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}@view-transition{navigation:none}}
+
+/* без размытия фона: главный источник подлагов на телефонах */
+.app-container *:not(.call-overlay),.app-window-backdrop,.modal{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.call-overlay,.call-overlay *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* обои: узор поверх мягкого градиента, статичные */
+:root{--wp-doodle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%238b93c9' stroke-opacity='.22' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 22h26a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H30l-8 7v-7h-4a6 6 0 0 1-6-6V28a6 6 0 0 1 6-6Z'/%3E%3Cpath d='M104 18l30 12-30 12 6-12Z'/%3E%3Cpath d='M82 70c6-10 20-2 10 8l-10 9-10-9c-10-10 4-18 10-8Z'/%3E%3Cpath d='M134 84l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z'/%3E%3Ccircle cx='36' cy='100' r='11'/%3E%3Cpath d='M31 103q5 4 10 0M32 97h.1M40 97h.1'/%3E%3Cpath d='M98 130v-18l18-4v18'/%3E%3Ccircle cx='93' cy='130' r='5'/%3E%3Ccircle cx='111' cy='126' r='5'/%3E%3Cpath d='M20 142q8-10 16 0t16 0'/%3E%3C/svg%3E");
+--wp-aurora:var(--wp-doodle) repeat 0 0/160px 160px,radial-gradient(ellipse at 10% 0%,rgba(122,94,255,.38),transparent 55%),radial-gradient(ellipse at 100% 100%,rgba(20,190,200,.28),transparent 55%);
+--wp-sunset:var(--wp-doodle) repeat 0 0/160px 160px,radial-gradient(ellipse at 0% 0%,rgba(255,94,140,.34),transparent 55%),radial-gradient(ellipse at 100% 100%,rgba(255,167,66,.30),transparent 55%);
+--wp-ocean:var(--wp-doodle) repeat 0 0/160px 160px,radial-gradient(ellipse at 100% 0%,rgba(0,152,255,.32),transparent 55%),radial-gradient(ellipse at 0% 100%,rgba(0,214,160,.28),transparent 55%);
+--wp-soft:var(--wp-doodle) repeat 0 0/160px 160px,radial-gradient(ellipse at 20% 20%,rgba(178,160,255,.22),transparent 60%),radial-gradient(ellipse at 80% 80%,rgba(255,176,206,.20),transparent 60%)}
+.messages-box{background:var(--wallpaper-bg,linear-gradient(transparent,transparent)),var(--chat-bg)!important}
+.messages-box:before{content:""!important;display:block!important;position:static!important;flex:none;margin-top:auto;background:none!important;animation:none!important}
+.px-row[hidden]{display:none}
+.wallpaper-choice[data-wallpaper]{background-image:var(--wp-doodle),linear-gradient(135deg,#2b2f6b,#6d5ce7)!important;background-size:90px,cover!important}
+.wallpaper-choice[data-wallpaper=sunset]{background-image:var(--wp-doodle),linear-gradient(135deg,#8a3a72,#f08a5d)!important}
+.wallpaper-choice[data-wallpaper=ocean]{background-image:var(--wp-doodle),linear-gradient(135deg,#0d5c8c,#18a999)!important}
+.wallpaper-choice[data-wallpaper=soft]{background-image:var(--wp-doodle),linear-gradient(135deg,#a9a4e8,#e7a9c8)!important}
+
+/* экран звонка: во время входящего только «Принять» и «Отклонить» */
+.call-overlay[data-state=incoming] .call-controls,.call-overlay[data-state=incoming] .call-more-menu,.call-overlay[data-state=incoming] .call-topbar{visibility:hidden}
+.call-overlay:not([data-state=incoming]) .call-incoming-controls{display:none!important}
+.call-overlay[data-state=incoming] .call-incoming-controls{display:flex!important;gap:clamp(56px,18vw,120px)!important;bottom:calc(56px + env(safe-area-inset-bottom))!important;z-index:5}
+.call-incoming-controls button{position:relative;width:72px!important;height:72px!important;cursor:pointer}
+.call-incoming-controls button svg{width:30px!important;height:30px!important}
+.call-incoming-controls button span{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:8px;font-size:13px;color:#dfe3ff}
+#callAcceptButton{background:#1fb877!important;animation:px-ring 1.2s ease-in-out infinite}
+#callRejectButton{background:#e6415f!important}
+@keyframes px-ring{50%{box-shadow:0 0 0 14px rgba(31,184,119,0)}0%,100%{box-shadow:0 0 0 0 rgba(31,184,119,.55)}}

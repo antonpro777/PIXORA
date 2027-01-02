@@ -147,11 +147,11 @@ function dayLabel(iso) {
 function fixDays() {
   box.querySelectorAll('.px-day').forEach(e => e.remove());
   let previous = '';
-  rows().concat([...box.querySelectorAll('.px-row.px-pending')]).forEach(row => {
+  [...box.querySelectorAll('.px-row:not(.px-leaving)')].forEach(row => {
     const key = dayKey(row.dataset.at);
     if (key !== previous) { row.before($('div', 'px-day', dayLabel(row.dataset.at))); previous = key; }
   });
-  box.classList.toggle('px-empty', !box.querySelector('.px-row'));
+  box.classList.toggle('px-empty', !box.querySelector('.px-row:not(.px-leaving)'));
 }
 function setStatus(row, read) {
   const tick = row.querySelector('.px-tick'); if (!tick) return;
@@ -201,38 +201,53 @@ function add(msg, animate) {
 }
 
 /* ---------- эффект распыления ---------- */
-function dissolve(row) {
-  if (!row || row.classList.contains('px-leaving')) return;
-  row.classList.add('px-leaving'); selected.delete(idOf(row)); updateBar();
-  row.querySelectorAll('audio,video').forEach(a => a.pause());
-  row.querySelectorAll('canvas.px-wave').forEach(c => { voices.delete(c.voice); sizeWatcher.unobserve(c); });
-  const bubble = row.querySelector('.px-bubble'), rect = bubble.getBoundingClientRect(), limit = box.getBoundingClientRect();
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!calm && rect.bottom > limit.top && rect.top < limit.bottom) particles(rect, getComputedStyle(bubble));
-  const height = row.offsetHeight;
-  row.style.height = height + 'px';
-  bubble.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(5px)' }], { duration: 320, fill: 'forwards' });
-  row.animate([{ height: height + 'px' }, { height: '0px', marginTop: '0px', marginBottom: '0px' }], { delay: 260, duration: 260, easing: 'ease-in-out', fill: 'forwards' });
-  setTimeout(() => { row.remove(); fixDays(); }, 540);
-}
-function particles(rect, style) {
-  const canvas = $('canvas', 'px-dust'), r = Math.min(devicePixelRatio || 1, 2), pad = 90;
-  const w = rect.width + pad * 2, h = rect.height + pad * 2;
-  Object.assign(canvas.style, { left: rect.left - pad + 'px', top: rect.top - pad + 'px', width: w + 'px', height: h + 'px' });
-  canvas.width = w * r; canvas.height = h * r; document.body.append(canvas);
-  const g = canvas.getContext('2d'); g.scale(r, r);
-  const count = Math.min(650, Math.round(rect.width * rect.height / 28));
-  const solid = style.backgroundColor, text = style.color;
-  const dots = Array.from({ length: count }, () => {
+// один общий холст и один цикл на все удаляемые сообщения
+let dust = null, dots = [], dustFrame = 0;
+function particles(bubble, rect, budget) {
+  const r = Math.min(devicePixelRatio || 1, 1.5);
+  if (!dust) { dust = $('canvas', 'px-dust'); dust.width = innerWidth * r; dust.height = innerHeight * r; document.body.append(dust); dust.getContext('2d').scale(r, r); }
+  const style = getComputedStyle(bubble), out = bubble.parentElement.classList.contains('out');
+  const solid = out ? style.getPropertyValue('--px-out-solid') : style.backgroundColor, light = style.color;
+  const count = Math.min(budget, Math.round(rect.width * rect.height / 40)), now = performance.now();
+  for (let i = 0; i < count; i++) {
     const x = Math.random() * rect.width;
-    return { x: pad + x, y: pad + Math.random() * rect.height, vx: 10 + Math.random() * 70, vy: -55 + Math.random() * 70, wait: x / rect.width * .18, size: 1 + Math.random() * 2.2, color: Math.random() < .2 ? text : solid };
+    dots.push({ x: rect.left + x, y: rect.top + Math.random() * rect.height, vx: 20 + Math.random() * 90, vy: -70 + Math.random() * 80, at: now + x / rect.width * 120, size: 1.5 + Math.random() * 2, color: i % 5 ? solid : light });
+  }
+  if (!dustFrame) dustFrame = requestAnimationFrame(drawDust);
+}
+function drawDust(now) {
+  const g = dust.getContext('2d'); g.clearRect(0, 0, innerWidth, innerHeight);
+  dots = dots.filter(d => now - d.at < 480);
+  for (const d of dots) { const a = Math.max(0, now - d.at) / 1000; g.globalAlpha = 1 - a / .48; g.fillStyle = d.color; g.fillRect(d.x + d.vx * a, d.y + d.vy * a + 40 * a * a, d.size, d.size); }
+  if (dots.length) dustFrame = requestAnimationFrame(drawDust); else { dust.remove(); dust = null; dustFrame = 0; }
+}
+// удаляет сразу; возвращает функцию отмены на случай ошибки сервера
+function dissolve(list) {
+  const gone = list.filter(row => row && !row.classList.contains('px-leaving'));
+  if (!gone.length) return () => {};
+  const limit = box.getBoundingClientRect(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const visible = gone.map(row => [row.firstChild.nextSibling, row.firstChild.nextSibling.getBoundingClientRect()]).filter(([, r]) => r.bottom > limit.top && r.top < limit.bottom);
+  const budget = Math.round(700 / Math.max(1, visible.length));
+  if (!calm) visible.forEach(([bubble, rect]) => particles(bubble, rect, budget));
+  let cancelled = false;
+  const fades = gone.map(row => {
+    row.classList.add('px-leaving'); selected.delete(idOf(row));
+    return row.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.92)' }], { duration: calm ? 1 : 150, easing: 'ease-out', fill: 'forwards' });
   });
-  const start = performance.now();
-  (function tick(now) {
-    const t = Math.max(0, now - start) / 1000; g.clearRect(0, 0, w, h);
-    for (const d of dots) { const a = Math.max(0, t - d.wait); g.globalAlpha = Math.max(0, 1 - a / .65); g.fillStyle = d.color; g.fillRect(d.x + d.vx * a, d.y + d.vy * a + 20 * a * a, d.size, d.size); }
-    if (t < .9) requestAnimationFrame(tick); else canvas.remove();
-  })(start);
+  updateBar();
+  const timer = setTimeout(() => {
+    if (cancelled) return;
+    // остальные плавно съезжаются одним transform, без пересчёта высоты в каждом кадре
+    const rest = [...box.children].filter(e => !e.classList.contains('px-leaving'));
+    const before = new Map(rest.map(e => [e, e.getBoundingClientRect().top]));
+    gone.forEach(row => { row.hidden = true; });
+    fixDays();
+    if (!calm) rest.forEach(e => { if (!e.isConnected) return; const shift = before.get(e) - e.getBoundingClientRect().top; if (Math.abs(shift) > 1) e.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.3,1)' }); });
+  }, calm ? 1 : 150);
+  const finish = setTimeout(() => {
+    gone.forEach(row => { row.querySelectorAll('audio,video').forEach(a => a.pause()); row.querySelectorAll('canvas.px-wave').forEach(c => { voices.delete(c.voice); sizeWatcher.unobserve(c); }); row.remove(); });
+  }, 6000);
+  return () => { cancelled = true; clearTimeout(timer); clearTimeout(finish); fades.forEach(f => f.cancel()); gone.forEach(row => { row.hidden = false; row.classList.remove('px-leaving'); }); fixDays(); };
 }
 
 /* ---------- выбор и меню ---------- */
@@ -323,8 +338,9 @@ async function api(url, body) {
 function askDelete(ids) {
   if (!ids.length) return;
   const remove = async mode => {
-    try { await api('/delete_message', { msg_ids: ids, mode }); ids.forEach(id => dissolve(byId(id))); endSelect(); }
-    catch (error) { toast(error.message); }
+    const restore = dissolve(ids.map(byId)); endSelect();
+    try { await api('/delete_message', { msg_ids: ids, mode }); }
+    catch (error) { restore(); toast(error.message); }
   };
   const allMine = ids.every(id => byId(id)?.classList.contains('out'));
   const buttons = [];
@@ -413,7 +429,7 @@ async function sync() {
   if (syncing || document.hidden) return; syncing = true;
   try {
     const state = await (await fetch('/api/message_visibility?recipient_id=' + peer, { cache: 'no-store' })).json();
-    (state.messages || []).forEach(m => { if (m.is_deleted || m.hidden_for_me) dissolve(byId(m.id)); });
+    dissolve((state.messages || []).filter(m => m.is_deleted || m.hidden_for_me).map(m => byId(m.id)));
     if (rows().some(r => r.classList.contains('out') && !r.querySelector('.px-tick.read'))) {
       const statuses = await (await fetch('/api/message_statuses?recipient_id=' + peer, { cache: 'no-store' })).json();
       (statuses.messages || []).forEach(m => { const row = byId(m.id); if (row) setStatus(row, m.is_read); });

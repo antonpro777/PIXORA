@@ -1754,6 +1754,9 @@ def api_call_signal(call_id):
                                 ('rejected' if kind=='reject' else 'ended',call_id))
             elif kind=='accept':
                 cur.execute("UPDATE app_private.call_sessions SET status='active',updated_at=NOW() WHERE id=%s AND status='ringing'",(call_id,))
+                if not cur.rowcount:
+                    conn.rollback()
+                    return jsonify({'error':'Звонок уже завершён'}), 409
             cur.execute("""
                 INSERT INTO app_private.call_signals(call_id,sender_id,signal_type,payload)
                 VALUES (%s,%s,%s,%s::jsonb)
