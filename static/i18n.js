@@ -81,6 +81,7 @@
     if(!node||node.nodeType!==Node.TEXT_NODE)return;
     const raw=node.nodeValue;
     if(!raw||!raw.trim())return;
+    if(node.parentElement?.closest('[translate="no"]'))return;
     if(!original.has(node))original.set(node,raw);
     const base=original.get(node);
     const lead=base.match(/^\s*/)?.[0]||"";

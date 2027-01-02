@@ -85,15 +85,23 @@ def index():
              WHERE unread.sender_id = u.id AND unread.recipient_id = %s
                AND unread.is_read = FALSE AND unread.is_deleted = FALSE) AS unread_count,
             (SELECT last.content FROM messages last
-             WHERE (last.sender_id = u.id AND last.recipient_id = %s)
-                OR (last.sender_id = %s AND last.recipient_id = u.id)
-             ORDER BY last.id DESC LIMIT 1) AS last_message
+             WHERE ((last.sender_id = u.id AND last.recipient_id = %s)
+                 OR (last.sender_id = %s AND last.recipient_id = u.id))
+                AND last.is_deleted = FALSE
+                AND NOT (%s = ANY(COALESCE(last.deleted_for, ARRAY[]::bigint[])))
+              ORDER BY last.id DESC LIMIT 1) AS last_message,
+            (SELECT last.file_type FROM messages last
+              WHERE ((last.sender_id = u.id AND last.recipient_id = %s)
+                 OR (last.sender_id = %s AND last.recipient_id = u.id))
+                AND last.is_deleted = FALSE
+                AND NOT (%s = ANY(COALESCE(last.deleted_for, ARRAY[]::bigint[])))
+              ORDER BY last.id DESC LIMIT 1) AS last_file_type
         FROM users u
         JOIN messages m ON (u.id = m.sender_id OR u.id = m.recipient_id)
         WHERE (m.sender_id = %s OR m.recipient_id = %s) AND u.id != %s
           AND u.id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = %s)
           AND %s NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = u.id)
-    """, (current_user['id'], current_user['id'], current_user['id'], current_user['id'], current_user['id'], current_user['id'], current_user['id'], current_user['id']))
+    """, (current_user['id'],) * 12)
     users = cur.fetchall()
 
     active_recipient_id = request.args.get('to')
@@ -117,7 +125,7 @@ def index():
                 ORDER BY id ASC
             """, (current_user['id'], active_recipient_id, active_recipient_id, current_user['id']))
             messages = cur.fetchall()
-            messages = [msg for msg in messages if int(current_user['id']) not in (msg.get('deleted_for') or [])]
+            messages = [msg for msg in messages if not msg.get('is_deleted') and int(current_user['id']) not in (msg.get('deleted_for') or [])]
 
     cur.close()
     conn.close()
@@ -127,7 +135,7 @@ def index():
         current_user=current_user,
         users=users,
         active_recipient=active_recipient,
-        messages=messages,
+        messages=[serialize_message(msg) for msg in messages],
         is_blocked=is_blocked,
         show_welcome=session.pop('show_welcome', False)
     )
@@ -196,27 +204,30 @@ def api_chat_list():
              WHERE unread.sender_id = u.id AND unread.recipient_id = %s
                AND unread.is_read = FALSE AND unread.is_deleted = FALSE) AS unread_count,
             (SELECT last.content FROM messages last
-             WHERE (last.sender_id = u.id AND last.recipient_id = %s)
-                OR (last.sender_id = %s AND last.recipient_id = u.id)
-             ORDER BY last.id DESC LIMIT 1) AS last_message,
+             WHERE ((last.sender_id = u.id AND last.recipient_id = %s)
+                 OR (last.sender_id = %s AND last.recipient_id = u.id))
+                AND last.is_deleted = FALSE
+                AND NOT (%s = ANY(COALESCE(last.deleted_for, ARRAY[]::bigint[])))
+              ORDER BY last.id DESC LIMIT 1) AS last_message,
             (SELECT last.file_type FROM messages last
-             WHERE (last.sender_id = u.id AND last.recipient_id = %s)
-                OR (last.sender_id = %s AND last.recipient_id = u.id)
-             ORDER BY last.id DESC LIMIT 1) AS last_file_type,
+             WHERE ((last.sender_id = u.id AND last.recipient_id = %s)
+                 OR (last.sender_id = %s AND last.recipient_id = u.id))
+                AND last.is_deleted = FALSE
+                AND NOT (%s = ANY(COALESCE(last.deleted_for, ARRAY[]::bigint[])))
+              ORDER BY last.id DESC LIMIT 1) AS last_file_type,
             (SELECT last.id FROM messages last
-             WHERE (last.sender_id = u.id AND last.recipient_id = %s)
-                OR (last.sender_id = %s AND last.recipient_id = u.id)
-             ORDER BY last.id DESC LIMIT 1) AS last_message_id
+             WHERE ((last.sender_id = u.id AND last.recipient_id = %s)
+                 OR (last.sender_id = %s AND last.recipient_id = u.id))
+                AND last.is_deleted = FALSE
+                AND NOT (%s = ANY(COALESCE(last.deleted_for, ARRAY[]::bigint[])))
+              ORDER BY last.id DESC LIMIT 1) AS last_message_id
         FROM users u
         JOIN messages m ON (u.id = m.sender_id OR u.id = m.recipient_id)
         WHERE (m.sender_id = %s OR m.recipient_id = %s) AND u.id != %s
           AND u.id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = %s)
           AND %s NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = u.id)
         ORDER BY last_message_id DESC NULLS LAST
-    """, (current_user['id'], current_user['id'], current_user['id'],
-          current_user['id'], current_user['id'], current_user['id'],
-          current_user['id'], current_user['id'], current_user['id'], current_user['id'],
-          current_user['id'], current_user['id']))
+    """, (current_user['id'],) * 15)
     rows = cur.fetchall()
     cur.close()
     conn.close()
@@ -386,9 +397,9 @@ def get_new_messages():
     cur.execute("""
         SELECT id, sender_id, recipient_id, content, is_deleted, is_read, file_url, file_type,
                voice_waveform, voice_duration, forwarded_from,
-               gift_instance_id::text AS gift_instance_id, gift_title, gift_rarity, gift_accent, gift_issue_number, gift_background, gift_emoji
+               gift_instance_id::text AS gift_instance_id, gift_title, gift_rarity, gift_accent, gift_issue_number, gift_background, gift_emoji, created_at
         FROM messages
-        WHERE id > %s AND ((sender_id = %s AND recipient_id = %s) OR (sender_id = %s AND recipient_id = %s))
+        WHERE is_deleted = FALSE AND id > %s AND ((sender_id = %s AND recipient_id = %s) OR (sender_id = %s AND recipient_id = %s))
           AND NOT (%s = ANY(COALESCE(deleted_for, ARRAY[]::bigint[])))
         ORDER BY id ASC
     """, (last_id, current_user_id, recipient_id, recipient_id, current_user_id, current_user_id))
@@ -396,30 +407,26 @@ def get_new_messages():
     cur.close()
     conn.close()
     
-    messages_data = []
-    for msg in new_messages:
-        messages_data.append({
-            'id': msg['id'],
-            'sender_id': msg['sender_id'],
-            'recipient_id': msg['recipient_id'],
-            'content': msg['content'],
-            'is_deleted': msg['is_deleted'],
-            'is_read': msg['is_read'],
-            'file_url': msg['file_url'],
-            'file_type': msg['file_type'],
-            'voice_waveform': msg.get('voice_waveform') or [],
-            'voice_duration': float(msg['voice_duration']) if msg.get('voice_duration') is not None else None,
-            'forwarded_from': msg.get('forwarded_from') or '',
-            'gift_instance_id': msg.get('gift_instance_id'),
-            'gift_title': msg.get('gift_title'),
-            'gift_rarity': msg.get('gift_rarity'),
-            'gift_accent': msg.get('gift_accent'),
-            'gift_issue_number': msg.get('gift_issue_number'),
-            'gift_background': msg.get('gift_background'),
-            'gift_emoji': msg.get('gift_emoji')
-        })
+    messages_data = [serialize_message(msg) for msg in new_messages]
         
     return jsonify({'messages': messages_data})
+
+def serialize_message(msg):
+    created = msg.get('created_at')
+    if created is not None and created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    keys = ('id', 'sender_id', 'recipient_id', 'content', 'is_deleted', 'is_read', 'file_url', 'file_type',
+            'gift_title', 'gift_rarity', 'gift_accent', 'gift_issue_number', 'gift_background', 'gift_emoji')
+    data = {key: msg.get(key) for key in keys}
+    data.update(
+        created_at=created.isoformat() if created else None,
+        voice_waveform=msg.get('voice_waveform') or [],
+        voice_duration=float(msg['voice_duration']) if msg.get('voice_duration') is not None else None,
+        forwarded_from=msg.get('forwarded_from') or '',
+        gift_instance_id=str(msg['gift_instance_id']) if msg.get('gift_instance_id') else None,
+    )
+    return data
+
 
 @app.route('/privacy-policy')
 def privacy_policy():
@@ -458,45 +465,46 @@ def delete_message():
         return jsonify({'success': False, 'error': 'Unauthorized'}), 401
     data = request.get_json(silent=True) or {}
     try:
-        msg_id = int(data.get('msg_id'))
+        raw_ids = data.get('msg_ids') or [data.get('msg_id')]
+        msg_ids = list(dict.fromkeys(int(value) for value in raw_ids))
     except (TypeError, ValueError):
         return jsonify({'success': False, 'error': 'Некорректное сообщение'}), 400
+    if not msg_ids or len(msg_ids) > 100:
+        return jsonify({'success': False, 'error': 'Можно удалить от 1 до 100 сообщений за раз'}), 400
     mode = data.get('mode', 'for_me')
     if mode not in ('for_me', 'everyone'):
         return jsonify({'success': False, 'error': 'Некорректный режим удаления'}), 400
+    me = int(current_user['id'])
     conn = get_db_connection()
     try:
         cur = conn.cursor()
         cur.execute("""
-            SELECT id, sender_id, recipient_id, deleted_for
-            FROM messages WHERE id=%s
-            FOR UPDATE
-        """, (msg_id,))
-        row = cur.fetchone()
-        if not row or int(current_user['id']) not in (int(row['sender_id']), int(row['recipient_id'])):
+            SELECT id, sender_id, recipient_id FROM messages
+            WHERE id = ANY(%s::bigint[]) ORDER BY id FOR UPDATE
+        """, (msg_ids,))
+        rows = cur.fetchall()
+        if len(rows) != len(msg_ids) or any(me not in (int(r['sender_id']), int(r['recipient_id'])) for r in rows):
             conn.rollback()
             return jsonify({'success': False, 'error': 'Сообщение не найдено'}), 404
         if mode == 'everyone':
-            if int(row['sender_id']) != int(current_user['id']):
+            if any(int(r['sender_id']) != me for r in rows):
                 conn.rollback()
                 return jsonify({'success': False, 'error': 'Удалить у всех может только автор сообщения'}), 403
             cur.execute("""
                 UPDATE messages
                 SET is_deleted=TRUE, content='Сообщение удалено', file_url='',
                     voice_waveform='[]'::jsonb, voice_duration=NULL
-                WHERE id=%s
-            """, (msg_id,))
+                WHERE id = ANY(%s::bigint[])
+            """, (msg_ids,))
         else:
             cur.execute("""
                 UPDATE messages
-                SET deleted_for = CASE
-                    WHEN %s = ANY(COALESCE(deleted_for, ARRAY[]::bigint[])) THEN COALESCE(deleted_for, ARRAY[]::bigint[])
-                    ELSE array_append(COALESCE(deleted_for, ARRAY[]::bigint[]), %s)
-                END
-                WHERE id=%s
-            """, (current_user['id'], current_user['id'], msg_id))
+                SET deleted_for = array_append(COALESCE(deleted_for, ARRAY[]::bigint[]), %s)
+                WHERE id = ANY(%s::bigint[])
+                  AND NOT (%s = ANY(COALESCE(deleted_for, ARRAY[]::bigint[])))
+            """, (me, msg_ids, me))
         conn.commit()
-        return jsonify({'success': True, 'mode': mode, 'msg_id': msg_id})
+        return jsonify({'success': True, 'mode': mode, 'msg_ids': msg_ids})
     finally:
         conn.close()
 
@@ -1886,7 +1894,7 @@ def send_message():
             INSERT INTO messages
                 (sender_id, recipient_id, content, file_url, file_type, voice_waveform, voice_duration)
             VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s)
-            RETURNING id
+            RETURNING id, created_at
         """, (current_user['id'], recipient_id, content, file_url, file_type, json.dumps(waveform), voice_duration))
         message_row = cur.fetchone()
         cur.execute("SELECT id, username, name, avatar_url FROM users WHERE id=%s", (current_user['id'],))
@@ -1900,7 +1908,8 @@ def send_message():
         'voice': 'Новое голосовое сообщение', 'document': 'Отправлен файл'
     }.get(file_type, 'Вам пришло новое сообщение')
     send_android_message_push(recipient_id, message_row['id'], sender_row, notification_body)
-    return jsonify({"success": True, "id": message_row['id'], "file_url": file_url, "file_type": file_type}), 200
+    return jsonify({"success": True, "id": message_row['id'], "file_url": file_url, "file_type": file_type,
+                    "created_at": serialize_message(message_row)['created_at']}), 200
 
 @app.route('/earn_gon', methods=['POST'])
 def earn_gon():
