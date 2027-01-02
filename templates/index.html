@@ -885,6 +885,15 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 .call-header-button svg{width:22px;height:22px}
 @media(max-width:768px){.chat-header{min-height:58px!important;padding:8px 11px!important}.messages-box{padding-top:14px!important;padding-bottom:14px!important}.chat-input-box{padding-top:8px!important}}
 
+
+/* Desktop chat geometry: keep message column and selection actions anchored to the right */
+@media (min-width: 900px){
+ .messages-box{padding-left:clamp(22px,3vw,48px)!important;padding-right:clamp(18px,1.35vw,26px)!important;}
+ .messages-box>.message.outgoing{align-self:flex-end!important;margin-left:auto!important;margin-right:0!important;}
+ .messages-box>.message.incoming{align-self:flex-start!important;margin-right:auto!important;}
+ .message-selection-bar{width:100%;justify-content:flex-end!important;margin-left:auto!important;padding-right:0!important;}
+ .chat-input-box{padding-left:clamp(18px,2vw,30px)!important;padding-right:clamp(16px,1.2vw,24px)!important;}
+}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1079,47 +1088,16 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
         let appAudioContext=null;
         window.addEventListener('pointerdown',()=>{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(AudioCtx&&!appAudioContext)appAudioContext=new AudioCtx();if(appAudioContext?.state==='suspended')appAudioContext.resume();},{once:true});
         function playAppNotificationSound(kind) {
-            if(kind==='sent'){if(localStorage.getItem('notificationSound')==='off')return;const custom=new Audio('/static/sent-message.mp3');custom.volume=.72;custom.play().catch(()=>{});return;}
-            const selected = localStorage.getItem('notificationSound') || 'tone1';
-            if (selected === 'off') return;
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return;
-            const ctx = appAudioContext || new AudioCtx();
-            appAudioContext = ctx;
-            if (ctx.state === 'suspended') ctx.resume();
-
-            const profiles = {
-                tone1: { wave: 'sine', notes: [[740,0,.13],[988,.16,.16],[1175,.36,.20]] },
-                tone2: { wave: 'triangle', notes: [[587,0,.18],[740,.20,.18],[880,.42,.24]] },
-                tone3: { wave: 'sine', notes: [[880,0,.10],[1175,.13,.12],[1568,.29,.18]] },
-                tone4: { wave: 'triangle', notes: [[523,0,.20],[659,.22,.20],[784,.45,.28]] },
-                tone5: { wave: 'sine', notes: [[659,0,.14],[831,.18,.14],[1046,.38,.22]] }
-            };
-            const profile = profiles[selected] || profiles.tone1;
-            const notes = kind === 'sent' ? [[659,0,.065],[1046,.09,.075],[1397,.2,.11],[1175,.34,.075]] :
-                kind === 'hangup' ? [[740,0,.11],[554,.13,.16]] :
-                kind === 'call' ? [[659,0,.20],[880,.28,.20],[659,.78,.20],[880,1.06,.24]] :
-                profile.notes;
-            notes.forEach(([frequency, offset, duration]) => {
-                const start = ctx.currentTime + offset;
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                const filter = ctx.createBiquadFilter();
-                osc.type = (kind === 'sent' || kind === 'hangup') ? 'sine' : profile.wave;
-                osc.frequency.setValueAtTime(frequency, start);
-                filter.type = 'lowpass';
-                filter.frequency.setValueAtTime(kind === 'call' ? 1900 : 2400, start);
-                gain.gain.setValueAtTime(.0001, start);
-                const peak=(kind==='sent'||kind==='hangup') ? 0.052 : (kind==='call' ? 0.045 : 0.032);
-                gain.gain.exponentialRampToValueAtTime(peak,start+.018);
-                gain.gain.setValueAtTime(peak,start+Math.max(.025,duration*.55));
-                gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
-                osc.connect(filter);
-                filter.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(start);
-                osc.stop(start + duration + .015);
-            });
+            if(localStorage.getItem('notificationSound')==='off')return;
+            const AudioCtx=window.AudioContext||window.webkitAudioContext;
+            if(!AudioCtx)return;
+            const ctx=appAudioContext||new AudioCtx();appAudioContext=ctx;
+            if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+            const notes=kind==='sent'?[[1450,0,.045],[980,.035,.055]]:
+                kind==='incoming'?[[880,0,.11],[1175,.16,.13],[988,.36,.16]]:
+                kind==='hangup'?[[740,0,.11],[554,.13,.16]]:
+                [[740,0,.13],[988,.16,.16],[1175,.36,.20]];
+            notes.forEach(([frequency,offset,duration])=>{const start=ctx.currentTime+offset,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(frequency,start);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(kind==='sent'?.035:.045,start+.008);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start(start);osc.stop(start+duration+.01);});
         }
 
         let peopleSearchTimer = null;
