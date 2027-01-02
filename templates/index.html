@@ -886,13 +886,41 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
 @media(max-width:768px){.chat-header{min-height:58px!important;padding:8px 11px!important}.messages-box{padding-top:14px!important;padding-bottom:14px!important}.chat-input-box{padding-top:8px!important}}
 
 
-/* Desktop chat geometry: keep message column and selection actions anchored to the right */
+/* Desktop chat geometry: move the complete conversation column to the right */
 @media (min-width: 900px){
- .messages-box{padding-left:clamp(22px,3vw,48px)!important;padding-right:clamp(18px,1.35vw,26px)!important;}
- .messages-box>.message.outgoing{align-self:flex-end!important;margin-left:auto!important;margin-right:0!important;}
- .messages-box>.message.incoming{align-self:flex-start!important;margin-right:auto!important;}
- .message-selection-bar{width:100%;justify-content:flex-end!important;margin-left:auto!important;padding-right:0!important;}
- .chat-input-box{padding-left:clamp(18px,2vw,30px)!important;padding-right:clamp(16px,1.2vw,24px)!important;}
+ .chat-area{--chat-right-gutter:clamp(28px,2.4vw,44px);--chat-left-gutter:clamp(112px,13vw,220px);}
+ #messagesBox.messages-box{
+   padding-left:var(--chat-left-gutter)!important;
+   padding-right:var(--chat-right-gutter)!important;
+   align-items:stretch!important;
+ }
+ #messagesBox.messages-box>.message{
+   flex:0 1 auto!important;
+   width:fit-content!important;
+   max-width:min(76%,760px)!important;
+ }
+ #messagesBox.messages-box>.message.outgoing{
+   align-self:flex-end!important;
+   margin-left:auto!important;
+   margin-right:0!important;
+ }
+ #messagesBox.messages-box>.message.incoming{
+   align-self:flex-start!important;
+   margin-left:0!important;
+   margin-right:auto!important;
+ }
+ .message-selection-bar{
+   width:fit-content!important;
+   max-width:calc(100% - var(--chat-right-gutter))!important;
+   align-self:flex-end!important;
+   justify-content:flex-end!important;
+   margin-left:auto!important;
+   margin-right:var(--chat-right-gutter)!important;
+ }
+ .chat-input-box{
+   padding-left:var(--chat-left-gutter)!important;
+   padding-right:var(--chat-right-gutter)!important;
+ }
 }
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes">
